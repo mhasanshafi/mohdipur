@@ -53,6 +53,16 @@ jobs:
           test -f "staging/vendor.html"
           test -f "backend/OnlineBazar-Worker-Phase3.candidate.js"
           node --check "backend/OnlineBazar-Worker-Phase3.candidate.js"
+          python3 - <<'PY'
+          import re
+          html = open("staging/vendor.html", encoding="utf-8").read()
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, flags=re.I|re.S)
+          inline = [part for part in scripts if part.strip()]
+          if not inline:
+              raise SystemExit("No inline vendor dashboard script found")
+          open("/tmp/vendor-inline.js", "w", encoding="utf-8").write(inline[0])
+          PY
+          node --check /tmp/vendor-inline.js
       - name: Commit extracted project source
         run: |
           set -euo pipefail
