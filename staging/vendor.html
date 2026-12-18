@@ -137,7 +137,7 @@ async function loadProducts(){
   const categoryInput=field("ক্যাটাগরি","input","category",product.category||"General");
   const priceInput=field("মূল্য (৳)","input","price",product.price,"number");
   const stockInput=field("স্টক","input","stock",product.stock,"number");
-  const imageInput=field("ছবির URL","input","image_url",product.image_url||"","url");
+  const imageInput=field("ছবির URL","input","image_url",product.image_url||"","text");
   const formActions=node("div","");formActions.className="row";
   const save=node("button","পরিবর্তন সংরক্ষণ");save.type="submit";
   const cancel=node("button","বাতিল");cancel.type="button";cancel.className="secondary";cancel.addEventListener("click",()=>{editForm.hidden=true;edit.disabled=false;});
