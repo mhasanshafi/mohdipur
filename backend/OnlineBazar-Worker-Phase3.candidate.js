@@ -1206,9 +1206,17 @@ const hasRiderWorkspaceAccess = async () => {
                 AND EXISTS (SELECT 1 FROM users WHERE email=? AND password_hash=?)
             `).bind(phone,email,passwordHash));
           }
-          const registrationResults = await env.DB.batch(registrationStatements);
-          const userId = Number(registrationResults?.[0]?.meta?.last_row_id || 0);
-          if (!userId || Number(registrationResults?.[0]?.meta?.changes ?? 0) !== 1) {
+          await env.DB.batch(registrationStatements);
+
+          // D1 batch metadata is not a reliable way to identify the row produced
+          // by INSERT ... SELECT ... RETURNING across all Worker runtime versions.
+          // Confirm the committed account directly instead of treating missing
+          // last_row_id/changes metadata as an OTP failure.
+          const createdUser = await env.DB.prepare(
+            "SELECT id FROM users WHERE email=? AND password_hash=? AND role=? LIMIT 1"
+          ).bind(email,passwordHash,role).first();
+          const userId = Number(createdUser?.id || 0);
+          if (!userId) {
             return json({success:false,message:"অ্যাকাউন্ট তৈরির আগে নতুন OTP যাচাই করুন"},403);
           }
           const user = {id:userId,name,email,phone,role};
