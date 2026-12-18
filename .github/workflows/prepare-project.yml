@@ -48,3 +48,55 @@ jobs:
               raise SystemExit("Foreign key check failed")
           print("Migration and foreign-key checks passed.")
           PY
+      - name: Exercise vendor ledger, stock, payout and support SQL
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect(":memory:")
+          db.executescript(open("backups/onlinebazar-staging-before-access-requests-20261218.sql", encoding="utf-8").read())
+          db.executescript(open("migrations/staging/0024_vendor_dashboard_completion.sql", encoding="utf-8").read())
+          vendor_id = 2
+          rate = db.execute("SELECT commission_rate FROM vendor_profiles WHERE user_id=?", (vendor_id,)).fetchone()[0]
+          ledger_sql = """
+          INSERT OR IGNORE INTO vendor_earnings_ledger
+            (vendor_id,order_id,product_id,quantity,gross_amount,commission_rate,commission_amount,net_amount,earning_date)
+          SELECT oi.vendor_id,o.id,oi.product_id,oi.quantity,ROUND(oi.quantity*oi.unit_price,2),?,
+            ROUND(oi.quantity*oi.unit_price*?/100,2),ROUND(oi.quantity*oi.unit_price*(100-?)/100,2),
+            COALESCE(NULLIF(o.delivered_at,''),o.created_at)
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id
+          WHERE oi.vendor_id=? AND LOWER(o.payment_status)='paid' AND o.order_status!='cancelled'
+            AND (LOWER(o.payment_method)!='cod' OR EXISTS(
+              SELECT 1 FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified'
+            ))
+          """
+          db.execute(ledger_sql, (rate, rate, rate, vendor_id))
+          count = db.execute("SELECT COUNT(*) FROM vendor_earnings_ledger WHERE vendor_id=?", (vendor_id,)).fetchone()[0]
+          assert count > 0, "Expected verified paid vendor earnings in staging fixture"
+          invalid_cod = db.execute("""SELECT COUNT(*) FROM vendor_earnings_ledger l JOIN orders o ON o.id=l.order_id
+            WHERE l.vendor_id=? AND LOWER(o.payment_method)='cod' AND NOT EXISTS
+            (SELECT 1 FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified')""", (vendor_id,)).fetchone()[0]
+          assert invalid_cod == 0, "Unverified COD order entered earnings ledger"
+          product = db.execute("SELECT id,stock FROM products WHERE vendor_id=? LIMIT 1", (vendor_id,)).fetchone()
+          db.execute("INSERT INTO vendor_inventory_movements(vendor_id,product_id,movement_type,quantity_delta,previous_stock,new_stock,reason) VALUES(?,?,?,?,?,?,?)",
+            (vendor_id, product[0], "stock_in", 1, product[1], product[1]+1, "test"))
+          db.execute("INSERT INTO vendor_support_tickets(vendor_id,subject,category,message) VALUES(?,?,?,?)",
+            (vendor_id, "Test ticket", "general", "Test message"))
+          available = db.execute("SELECT COALESCE(SUM(net_amount),0) FROM vendor_earnings_ledger WHERE vendor_id=?", (vendor_id,)).fetchone()[0]
+          assert available >= 1, "No payout test balance available"
+          payout_sql = """
+          INSERT INTO vendor_payout_requests(vendor_id,request_key,amount,payout_method,payout_note)
+          SELECT ?,?,?,?,?
+          WHERE ? <= (
+            SELECT MAX(0,COALESCE((SELECT SUM(net_amount) FROM vendor_earnings_ledger WHERE vendor_id=?),0)
+              -COALESCE((SELECT SUM(amount) FROM vendor_payout_requests WHERE vendor_id=? AND status='paid'),0)
+              -COALESCE((SELECT SUM(amount) FROM vendor_payout_requests WHERE vendor_id=? AND status IN ('pending','approved')),0))
+          )
+          RETURNING id
+          """
+          payout = db.execute(payout_sql, (vendor_id,"test-key",1,"bkash","test",1,vendor_id,vendor_id,vendor_id)).fetchone()
+          assert payout, "Payout request balance guard rejected a valid request"
+          db.execute("UPDATE vendor_payout_requests SET status='approved' WHERE id=?", (payout[0],))
+          db.execute("UPDATE vendor_payout_requests SET status='paid',payment_reference='TEST-REF',paid_at=datetime('now') WHERE id=? AND status='approved'", (payout[0],))
+          assert db.execute("SELECT status FROM vendor_payout_requests WHERE id=?", (payout[0],)).fetchone()[0] == "paid"
+          print("Vendor SQL checks passed: verified earnings, COD gate, stock history, payout guard and support ticket.")
+          PY
