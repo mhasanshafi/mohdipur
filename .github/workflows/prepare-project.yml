@@ -1,70 +1,50 @@
-name: Prepare OnlineBazar project files
+name: Validate OnlineBazar Vendor Dashboard
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - work/vendor-dashboard-completion-20261218
+    paths:
+      - backend/OnlineBazar-Worker-Phase3.candidate.js
+      - staging/vendor.html
+      - migrations/staging/0024_vendor_dashboard_completion.sql
+      - .github/workflows/prepare-project.yml
 permissions:
-  contents: write
+  contents: read
 jobs:
-  extract:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: work/vendor-dashboard-completion-20261218
-          fetch-depth: 0
-      - name: Extract authoritative project ZIP
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Worker JavaScript
+        run: node --check backend/OnlineBazar-Worker-Phase3.candidate.js
+      - name: Validate inline Vendor Dashboard JavaScript
         run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import os, shutil, zipfile
-          archive = "OnlineBazar-PREVIOUS-MAIN-PROJECT-20261218.zip"
-          root = os.path.realpath(".")
-          # Remove malformed files created by the previous extraction attempt.
-          for current, dirs, files in os.walk(root, topdown=True):
-              for name in list(dirs):
-                  if "\\" in name:
-                      shutil.rmtree(os.path.join(current, name))
-                      dirs.remove(name)
-              for name in files:
-                  if "\\" in name:
-                      os.remove(os.path.join(current, name))
-          with zipfile.ZipFile(archive) as z:
-              for item in z.infolist():
-                  name = item.filename.replace("\\", "/").lstrip("/")
-                  parts = [p for p in name.split("/") if p not in ("", ".")]
-                  if not parts or any(p == ".." for p in parts):
-                      raise SystemExit("Unsafe ZIP path: " + item.filename)
-                  target = os.path.realpath(os.path.join(root, *parts))
-                  if os.path.commonpath([root, target]) != root:
-                      raise SystemExit("ZIP path escapes project: " + item.filename)
-                  if item.is_dir():
-                      os.makedirs(target, exist_ok=True)
-                      continue
-                  os.makedirs(os.path.dirname(target), exist_ok=True)
-                  with z.open(item) as src, open(target, "wb") as dst:
-                      shutil.copyfileobj(src, dst)
-          PY
-      - name: Verify extracted source paths
-        run: |
-          test -f "staging/vendor.html"
-          test -f "backend/OnlineBazar-Worker-Phase3.candidate.js"
-          node --check "backend/OnlineBazar-Worker-Phase3.candidate.js"
           python3 - <<'PY'
           import re
           html = open("staging/vendor.html", encoding="utf-8").read()
-          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.I|re.S)
-          inline = [part for part in scripts if part.strip()]
-          if not inline:
-              raise SystemExit("No inline vendor dashboard script found")
-          open("/tmp/vendor-inline.js", "w", encoding="utf-8").write(inline[0])
+          scripts = [m.group(1) for m in re.finditer(r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>', html, re.I | re.S)]
+          if not scripts:
+              raise SystemExit("No inline scripts found")
+          open("/tmp/vendor-dashboard.js", "w", encoding="utf-8").write("\\n".join(scripts))
           PY
-          node --check /tmp/vendor-inline.js
-      - name: Commit extracted project source
+          node --check /tmp/vendor-dashboard.js
+      - name: Validate vendor migration on staging schema backup
         run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Normalize and extract authoritative OnlineBazar project"
-            git push origin HEAD:work/vendor-dashboard-completion-20261218
-          fi
+          python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect(":memory:")
+          db.executescript(open("backups/onlinebazar-staging-before-access-requests-20261218.sql", encoding="utf-8").read())
+          db.executescript(open("migrations/staging/0024_vendor_dashboard_completion.sql", encoding="utf-8").read())
+          expected = {"vendor_inventory_movements", "vendor_earnings_ledger", "vendor_payout_requests", "vendor_support_tickets"}
+          found = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          if expected - found:
+              raise SystemExit("Missing tables: " + repr(expected - found))
+          if db.execute("PRAGMA foreign_key_check").fetchall():
+              raise SystemExit("Foreign key check failed")
+          print("Migration and foreign-key checks passed.")
+          PY
