@@ -19,24 +19,38 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import os, zipfile
+          import os, shutil, zipfile
           archive = "OnlineBazar-PREVIOUS-MAIN-PROJECT-20261218.zip"
           root = os.path.realpath(".")
+          # Remove malformed files created by the previous extraction attempt.
+          for current, dirs, files in os.walk(root, topdown=True):
+              for name in list(dirs):
+                  if "\\" in name:
+                      shutil.rmtree(os.path.join(current, name))
+                      dirs.remove(name)
+              for name in files:
+                  if "\\" in name:
+                      os.remove(os.path.join(current, name))
           with zipfile.ZipFile(archive) as z:
               for item in z.infolist():
-                  if item.is_dir():
-                      continue
-                  name = item.filename.replace("\\\\", "/").lstrip("/")
+                  name = item.filename.replace("\\", "/").lstrip("/")
                   parts = [p for p in name.split("/") if p not in ("", ".")]
                   if not parts or any(p == ".." for p in parts):
                       raise SystemExit("Unsafe ZIP path: " + item.filename)
                   target = os.path.realpath(os.path.join(root, *parts))
                   if os.path.commonpath([root, target]) != root:
                       raise SystemExit("ZIP path escapes project: " + item.filename)
+                  if item.is_dir():
+                      os.makedirs(target, exist_ok=True)
+                      continue
                   os.makedirs(os.path.dirname(target), exist_ok=True)
                   with z.open(item) as src, open(target, "wb") as dst:
-                      dst.write(src.read())
+                      shutil.copyfileobj(src, dst)
           PY
+      - name: Verify extracted source paths
+        run: |
+          test -f "staging/vendor.html"
+          test -f "backend/OnlineBazar-Worker-Phase3.candidate.js"
       - name: Commit extracted project source
         run: |
           set -euo pipefail
@@ -44,6 +58,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Extract authoritative OnlineBazar project for vendor dashboard work"
+            git commit -m "Normalize and extract authoritative OnlineBazar project"
             git push origin HEAD:work/vendor-dashboard-completion-20261218
           fi
