@@ -3123,7 +3123,9 @@ const hasRiderWorkspaceAccess = async () => {
           `).bind(vendorId).all(),
           env.DB.prepare("SELECT * FROM vendor_product_drafts WHERE vendor_id=? ORDER BY updated_at DESC,id DESC").bind(vendorId).all(),
           env.DB.prepare(`
-            SELECT DISTINCT o.id,o.buyer_id,o.total_amount,o.order_status,o.payment_status,o.payment_method,o.delivery_address,o.phone,o.created_at,o.delivered_at,
+            SELECT DISTINCT o.id,o.buyer_id,o.total_amount,
+                   (SELECT COALESCE(SUM(vi.quantity*vi.unit_price),0) FROM order_items vi WHERE vi.order_id=o.id AND vi.vendor_id=?) AS vendor_subtotal,
+                   o.order_status,o.payment_status,o.payment_method,o.delivery_address,o.phone,o.created_at,o.delivered_at,
                    buyer.name AS buyer_name
             FROM orders o JOIN order_items oi ON oi.order_id=o.id
             LEFT JOIN users buyer ON buyer.id=o.buyer_id
