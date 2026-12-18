@@ -11,6 +11,7 @@
  const style=document.createElement("style");
  style.textContent=`
  .ob-my-profile-wrap{position:absolute!important;right:clamp(12px,2vw,28px)!important;top:50%!important;transform:translateY(-50%);display:inline-flex;align-items:center;flex:0 0 auto;margin:0!important;z-index:10020}
+ .ob-dashboard-topbar .ob-my-profile-wrap{position:static!important;right:auto!important;top:auto!important;transform:none!important;margin:0!important;z-index:10020}
  .ob-my-profile-trigger{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;width:auto!important;min-width:42px;min-height:40px;margin:0!important;padding:8px 11px!important;border:1px solid #ffffff70!important;border-radius:11px!important;background:#ffffff20!important;color:inherit!important;font-family:inherit!important;font-size:13px!important;font-weight:700!important;line-height:1.2!important;cursor:pointer}
  .ob-my-profile-trigger .ob-profile-glyph{font-size:19px;line-height:1}
  .ob-my-profile-menu{position:absolute;right:0;top:calc(100% + 9px);width:190px;padding:7px;border:1px solid #dce5ed;border-radius:12px;background:#fff;color:#1b2c40;box-shadow:0 12px 32px #132b4828;z-index:10030}
@@ -92,7 +93,7 @@
   trigger.addEventListener("click",openProfile);
   host.style.position=host.style.position||"relative";
   const logout=host.querySelector("#superAdminLogoutButton,#additionalAdminLogoutButton,#logoutButton,#logout");
-  if(logout)logout.style.marginRight="108px";
+  if(logout)logout.style.marginRight="0";
   host.append(wrap);
  });
 })();
