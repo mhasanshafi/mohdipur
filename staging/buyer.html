@@ -179,7 +179,6 @@ async function load(){try{
  document.getElementById("shippingOrders").textContent=list.filter(x=>["shipped","picked_up","out_for_delivery"].includes(String(x.order_status).toLowerCase())).length.toLocaleString("bn-BD");
  document.getElementById("cancelledOrders").textContent=list.filter(x=>String(x.order_status).toLowerCase()==="cancelled").length.toLocaleString("bn-BD");
  renderBuyerOrders();
- );
  }catch(e){document.getElementById("error").textContent=e.message||"ড্যাশবোর্ড লোড করা যায়নি।";}}
 load();
 </script> <script src="assets/my-profile.js"></script> <script src="assets/language-switch.js"></script>
