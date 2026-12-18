@@ -3095,7 +3095,7 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,vendors:rows.results||[],count:(rows.results||[]).length});
       }
 
-      const vendorManagementMatch = url.pathname.match(/^\\/api\\/admin\\/vendor-management\\/(\\d+)$/);
+      const vendorManagementMatch = url.pathname.match(/^\/api\/admin\/vendor-management\/(\d+)$/);
       if (vendorManagementMatch && request.method === "GET") {
         if (!(await isAdmin("vendors.view"))) return json({success:false,message:"Vendor view permission required"},403);
         const vendorId=Number(vendorManagementMatch[1]);
