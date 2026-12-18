@@ -310,7 +310,7 @@ else{
       date:"তারিখ", order:"অর্ডার", buyer:"ক্রেতা", phone:"ফোন", address:"ঠিকানা",
       status:"স্ট্যাটাস", commission:"কমিশন", amount:"পরিমাণ", codStatus:"COD অবস্থা",
       accepted:"মোট ডেলিভারি গ্রহণ", completed:"সম্পন্ন ডেলিভারি", remaining:"বাকি ডেলিভারি", cancelled:"বাতিল ডেলিভারি", viewHistory:"হিস্ট্রি দেখুন", remainingTitle:"অর্ডার হিস্ট্রি", pendingTab:"বাকি অর্ডার", completedTab:"সম্পন্ন অর্ডার", cancelledTab:"বাতিল অর্ডার", noRemaining:"এই তালিকায় কোনো অর্ডার নেই।", close:"বন্ধ করুন", orderDate:"অর্ডারের তারিখ", total:"মোট টাকা", payment:"পেমেন্ট",
-      totalCommission:"মোট কমিশন", totalEarnings:"মোট আয়", commissionEarned:"ডেলিভারি কমিশন", bonusEarned:"পারফরম্যান্স বোনাস", bonusPaid:"পরিশোধিত বোনাস", weeklyBonusHistory:"সাপ্তাহিক পারফরম্যান্স বোনাস", week:"সপ্তাহ", bonusDeliveries:"সফল ডেলিভারি", bonusAmount:"বোনাস", bonusStatus:"অবস্থা", daily:"দৈনিক আয়", weekly:"সাপ্তাহিক আয়",
+      totalCommission:"মোট কমিশন", totalEarnings:"মোট আয়", commissionEarned:"ডেলিভারি কমিশন", bonusEarned:"পারফরম্যান্স বোনাস", bonusPaid:"পরিশোধিত বোনাস", weeklyBonusHistory:"সাপ্তাহিক পারফরম্যান্স বোনাস", week:"সপ্তাহ", bonusDeliveries:"সফল ডেলিভারি", bonusAmount:"বোনাস", bonusStatus:"অবস্থা",bonusPending:"অপেক্ষমাণ",bonusApproved:"অনুমোদিত",bonusRejected:"প্রত্যাখ্যাত",bonusPaid:"পরিশোধিত", daily:"দৈনিক আয়", weekly:"সাপ্তাহিক আয়",
       monthly:"মাসিক আয়", undated:"তারিখ অজানা (পুরোনো ডেলিভারি)", paid:"পরিশোধ হয়েছে", outstanding:"পাওনা আছে",
       collected:"ক্রেতার কাছ থেকে সংগ্রহ", submitted:"Admin-এর কাছে জমা", verified:"Admin যাচাই করেছে",
       notSubmitted:"এখনো জমা হয়নি", awaiting:"যাচাইয়ের অপেক্ষায়", unknownDate:"তারিখ অজানা (পুরোনো ডেলিভারি)",
@@ -325,7 +325,7 @@ else{
       date:"Date", order:"Order", buyer:"Buyer", phone:"Phone", address:"Address",
       status:"Status", commission:"Commission", amount:"Amount", codStatus:"COD Status",
       accepted:"Deliveries accepted", completed:"Completed deliveries", remaining:"Remaining deliveries", cancelled:"Cancelled deliveries", viewHistory:"View history", remainingTitle:"Order history", pendingTab:"Pending orders", completedTab:"Completed orders", cancelledTab:"Cancelled orders", noRemaining:"No orders in this list.", close:"Close", orderDate:"Order date", total:"Total", payment:"Payment",
-      totalCommission:"Total commission", totalEarnings:"Total earnings", commissionEarned:"Delivery commission", bonusEarned:"Performance bonus", bonusPaid:"Bonus paid", weeklyBonusHistory:"Weekly performance bonuses", week:"Week", bonusDeliveries:"Successful deliveries", bonusAmount:"Bonus", bonusStatus:"Status", daily:"Daily earnings",
+      totalCommission:"Total commission", totalEarnings:"Total earnings", commissionEarned:"Delivery commission", bonusEarned:"Performance bonus", bonusPaid:"Bonus paid", weeklyBonusHistory:"Weekly performance bonuses", week:"Week", bonusDeliveries:"Successful deliveries", bonusAmount:"Bonus", bonusStatus:"Status",bonusPending:"Pending",bonusApproved:"Approved",bonusRejected:"Rejected",bonusPaid:"Paid", daily:"Daily earnings",
       weekly:"Weekly earnings", monthly:"Monthly earnings", undated:"Undated legacy earnings", paid:"Amount paid", outstanding:"Outstanding",
       collected:"Collected from customers", submitted:"Handed to Admin", verified:"Verified by Admin",
       notSubmitted:"Not yet submitted", awaiting:"Awaiting verification", unknownDate:"Date unknown (legacy delivery)",
@@ -418,9 +418,10 @@ else{
         {key:"totalEarnings",value:money(e.total_earned)},
         {key:"paid",value:money(e.amount_paid)},{key:"outstanding",value:money(e.amount_outstanding)}
       ]);
+      const bonusStatusLabel = status => ({pending:tr("bonusPending"),approved:tr("bonusApproved"),rejected:tr("bonusRejected"),paid:tr("bonusPaid")}[status] || status);
       const bonusRows = Array.isArray(data.weekly_bonuses) ? data.weekly_bonuses : [];
       const bonusBody = document.getElementById("riderWeeklyBonusRows");
-      if(bonusBody) bonusBody.innerHTML = bonusRows.length ? bonusRows.map(b=>'<tr><td>'+esc(b.week_start)+' – '+esc(b.week_end)+'</td><td>'+esc(number(b.completed_deliveries))+'</td><td>'+esc(money(b.bonus_amount))+'</td><td>'+esc(b.status)+'</td></tr>').join("") : '<tr><td colspan="4">'+esc(tr("noRows"))+'</td></tr>';
+      if(bonusBody) bonusBody.innerHTML = bonusRows.length ? bonusRows.map(b=>'<tr><td>'+esc(b.week_start)+' – '+esc(b.week_end)+'</td><td>'+esc(number(b.completed_deliveries))+'</td><td>'+esc(money(b.bonus_amount))+'</td><td>'+esc(bonusStatusLabel(b.status))+'</td></tr>').join("") : '<tr><td colspan="4">'+esc(tr("noRows"))+'</td></tr>';
       document.getElementById("riderCodCards").innerHTML = metricTable([
         {key:"collected",value:money(c.collected)},{key:"submitted",value:money(c.submitted)},
         {key:"verified",value:money(c.verified)},{key:"notSubmitted",value:money(c.not_yet_submitted)},
