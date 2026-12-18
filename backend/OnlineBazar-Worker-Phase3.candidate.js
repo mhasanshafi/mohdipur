@@ -2512,6 +2512,47 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,ticket});
       }
 
+      // ADMIN REVIEW OF VENDOR PAYOUT REQUESTS.
+      if(url.pathname==="/api/admin/vendor-payout-requests" && request.method==="GET"){
+        if(!(await isAdmin("payments.view")))return json({success:false,message:"Admin permission required"},403);
+        const rows=await env.DB.prepare("SELECT r.id,r.vendor_id,u.name AS vendor_name,v.shop_name,r.amount,r.payout_method,r.payout_note,r.status,r.payment_reference,r.admin_note,r.created_at,r.reviewed_at,r.paid_at FROM vendor_payout_requests r JOIN users u ON u.id=r.vendor_id JOIN vendor_profiles v ON v.user_id=r.vendor_id ORDER BY r.id DESC LIMIT 300").all();
+        return json({success:true,requests:rows.results||[]});
+      }
+      const adminVendorPayoutMatch=url.pathname.match(/^\/api\/admin\/vendor-payout-requests\/(\d+)$/);
+      if(adminVendorPayoutMatch&&request.method==="PATCH"){
+        if(!(await isAdmin("payments.view")))return json({success:false,message:"Admin permission required"},403);
+        const body=await readJson(request),id=Number(adminVendorPayoutMatch[1]),status=String(body.status||"");
+        const existing=await env.DB.prepare("SELECT id,status FROM vendor_payout_requests WHERE id=?").bind(id).first();
+        if(!existing)return json({success:false,message:"Payout request not found"},404);
+        const allowed=(existing.status==="pending"&&["approved","rejected"].includes(status))||(existing.status==="approved"&&status==="paid");
+        if(!allowed)return json({success:false,message:"Invalid payout status transition"},409);
+        const reference=body.payment_reference===undefined?null:String(body.payment_reference).trim();
+        const note=body.admin_note===undefined?null:String(body.admin_note).trim();
+        if(status==="paid"&&(!reference||reference.length>160))return json({success:false,message:"Paid status requires a payment reference"},400);
+        if(reference!==null&&reference.length>160)return json({success:false,message:"Payment reference too long"},400);
+        if(note!==null&&note.length>1000)return json({success:false,message:"Admin note too long"},400);
+        const auth=await readAuthToken();
+        const updated=await env.DB.prepare("UPDATE vendor_payout_requests SET status=?,payment_reference=COALESCE(?,payment_reference),admin_note=COALESCE(?,admin_note),reviewed_by=?,reviewed_at=COALESCE(reviewed_at,datetime('now')),paid_at=CASE WHEN ?='paid' THEN datetime('now') ELSE paid_at END WHERE id=? AND status=? RETURNING id,vendor_id,amount,payout_method,status,payment_reference,admin_note,reviewed_at,paid_at").bind(status,reference,note,auth.sub,status,id,existing.status).first();
+        if(!updated)return json({success:false,message:"Payout request changed; refresh and retry"},409);
+        return json({success:true,request:updated});
+      }
+
+      // ADMIN SUPPORT TICKET REVIEW.
+      if(url.pathname==="/api/admin/vendor-support-tickets"&&request.method==="GET"){
+        if(!(await isAdmin("vendors.manage")))return json({success:false,message:"Admin permission required"},403);
+        const rows=await env.DB.prepare("SELECT t.id,t.vendor_id,u.name AS vendor_name,v.shop_name,t.subject,t.category,t.message,t.status,t.admin_reply,t.created_at,t.updated_at FROM vendor_support_tickets t JOIN users u ON u.id=t.vendor_id LEFT JOIN vendor_profiles v ON v.user_id=t.vendor_id ORDER BY t.id DESC LIMIT 300").all();
+        return json({success:true,tickets:rows.results||[]});
+      }
+      const adminVendorTicketMatch=url.pathname.match(/^\/api\/admin\/vendor-support-tickets\/(\d+)$/);
+      if(adminVendorTicketMatch&&request.method==="PATCH"){
+        if(!(await isAdmin("vendors.manage")))return json({success:false,message:"Admin permission required"},403);
+        const body=await readJson(request),status=String(body.status||""),reply=body.admin_reply===undefined?null:String(body.admin_reply).trim();
+        if(!["open","in_progress","resolved","closed"].includes(status)||reply!==null&&reply.length>5000)return json({success:false,message:"Invalid support update"},400);
+        const updated=await env.DB.prepare("UPDATE vendor_support_tickets SET status=?,admin_reply=COALESCE(?,admin_reply),updated_at=datetime('now') WHERE id=? RETURNING id,vendor_id,subject,status,admin_reply,updated_at").bind(status,reply,Number(adminVendorTicketMatch[1])).first();
+        if(!updated)return json({success:false,message:"Support ticket not found"},404);
+        return json({success:true,ticket:updated});
+      }
+
       // STAFF ACCESS REQUESTS: staff may request access; only Admin can grant/revoke it.
       const STAFF_REQUESTABLE_PERMISSIONS={
   "riders.manage": "রাইডার অ্যাকাউন্ট ও প্রোফাইল পরিচালনা",
