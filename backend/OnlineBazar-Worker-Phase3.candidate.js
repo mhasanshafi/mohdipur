@@ -2473,6 +2473,19 @@ const hasRiderWorkspaceAccess = async () => {
           return json({success:true,requests:rows.results||[]});
         }
         const body=await readJson(request),amount=Number(body.amount),method=String(body.payout_method||"");
+        const vendorId=Number(access.auth.sub),rate=Number(access.profile.commission_rate||0);
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO vendor_earnings_ledger
+            (vendor_id,order_id,product_id,quantity,gross_amount,commission_rate,commission_amount,net_amount,earning_date)
+          SELECT oi.vendor_id,o.id,oi.product_id,oi.quantity,ROUND(oi.quantity*oi.unit_price,2),?,
+            ROUND(oi.quantity*oi.unit_price*?/100,2),ROUND(oi.quantity*oi.unit_price*(100-?)/100,2),
+            COALESCE(NULLIF(o.delivered_at,''),o.created_at)
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id
+          WHERE oi.vendor_id=? AND LOWER(o.payment_status)='paid' AND o.order_status!='cancelled'
+            AND (LOWER(o.payment_method)!='cod' OR EXISTS(
+              SELECT 1 FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified'
+            ))
+        `).bind(rate,rate,rate,vendorId).run();
         const requestKey=String(request.headers.get("Idempotency-Key")||"").trim();
         if(!requestKey||requestKey.length>128)return json({success:false,message:"Idempotency-Key header required"},400);
         if(!Number.isFinite(amount)||amount<=0||!["bkash","nagad","rocket","bank"].includes(method))return json({success:false,message:"সঠিক পরিমাণ ও পেআউট পদ্ধতি দিন"},400);
