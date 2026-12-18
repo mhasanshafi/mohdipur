@@ -2380,7 +2380,7 @@ const hasRiderWorkspaceAccess = async () => {
         if (!auth || auth.role !== "vendor") return json({success:false,message:"Vendor login required"},401);
         const profile = await env.DB.prepare("SELECT approval_status FROM vendor_profiles WHERE user_id=?").bind(auth.sub).first();
         if (!profile || profile.approval_status !== "approved") return json({success:false,message:"Vendor approval required"},403);
-        const rows = await env.DB.prepare(`SELECT o.id AS order_id,o.order_status,o.payment_status,o.payment_method,o.created_at,o.delivery_address,o.phone AS customer_phone,buyer.name AS customer_name,buyer.email AS customer_email,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id JOIN users buyer ON buyer.id=o.buyer_id WHERE oi.vendor_id=? ORDER BY o.created_at DESC LIMIT 200`).bind(auth.sub).all();
+        const rows = await env.DB.prepare(`SELECT o.id AS order_id,o.order_status,o.payment_status,o.payment_method,o.created_at,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id WHERE oi.vendor_id=? ORDER BY o.created_at DESC LIMIT 100`).bind(auth.sub).all();
         return json({success:true,orders:rows.results||[]});
       }
       if (url.pathname === "/api/vendor/sales" && request.method === "GET") {
@@ -2394,25 +2394,6 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,commission_rate:commissionRate,gross_sales:gross,estimated_commission:Math.round(gross*commissionRate)/100,estimated_vendor_earning:Math.round(gross*(100-commissionRate))/100,order_count:Number(totals?.order_count||0),items_sold:Number(totals?.items_sold||0)});
       }
 
-
-      // VENDOR SHOP PROFILE: authenticated vendor can access only its own profile.
-      if (url.pathname === "/api/vendor/profile" && ["GET","PATCH"].includes(request.method)) {
-        const auth = await readAuthToken();
-        if (!auth || auth.role !== "vendor") return json({success:false,message:"Vendor login required"},401);
-        const profile = await env.DB.prepare("SELECT user_id,shop_name,shop_description,address,approval_status,commission_rate,created_at FROM vendor_profiles WHERE user_id=? LIMIT 1").bind(auth.sub).first();
-        if (!profile) return json({success:false,message:"Vendor profile not found"},404);
-        if (request.method === "GET") return json({success:true,profile});
-        if (profile.approval_status !== "approved") return json({success:false,message:"Vendor approval required"},403);
-        const body = await readJson(request);
-        const shopName = body.shop_name === undefined ? null : String(body.shop_name).trim();
-        const description = body.shop_description === undefined ? null : String(body.shop_description).trim();
-        const address = body.address === undefined ? null : String(body.address).trim();
-        if (shopName !== null && (!shopName || shopName.length > 160)) return json({success:false,message:"দোকানের নাম ১-১৬০ অক্ষরের মধ্যে দিন"},400);
-        if (description !== null && description.length > 2000) return json({success:false,message:"দোকানের বিবরণ সর্বোচ্চ ২০০০ অক্ষর হতে পারবে"},400);
-        if (address !== null && address.length > 500) return json({success:false,message:"দোকানের ঠিকানা সর্বোচ্চ ৫০০ অক্ষর হতে পারবে"},400);
-        const updated = await env.DB.prepare("UPDATE vendor_profiles SET shop_name=COALESCE(?,shop_name),shop_description=COALESCE(?,shop_description),address=COALESCE(?,address) WHERE user_id=? RETURNING user_id,shop_name,shop_description,address,approval_status,commission_rate,created_at").bind(shopName,description,address,auth.sub).first();
-        return json({success:true,message:"দোকানের প্রোফাইল আপডেট হয়েছে",profile:updated});
-      }
 
       // STAFF ACCESS REQUESTS: staff may request access; only Admin can grant/revoke it.
       const STAFF_REQUESTABLE_PERMISSIONS={
