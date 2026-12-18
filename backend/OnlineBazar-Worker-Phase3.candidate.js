@@ -3917,6 +3917,10 @@ const hasRiderWorkspaceAccess = async () => {
           FROM delivery_commissions c
           WHERE c.delivery_man_id=? AND c.id IN (${placeholders})
             AND NOT EXISTS(SELECT 1 FROM delivery_payout_items i WHERE i.commission_id=c.id)
+            AND (
+              NOT EXISTS(SELECT 1 FROM delivery_commission_details d WHERE d.commission_id=c.id)
+              OR EXISTS(SELECT 1 FROM delivery_commission_details d WHERE d.commission_id=c.id AND d.distance_status='verified')
+            )
         `).bind(riderId,...ids).all();
         const rows=selected.results||[];
         if(rows.length!==ids.length) return json({success:false,message:"One or more commissions are invalid, belong to another rider, or have already been paid"},409);
