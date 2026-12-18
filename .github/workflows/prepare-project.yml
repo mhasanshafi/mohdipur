@@ -1,0 +1,36 @@
+name: Prepare OnlineBazar project files
+on:
+  push:
+    branches:
+      - work/vendor-dashboard-completion-20261218
+    paths:
+      - .github/workflows/prepare-project.yml
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work/vendor-dashboard-completion-20261218
+          fetch-depth: 0
+      - name: Extract authoritative project ZIP
+        run: |
+          set -euo pipefail
+          unzip -oq OnlineBazar-PREVIOUS-MAIN-PROJECT-20261218.zip -d /tmp/onlinebazar
+          find /tmp/onlinebazar -type f -print0 | while IFS= read -r -d '' file; do
+            rel="${file#/tmp/onlinebazar/}"
+            mkdir -p "$(dirname "$rel")"
+            cp "$file" "$rel"
+          done
+      - name: Commit extracted project source
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract authoritative OnlineBazar project for vendor dashboard work"
+            git push origin HEAD:work/vendor-dashboard-completion-20261218
+          fi
