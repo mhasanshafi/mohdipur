@@ -1858,7 +1858,17 @@ const hasRiderWorkspaceAccess = async () => {
         const scope = url.searchParams.get("scope");
         const result = scope === "pending"
           ? await env.DB.prepare(`
-              SELECT o.*, u.name AS buyer_name
+              SELECT o.*, u.name AS buyer_name,
+              (SELECT e.reason FROM delivery_audit_events e
+               WHERE e.order_id=o.id AND e.event_type='order_cancelled'
+               ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) AS cancellation_reason,
+              (SELECT actor.name FROM delivery_audit_events e
+               LEFT JOIN users actor ON actor.id=e.actor_user_id
+               WHERE e.order_id=o.id AND e.event_type='order_cancelled'
+               ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) AS cancelled_by_name,
+              (SELECT e.occurred_at FROM delivery_audit_events e
+               WHERE e.order_id=o.id AND e.event_type='order_cancelled'
+               ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) AS cancellation_recorded_at
               FROM orders o
               JOIN users u ON o.buyer_id = u.id
               WHERE o.order_status = 'pending'
@@ -1866,7 +1876,17 @@ const hasRiderWorkspaceAccess = async () => {
               LIMIT 100
             `).all()
           : await env.DB.prepare(`
-              SELECT o.*, u.name AS buyer_name
+              SELECT o.*, u.name AS buyer_name,
+              (SELECT e.reason FROM delivery_audit_events e
+               WHERE e.order_id=o.id AND e.event_type='order_cancelled'
+               ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) AS cancellation_reason,
+              (SELECT actor.name FROM delivery_audit_events e
+               LEFT JOIN users actor ON actor.id=e.actor_user_id
+               WHERE e.order_id=o.id AND e.event_type='order_cancelled'
+               ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) AS cancelled_by_name,
+              (SELECT e.occurred_at FROM delivery_audit_events e
+               WHERE e.order_id=o.id AND e.event_type='order_cancelled'
+               ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1) AS cancellation_recorded_at
               FROM orders o
               JOIN users u ON o.buyer_id = u.id
               ORDER BY o.id DESC
@@ -1914,6 +1934,13 @@ const hasRiderWorkspaceAccess = async () => {
 
         const body = await readJson(request);
         const status = String(body.status || "");
+        const cancellationReason = String(body.reason || "").trim();
+        if (status === "cancelled" && !cancellationReason) {
+          return json({success:false,message:"Cancellation reason is required"},400);
+        }
+        if (cancellationReason.length > 300) {
+          return json({success:false,message:"Cancellation reason must be 300 characters or fewer"},400);
+        }
 
         const allowedStatuses = [
           "pending",
@@ -1987,7 +2014,7 @@ const hasRiderWorkspaceAccess = async () => {
             INSERT INTO delivery_audit_events
               (order_id,delivery_man_id,actor_user_id,actor_role,event_type,previous_value,new_value,reason,details_json)
             VALUES(?,?,?,'admin','order_cancelled',?,'cancelled',?,?)
-          `).bind(orderId,result.delivery_man_id||null,cancellationActor?.sub||null,current.order_status,String(body.reason||"").slice(0,300),JSON.stringify({stock_restored:true})).run();
+          `).bind(orderId,result.delivery_man_id||null,cancellationActor?.sub||null,current.order_status,cancellationReason,JSON.stringify({stock_restored:true})).run();
         } else {
           // Enforce the operational lifecycle; Admin cannot skip delivery stages
           // or move an order backwards. Delivery accounts own the later transitions.
