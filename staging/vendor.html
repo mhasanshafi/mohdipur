@@ -67,6 +67,7 @@ body{
 <section id="dashboard" class="hidden ob-vendor-dashboard">
 
 <section class="panel" id="vendorProfilePanel"><h2>আমার দোকান ও প্রোফাইল</h2><p><strong>দোকান:</strong> <span id="vendorShopName">—</span></p><p><strong>অ্যাকাউন্ট:</strong> <span id="vendorAccountName">—</span></p><p><strong>অনুমোদন:</strong> <span id="vendorApprovalStatus">—</span></p></section>
+<section class="panel ob-vendor-content"><h2>দোকানের তথ্য সম্পাদনা</h2><form id="vendorShopForm"><label>দোকানের নাম</label><input name="shop_name" maxlength="160" required><label>দোকানের বিবরণ</label><textarea name="shop_description" rows="3" maxlength="2000"></textarea><label>দোকানের ঠিকানা</label><textarea name="address" rows="2" maxlength="500"></textarea><button type="submit">দোকানের তথ্য সংরক্ষণ</button><p id="vendorShopMessage" class="form-message" role="status" aria-live="polite"></p></form></section>
 <div class="grid">
 <div class="card"><h3>মোট বিক্রি</h3><p id="grossSales" class="status">৳0</p></div>
 <div class="card"><h3>আনুমানিক কমিশন</h3><p id="commission" class="status">৳0</p></div>
@@ -111,8 +112,17 @@ async function startDashboard(){
  }
  $("approvalMessage").textContent="দোকান: "+profile.shop_name+" — অনুমোদিত";
  $("dashboard").classList.remove("hidden");$("loginPanel").classList.add("hidden");$("registerPanel").classList.add("hidden");
- await Promise.all([loadProducts(),loadOrders(),loadSales()]);
+ await Promise.all([loadVendorProfile(),loadProducts(),loadOrders(),loadSales()]);
 }
+async function loadVendorProfile(){
+ const data=await api("/api/vendor/profile");const p=data.profile||{};const form=$("vendorShopForm");form.elements.shop_name.value=p.shop_name||"";form.elements.shop_description.value=p.shop_description||"";form.elements.address.value=p.address||"";
+}
+$("vendorShopForm").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget;const message=$("vendorShopMessage");const button=form.querySelector('button[type="submit"]');button.disabled=true;message.textContent="দোকানের তথ্য সংরক্ষণ হচ্ছে…";message.className="form-message info";
+ try{const body=Object.fromEntries(new FormData(form).entries());const result=await api("/api/vendor/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});$("vendorShopName").textContent=result.profile.shop_name;message.textContent="✓ দোকানের তথ্য সফলভাবে সংরক্ষণ হয়েছে।";message.className="form-message success";}
+ catch(error){message.textContent=error.message;message.className="form-message error";}
+ finally{button.disabled=false;}
+});
 async function loadProducts(){
  const data=await api("/api/vendor/products");window.__vendorProducts=data.products||[];const root=$("products");root.innerHTML="";
  if(!data.products.length){root.append(node("p","এখনো কোনো পণ্য যোগ করা হয়নি।","muted"));return;}
