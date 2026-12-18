@@ -113,6 +113,8 @@ const requiredAdminPermission = () => {
   if (/^\/api\/admin\/orders\/\d+\/status$/.test(path) && method === "PATCH") return "orders.update";
   if (path === "/api/admin/buyer-profiles" && method === "GET") return "buyers.view";
   if (path === "/api/admin/vendor-profiles" && method === "GET") return "vendors.view";
+  if (path === "/api/admin/vendor-management" && method === "GET") return "vendors.view";
+  if (/^\\/api\\/admin\\/vendor-management\\/\\d+$/.test(path) && method === "GET") return "vendors.view";
   if (/^\/api\/admin\/vendor-profiles\/\d+\/status$/.test(path) && method === "PATCH") return "vendors.manage";
   if (path === "/api/admin/delivery-profiles" && method === "GET") return "riders.manage";
   if (/^\/api\/admin\/delivery-profiles\/\d+\/status$/.test(path) && method === "PATCH") return "riders.manage";
@@ -3062,6 +3064,97 @@ const hasRiderWorkspaceAccess = async () => {
         `).bind(status,commissionRate,Number(vendorApprovalMatch[1])).first();
         if (!updated) return json({success:false,message:"Vendor profile not found"},404);
         return json({success:true,message:"Vendor approval status updated",vendor_profile:updated});
+      }
+
+      // ADMIN: COMPLETE VENDOR MANAGEMENT WORKSPACE.
+      if (url.pathname === "/api/admin/vendor-management" && request.method === "GET") {
+        if (!(await isAdmin("vendors.view"))) return json({success:false,message:"Vendor view permission required"},403);
+        const rows = await env.DB.prepare(\`
+          SELECT u.id AS user_id,u.name,u.email,u.phone,u.account_status,
+                 v.shop_name,v.shop_description,v.address,v.commission_rate,v.approval_status,v.created_at AS vendor_created_at,
+                 (SELECT COUNT(*) FROM products p WHERE p.vendor_id=u.id) AS uploaded_products,
+                 (SELECT COUNT(*) FROM products p WHERE p.vendor_id=u.id AND p.status='approved') AS approved_products,
+                 (SELECT COUNT(*) FROM products p WHERE p.vendor_id=u.id AND p.status='pending') AS pending_products,
+                 (SELECT COUNT(*) FROM products p WHERE p.vendor_id=u.id AND p.status='rejected') AS rejected_products,
+                 (SELECT COUNT(*) FROM vendor_product_drafts d WHERE d.vendor_id=u.id) AS draft_products,
+                 (SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.vendor_id=u.id AND LOWER(o.order_status)!='cancelled' AND LOWER(o.payment_status)='paid') AS sold_quantity,
+                 (SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.vendor_id=u.id AND LOWER(o.order_status)='cancelled') AS cancelled_quantity,
+                 (SELECT COUNT(DISTINCT o.id) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.vendor_id=u.id) AS order_count,
+                 (SELECT COUNT(DISTINCT o.id) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.vendor_id=u.id AND LOWER(o.order_status) NOT IN ('delivered','cancelled')) AS active_orders,
+                 (SELECT COALESCE(SUM(oi.quantity*oi.unit_price),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.vendor_id=u.id AND LOWER(o.order_status)!='cancelled' AND LOWER(o.payment_status)='paid') AS paid_sales,
+                 (SELECT COALESCE(SUM(l.gross_amount),0) FROM vendor_earnings_ledger l WHERE l.vendor_id=u.id) AS ledger_gross_sales,
+                 (SELECT COALESCE(SUM(l.commission_amount),0) FROM vendor_earnings_ledger l WHERE l.vendor_id=u.id) AS commission_amount,
+                 (SELECT COALESCE(SUM(l.net_amount),0) FROM vendor_earnings_ledger l WHERE l.vendor_id=u.id) AS net_earnings,
+                 (SELECT COALESCE(SUM(r.amount),0) FROM vendor_payout_requests r WHERE r.vendor_id=u.id AND r.status='paid') AS paid_out,
+                 (SELECT COALESCE(SUM(r.amount),0) FROM vendor_payout_requests r WHERE r.vendor_id=u.id AND r.status IN ('pending','approved')) AS payout_reserved,
+                 (SELECT COUNT(*) FROM vendor_payout_requests r WHERE r.vendor_id=u.id AND r.status='pending') AS pending_payouts
+          FROM vendor_profiles v JOIN users u ON u.id=v.user_id
+          WHERE u.role='vendor'
+          ORDER BY CASE v.approval_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,v.id DESC
+        \`).all();
+        return json({success:true,vendors:rows.results||[],count:(rows.results||[]).length});
+      }
+
+      const vendorManagementMatch = url.pathname.match(/^\\/api\\/admin\\/vendor-management\\/(\\d+)$/);
+      if (vendorManagementMatch && request.method === "GET") {
+        if (!(await isAdmin("vendors.view"))) return json({success:false,message:"Vendor view permission required"},403);
+        const vendorId=Number(vendorManagementMatch[1]);
+        const vendor=await env.DB.prepare(\`
+          SELECT u.id AS user_id,u.name,u.email,u.phone,u.account_status,u.created_at AS account_created_at,
+                 v.shop_name,v.shop_description,v.address,v.commission_rate,v.approval_status,v.created_at AS vendor_created_at
+          FROM users u JOIN vendor_profiles v ON v.user_id=u.id
+          WHERE u.id=? AND u.role='vendor' LIMIT 1
+        \`).bind(vendorId).first();
+        if(!vendor)return json({success:false,message:"Vendor not found"},404);
+        const [products,drafts,orders,ledger,payouts,profileHistory]=await Promise.all([
+          env.DB.prepare(\`
+            SELECT p.*,COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND oi.vendor_id=p.vendor_id AND LOWER(o.order_status)!='cancelled' AND LOWER(o.payment_status)='paid'),0) AS sold_quantity,
+                   COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND oi.vendor_id=p.vendor_id AND LOWER(o.order_status)='cancelled'),0) AS cancelled_quantity
+            FROM products p WHERE p.vendor_id=? ORDER BY p.id DESC
+          \`).bind(vendorId).all(),
+          env.DB.prepare("SELECT * FROM vendor_product_drafts WHERE vendor_id=? ORDER BY updated_at DESC,id DESC").bind(vendorId).all(),
+          env.DB.prepare(\`
+            SELECT DISTINCT o.id,o.buyer_id,o.total_amount,o.order_status,o.payment_status,o.payment_method,o.delivery_address,o.phone,o.created_at,o.delivered_at,
+                   buyer.name AS buyer_name
+            FROM orders o JOIN order_items oi ON oi.order_id=o.id
+            LEFT JOIN users buyer ON buyer.id=o.buyer_id
+            WHERE oi.vendor_id=? ORDER BY o.created_at DESC,o.id DESC
+          \`).bind(vendorId).all(),
+          env.DB.prepare(\`
+            SELECT l.id,l.order_id,l.product_id,p.name AS product_name,l.quantity,l.gross_amount,l.commission_rate,l.commission_amount,l.net_amount,l.earning_date
+            FROM vendor_earnings_ledger l LEFT JOIN products p ON p.id=l.product_id
+            WHERE l.vendor_id=? ORDER BY l.earning_date DESC,l.id DESC
+          \`).bind(vendorId).all(),
+          env.DB.prepare("SELECT id,amount,payout_method,payout_note,status,payment_reference,admin_note,created_at,reviewed_at,paid_at FROM vendor_payout_requests WHERE vendor_id=? ORDER BY id DESC").bind(vendorId).all(),
+          env.DB.prepare("SELECT id,event_type,before_json,after_json,actor_user_id,occurred_at FROM account_profile_history WHERE user_id=? AND profile_role='vendor' ORDER BY occurred_at DESC,id DESC").bind(vendorId).all()
+        ]);
+        const orderIds=(orders.results||[]).map(x=>Number(x.id));
+        let orderItems=[];
+        if(orderIds.length){
+          const rows=await env.DB.prepare(\`
+            SELECT oi.order_id,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price
+            FROM order_items oi LEFT JOIN products p ON p.id=oi.product_id
+            WHERE oi.vendor_id=? ORDER BY oi.order_id DESC,oi.id ASC
+          \`).bind(vendorId).all();
+          orderItems=rows.results||[];
+        }
+        const summary={
+          uploaded_products:(products.results||[]).length,
+          approved_products:(products.results||[]).filter(x=>x.status==='approved').length,
+          pending_products:(products.results||[]).filter(x=>x.status==='pending').length,
+          rejected_products:(products.results||[]).filter(x=>x.status==='rejected').length,
+          draft_products:(drafts.results||[]).length,
+          sold_quantity:(products.results||[]).reduce((n,x)=>n+Number(x.sold_quantity||0),0),
+          cancelled_quantity:(products.results||[]).reduce((n,x)=>n+Number(x.cancelled_quantity||0),0),
+          order_count:orderIds.length,
+          paid_sales:(orders.results||[]).filter(x=>String(x.payment_status||'').toLowerCase()==='paid'&&String(x.order_status||'').toLowerCase()!=='cancelled').reduce((n,o)=>n+Number(o.total_amount||0),0),
+          ledger_gross_sales:(ledger.results||[]).reduce((n,x)=>n+Number(x.gross_amount||0),0),
+          commission_amount:(ledger.results||[]).reduce((n,x)=>n+Number(x.commission_amount||0),0),
+          net_earnings:(ledger.results||[]).reduce((n,x)=>n+Number(x.net_amount||0),0),
+          paid_out:(payouts.results||[]).filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.amount||0),0),
+          payout_reserved:(payouts.results||[]).filter(x=>['pending','approved'].includes(x.status)).reduce((n,x)=>n+Number(x.amount||0),0)
+        };
+        return json({success:true,vendor,summary,products:products.results||[],drafts:drafts.results||[],orders:orders.results||[],order_items:orderItems,ledger:ledger.results||[],payouts:payouts.results||[],profile_history:profileHistory.results||[]});
       }
 
       // ADMIN: DELIVERY PROFILE MODERATION
