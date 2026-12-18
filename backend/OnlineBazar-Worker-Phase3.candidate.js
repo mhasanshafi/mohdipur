@@ -3336,17 +3336,43 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,delivery_status:status,order:updated});
       }
 
-      // ADMIN: SEARCH RIDERS AND LOAD ONE RIDER'S PAGINATED ACCOUNTING
+      // ADMIN: RIDER OPERATIONS DIRECTORY WITH GLOBAL COUNTS AND PAGINATION
       if(url.pathname==="/api/admin/riders"&&request.method==="GET"){
         if(!(await hasRiderWorkspaceAccess())) return json({success:false,message:"Rider workspace access required"},403);
         const q=String(url.searchParams.get("q")||"").trim().slice(0,80);
-        const rows=await env.DB.prepare(`
-          SELECT u.id AS delivery_man_id,u.name,d.approval_status
+        const status=String(url.searchParams.get("status")||"").trim().slice(0,20);
+        const page=Math.max(1,Math.min(100000,Number(url.searchParams.get("page")||1)));
+        const limit=Math.max(10,Math.min(100,Number(url.searchParams.get("limit")||25)));
+        const offset=(page-1)*limit;
+        const allowedStatuses=new Set(["pending","approved","rejected"]);
+        if(status&&!allowedStatuses.has(status)) return json({success:false,message:"Invalid rider approval filter"},400);
+        const clauses=["u.role='delivery_man'"];
+        const params=[];
+        if(status){clauses.push("d.approval_status=?");params.push(status)}
+        if(q){
+          clauses.push("(instr(lower(COALESCE(u.name,'')),lower(?))>0 OR instr(lower(COALESCE(u.email,'')),lower(?))>0 OR instr(lower(COALESCE(u.phone,'')),lower(?))>0 OR CAST(u.id AS TEXT)=? OR instr(lower(COALESCE(d.vehicle_number,'')),lower(?))>0)");
+          params.push(q,q,q,q,q);
+        }
+        const where=clauses.join(" AND ");
+        const total=await env.DB.prepare("SELECT COUNT(*) AS n FROM users u JOIN delivery_profiles d ON d.user_id=u.id WHERE "+where).bind(...params).first();
+        const summary=await env.DB.prepare(`
+          SELECT COUNT(*) AS total,
+            SUM(CASE WHEN d.approval_status='pending' THEN 1 ELSE 0 END) AS pending,
+            SUM(CASE WHEN d.approval_status='approved' THEN 1 ELSE 0 END) AS approved,
+            SUM(CASE WHEN d.approval_status='rejected' THEN 1 ELSE 0 END) AS rejected
           FROM users u JOIN delivery_profiles d ON d.user_id=u.id
-          WHERE u.role='delivery_man' AND (?='' OR instr(lower(u.name),lower(?))>0 OR CAST(u.id AS TEXT)=?)
-          ORDER BY u.name COLLATE NOCASE ASC,u.id ASC LIMIT 30
-        `).bind(q,q,q).all();
-        return json({success:true,riders:rows.results||[]});
+          WHERE u.role='delivery_man'
+        `).first();
+        const rows=await env.DB.prepare(`
+          SELECT u.id AS delivery_man_id,u.name,u.email,u.phone,
+            d.vehicle_type,d.vehicle_number,d.address,d.approval_status,d.created_at
+          FROM users u JOIN delivery_profiles d ON d.user_id=u.id
+          WHERE ${where}
+          ORDER BY CASE d.approval_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
+            d.created_at DESC,u.id DESC
+          LIMIT ? OFFSET ?
+        `).bind(...params,limit,offset).all();
+        return json({success:true,riders:rows.results||[],summary:summary||{},pagination:{page,limit,total:Number(total?.n||0),pages:Math.ceil(Number(total?.n||0)/limit)}});
       }
 
       const riderDetailMatch=url.pathname.match(/^\/api\/admin\/riders\/(\d+)\/details$/);
