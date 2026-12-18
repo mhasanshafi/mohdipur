@@ -2380,7 +2380,7 @@ const hasRiderWorkspaceAccess = async () => {
         if (!auth || auth.role !== "vendor") return json({success:false,message:"Vendor login required"},401);
         const profile = await env.DB.prepare("SELECT approval_status FROM vendor_profiles WHERE user_id=?").bind(auth.sub).first();
         if (!profile || profile.approval_status !== "approved") return json({success:false,message:"Vendor approval required"},403);
-        const rows = await env.DB.prepare(`SELECT o.id AS order_id,o.order_status,o.payment_status,o.payment_method,o.created_at,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id WHERE oi.vendor_id=? ORDER BY o.created_at DESC LIMIT 100`).bind(auth.sub).all();
+        const rows = await env.DB.prepare(`SELECT o.id AS order_id,o.order_status,o.payment_status,o.payment_method,o.created_at,o.delivery_address,o.phone AS customer_phone,buyer.name AS customer_name,buyer.email AS customer_email,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id JOIN users buyer ON buyer.id=o.buyer_id WHERE oi.vendor_id=? ORDER BY o.created_at DESC LIMIT 200`).bind(auth.sub).all();
         return json({success:true,orders:rows.results||[]});
       }
       if (url.pathname === "/api/vendor/sales" && request.method === "GET") {
