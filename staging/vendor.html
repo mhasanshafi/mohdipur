@@ -87,48 +87,72 @@ function authHeaders(extra={}){return {...extra,Authorization:"Bearer "+token};}
 function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;}
 async function api(path,options={}){const response=await fetch(API+path,{...options,headers:authHeaders(options.headers||{})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"সার্ভার অনুরোধ ব্যর্থ");return data;}
 async function startDashboard(){
- const me=await api("/api/auth/me");
- if(me.user.role!=="vendor")throw new Error("এটি বিক্রেতা অ্যাকাউন্ট নয়।");
- currentUser=me.user;$("vendorWelcomeTitle").textContent="স্বাগতম, "+(me.user.name||"বিক্রেতা");$("welcomeIntro").textContent="এখানে আপনার দোকান, পণ্য, অর্ডার, বিক্রয় ও আয়ের হিসাব পরিচালনা করুন।";
- const profile=me.vendor;
- $("vendorShopName").textContent=profile?.shop_name||"দোকানের তথ্য পাওয়া যায়নি";
- $("vendorAccountName").textContent=me.user.name||"—";
- $("vendorApprovalStatus").textContent=profile?.approval_status==="approved"?"অনুমোদিত":"অনুমোদনের অপেক্ষায়";
- if(!profile||profile.approval_status!=="approved"){
-  $("approvalMessage").textContent="আপনার দোকানের আবেদন এখনো Admin অনুমোদন করেননি। অনুমোদন হলে পণ্য যোগ ও বিক্রি পরিচালনা করতে পারবেন।";
-  $("dashboard").classList.remove("hidden");$("loginPanel").classList.add("hidden");$("registerPanel").classList.add("hidden");return;
- }
- $("approvalMessage").textContent="দোকান: "+profile.shop_name+" — অনুমোদিত";
+ const me=await api("/api/auth/me");if(me.user.role!=="vendor")throw new Error("এটি বিক্রেতা অ্যাকাউন্ট নয়।");
+ currentUser=me.user;$("vendorWelcomeTitle").textContent="স্বাগতম, "+(me.user.name||"বিক্রেতা");$("welcomeIntro").textContent="আপনার দোকান, পণ্য, অর্ডার, ইনভেন্টরি, বিক্রয় ও আয় পরিচালনার কেন্দ্র।";
+ const profile=me.vendor||{};$("vendorShopName").textContent=profile.shop_name||"—";$("vendorAccountName").textContent=me.user.name||"—";$("vendorEmail").textContent=me.user.email||"—";$("vendorPhone").textContent=me.user.phone||"—";$("vendorApprovalStatus").textContent=profile.approval_status==="approved"?"অনুমোদিত":"অনুমোদনের অপেক্ষায়";
  $("dashboard").classList.remove("hidden");$("loginPanel").classList.add("hidden");$("registerPanel").classList.add("hidden");
- await Promise.all([loadProducts(),loadOrders(),loadSales()]);
+ if(profile.approval_status!=="approved"){$("approvalMessage").textContent="আপনার দোকানের আবেদন Admin অনুমোদনের অপেক্ষায়। অনুমোদন না হওয়া পর্যন্ত পণ্য, অর্ডার ও আর্থিক সুবিধা সীমিত থাকবে।";return;}
+ $("approvalMessage").textContent="দোকান: "+profile.shop_name+" — অনুমোদিত";
+ await Promise.allSettled([loadVendorProfile(),loadProducts(),loadOrders(),loadSales(),loadInventory(),loadEarnings("all"),loadSupportTickets()]);
 }
+
 async function loadProducts(){
- const data=await api("/api/vendor/products");const root=$("products");root.innerHTML="";
- if(!data.products.length){root.append(node("p","এখনো কোনো পণ্য যোগ করা হয়নি।","muted"));return;}
- data.products.forEach(product=>{
+ const data=await api("/api/vendor/products");window.__vendorProducts=data.products||[];const root=$("products");root.innerHTML="";
+ if(!window.__vendorProducts.length){root.append(node("p","এখনো কোনো পণ্য যোগ করা হয়নি।","muted"));return;}
+ window.__vendorProducts.forEach(product=>{
   const card=node("article","","card");card.append(node("h3",product.name));card.append(node("p","মূল্য: "+money(product.price)+" | স্টক: "+product.stock));
-  const statusLabels={pending:"অ্যাডমিনের অনুমোদনের জন্য অপেক্ষমাণ",approved:"অনুমোদিত — স্টোরে প্রকাশিত",rejected:"প্রত্যাখ্যাত"};
-  card.append(node("p",statusLabels[product.status]||("অবস্থা: "+product.status),"status"));
-  if(product.status==="pending")card.append(node("p","অ্যাডমিন অনুমোদন না দেওয়া পর্যন্ত এই পণ্য পাবলিক স্টোরে দেখা যাবে না।","muted"));
-  if(product.description)card.append(node("p",product.description));
+  const labels={pending:"Admin অনুমোদনের অপেক্ষায়",approved:"অনুমোদিত — Store-এ প্রকাশিত",rejected:"প্রত্যাখ্যাত"};card.append(node("p",labels[product.status]||product.status,"status"));
+  if(product.status==="rejected"&&product.rejection_reason)card.append(node("p","প্রত্যাখ্যানের কারণ: "+product.rejection_reason));
+  if(product.description)card.append(node("p",product.description));if(product.image_url){const img=document.createElement("img");img.src=product.image_url;img.alt=product.name;img.loading="lazy";img.style.cssText="max-width:100%;max-height:150px;object-fit:contain";card.append(img);}
   const actions=node("div","");actions.className="row";
-  const edit=node("button","মূল্য/স্টক পরিবর্তন");edit.className="secondary";edit.addEventListener("click",async()=>{
-   const price=prompt("নতুন মূল্য",product.price);if(price===null)return;
-   const stock=prompt("নতুন স্টক",product.stock);if(stock===null)return;
-   try{await api("/api/vendor/products/"+product.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({price:Number(price),stock:Number(stock)})});alert("পণ্য আপডেট হয়েছে; পুনরায় Admin অনুমোদন লাগবে।");await loadProducts();}catch(e){alert(e.message);}
+  const edit=node("button","সম্পূর্ণ পণ্য সম্পাদনা");edit.className="secondary";edit.addEventListener("click",async()=>{
+   const name=prompt("পণ্যের নাম",product.name);if(name===null)return;const description=prompt("বিবরণ",product.description||"");if(description===null)return;const category=prompt("ক্যাটাগরি",product.category||"General");if(category===null)return;const price=prompt("মূল্য (৳)",product.price);if(price===null)return;const stock=prompt("স্টক",product.stock);if(stock===null)return;const image_url=prompt("ছবির URL",product.image_url||"");if(image_url===null)return;
+   const p=Number(price),q=Number(stock);if(!name.trim()||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0){alert("সঠিক নাম, মূল্য ও স্টক দিন।");return;}
+   try{await api("/api/vendor/products/"+product.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim(),description,category,price:p,stock:q,image_url})});alert("পণ্য আপডেট হয়েছে; পুনরায় Admin অনুমোদন প্রয়োজন।");await Promise.all([loadProducts(),loadInventory()]);}catch(e){alert(e.message);}
   });
-  const del=node("button","মুছুন");del.className="danger";del.addEventListener("click",async()=>{if(!confirm("এই পণ্য মুছবেন?"))return;try{await api("/api/vendor/products/"+product.id,{method:"DELETE"});await loadProducts();}catch(e){alert(e.message);}});
+  const del=node("button","মুছুন");del.className="danger";del.addEventListener("click",async()=>{if(!confirm("এই পণ্য মুছবেন?"))return;try{await api("/api/vendor/products/"+product.id,{method:"DELETE"});await Promise.all([loadProducts(),loadInventory()]);}catch(e){alert(e.message);}});
   actions.append(edit,del);card.append(actions);root.append(card);
  });
 }
+
 async function loadOrders(){
- const data=await api("/api/vendor/orders");const root=$("orders");root.innerHTML="";
- if(!data.orders.length){root.append(node("p","এখনো কোনো অর্ডার নেই।","muted"));return;}
- data.orders.forEach(order=>{const card=node("article","","card");card.append(node("h3","অর্ডার #"+order.order_id));card.append(node("p",order.product_name+" — "+order.quantity+" × "+money(order.unit_price)));card.append(node("p","অর্ডার: "+order.order_status+" | পেমেন্ট: "+order.payment_status));card.append(node("p","তারিখ: "+order.created_at));root.append(card);});
+ const data=await api("/api/vendor/orders");window.__vendorOrders=data.orders||[];const root=$("orders");root.innerHTML="";
+ const term=$("orderSearch").value.trim().toLowerCase(),status=$("orderStatusFilter").value,from=$("orderDateFrom").value,to=$("orderDateTo").value;
+ const rows=window.__vendorOrders.filter(o=>{const date=String(o.created_at||"").slice(0,10);return(!term||String(o.order_id).includes(term)||String(o.product_name||"").toLowerCase().includes(term))&&(status==="all"||o.order_status===status)&&(!from||date>=from)&&(!to||date<=to);});
+ if(!rows.length){root.append(node("p","এই ফিল্টারে কোনো অর্ডার পাওয়া যায়নি।","muted"));return;}
+ rows.forEach(o=>{const card=node("article","","card");card.append(node("h3","অর্ডার #"+o.order_id));card.append(node("p",o.product_name+" — "+o.quantity+" × "+money(o.unit_price)));card.append(node("p","মোট: "+money(o.line_total)));card.append(node("p","ক্রেতা: "+(o.customer_name||"—")+" | ফোন: "+(o.customer_phone||"—")));card.append(node("p","ইমেইল: "+(o.customer_email||"—")));card.append(node("p","ডেলিভারি ঠিকানা: "+(o.delivery_address||"—")));card.append(node("p","অর্ডার: "+o.order_status+" | পেমেন্ট: "+o.payment_status+" ("+(o.payment_method||"—")+")"));card.append(node("p","তারিখ: "+(o.created_at||"—")));root.append(card);});
 }
+
 async function loadSales(){
  const data=await api("/api/vendor/sales");$("grossSales").textContent=money(data.gross_sales);$("commission").textContent=money(data.estimated_commission);$("earning").textContent=money(data.estimated_vendor_earning);$("salesCount").textContent=data.order_count+" / "+data.items_sold;
 }
+function renderRows(root,rows,empty){root.innerHTML="";if(!rows.length){root.append(node("p",empty,"muted"));return;}rows.forEach(row=>root.append(row));}
+async function loadVendorProfile(){const data=await api("/api/vendor/profile"),p=data.profile||{},form=$("vendorShopForm");form.elements.shop_name.value=p.shop_name||"";form.elements.shop_description.value=p.shop_description||"";form.elements.address.value=p.address||"";$("vendorShopName").textContent=p.shop_name||"—";}
+async function loadInventory(){
+ const data=await api("/api/vendor/inventory"),alertBox=$("inventoryAlerts");const low=data.low_stock||[],out=data.out_of_stock||[];
+ alertBox.textContent="মোট পণ্য "+(data.products||[]).length+"টি | কম স্টক "+low.length+"টি | স্টক শেষ "+out.length+"টি। "+(out.length?"স্টক শেষ: "+out.map(p=>p.name).join(", "):"");
+ const products=$("inventoryProducts");products.innerHTML="";(data.products||[]).forEach(p=>{const card=node("article","","card");card.append(node("strong",p.name));card.append(node("p","বর্তমান স্টক: "+p.stock+" | "+(Number(p.stock)===0?"স্টক শেষ":Number(p.stock)<=5?"কম স্টক":"পর্যাপ্ত স্টক")));const btn=node("button","স্টক পরিবর্তন");btn.className="secondary";btn.addEventListener("click",async()=>{const value=prompt("নতুন স্টক সংখ্যা",p.stock);if(value===null)return;const n=Number(value);if(!Number.isInteger(n)||n<0){alert("শূন্য বা তার বেশি পূর্ণসংখ্যা দিন।");return;}try{await api("/api/vendor/products/"+p.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({stock:n})});await Promise.all([loadInventory(),loadProducts()]);}catch(e){alert(e.message);}});card.append(btn);products.append(card);});
+ const moves=$("inventoryMovements");moves.innerHTML="";if(!(data.movements||[]).length)moves.append(node("p","এখনো কোনো স্টক পরিবর্তনের ইতিহাস নেই।","muted"));(data.movements||[]).forEach(m=>moves.append(node("p","#"+m.product_id+" "+m.product_name+" — "+m.movement_type+" ("+m.quantity_delta+"), "+m.previous_stock+" → "+m.new_stock+" | "+m.created_at)));
+}
+async function loadEarnings(period){
+ const data=await api("/api/vendor/earnings?period="+encodeURIComponent(period||"all")),x=data.summary||{};
+ const summary=$("earningsSummary");summary.innerHTML="";[["মোট বিক্রি",money(x.gross_sales)],["কমিশন",money(x.commission)],["নেট আয়",money(x.net_earnings)],["পরিশোধিত",money(data.paid_amount)],["বকেয়া",money(data.outstanding_amount)],["উত্তোলনযোগ্য",money(data.available_for_payout)],["অর্ডার",Number(x.order_count||0)],["বিক্রিত ইউনিট",Number(x.items_sold||0)]].forEach(([k,v])=>summary.append(node("p",k+": "+v)));
+ const ledger=$("earningsLedger");ledger.innerHTML="";if(!(data.ledger||[]).length)ledger.append(node("p","এই সময়সীমায় কোনো যাচাইকৃত আয় নেই।","muted"));(data.ledger||[]).forEach(r=>ledger.append(node("p","অর্ডার #"+r.order_id+" — "+r.product_name+" × "+r.quantity+" | বিক্রি "+money(r.gross_amount)+" | কমিশন "+money(r.commission_amount)+" | নেট "+money(r.net_amount)+" | "+r.earning_date)));
+ const history=$("payoutHistory");history.innerHTML="";if(!(data.payouts||[]).length)history.append(node("p","এখনো কোনো পেআউট অনুরোধ নেই।","muted"));(data.payouts||[]).forEach(p=>history.append(node("p","#"+p.id+" — "+money(p.amount)+" via "+p.payout_method+" | "+p.status+" | Ref: "+(p.payment_reference||"—")+" | "+p.created_at)));
+ const analytics=$("analyticsSummary");analytics.innerHTML="";[["মোট বিক্রি",money(x.gross_sales)],["কমিশন",money(x.commission)],["নেট আয়",money(x.net_earnings)],["অর্ডার",Number(x.order_count||0)],["ইউনিট",Number(x.items_sold||0)]].forEach(([k,v])=>analytics.append(node("p",k+": "+v)));
+ const groups=new Map();(data.ledger||[]).forEach(r=>{const old=groups.get(r.product_name)||{units:0,gross:0,net:0};old.units+=Number(r.quantity);old.gross+=Number(r.gross_amount);old.net+=Number(r.net_amount);groups.set(r.product_name,old);});const prod=$("productAnalytics");prod.innerHTML="";if(!groups.size)prod.append(node("p","পণ্যভিত্তিক বিক্রয় তথ্য নেই।","muted"));for(const [name,g] of groups)prod.append(node("p",name+" — "+g.units+" ইউনিট | বিক্রি "+money(g.gross)+" | নেট "+money(g.net)));
+ const overview=$("overviewSummary");overview.innerHTML="";overview.append(node("p","বিক্রি "+money(x.gross_sales)+" | কমিশন "+money(x.commission)+" | নেট আয় "+money(x.net_earnings)+" | অর্ডার "+Number(x.order_count||0)));
+}
+async function loadSupportTickets(){const data=await api("/api/vendor/support-tickets"),root=$("supportTickets");root.innerHTML="";if(!(data.tickets||[]).length){root.append(node("p","এখনো কোনো সাপোর্ট টিকিট নেই।","muted"));return;}data.tickets.forEach(t=>{const card=node("article","","card");card.append(node("strong","#"+t.id+" "+t.subject));card.append(node("p","অবস্থা: "+t.status+" | বিভাগ: "+t.category));card.append(node("p",t.message));if(t.admin_reply)card.append(node("p","Admin-এর উত্তর: "+t.admin_reply));card.append(node("small",t.created_at));root.append(card);});}
+
+$("overviewPeriod").addEventListener("change",e=>loadEarnings(e.target.value).catch(err=>alert(err.message)));
+$("analyticsPeriod").addEventListener("change",e=>loadEarnings(e.target.value).catch(err=>alert(err.message)));
+$("earningsPeriod").addEventListener("change",e=>loadEarnings(e.target.value).catch(err=>alert(err.message)));
+["orderSearch","orderStatusFilter","orderDateFrom","orderDateTo"].forEach(id=>$(id).addEventListener(id==="orderSearch"?"input":"change",()=>loadOrders().catch(e=>alert(e.message))));
+$("vendorShopForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,msg=$("vendorShopMessage"),btn=form.querySelector("button");btn.disabled=true;msg.textContent="সংরক্ষণ হচ্ছে…";msg.className="form-message info";try{const result=await api("/api/vendor/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});$("vendorShopName").textContent=result.profile.shop_name;msg.textContent="✓ দোকানের তথ্য সংরক্ষিত হয়েছে।";msg.className="form-message success";}catch(err){msg.textContent=err.message;msg.className="form-message error";}finally{btn.disabled=false;}});
+$("payoutForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,msg=$("payoutMessage"),btn=form.querySelector("button");btn.disabled=true;msg.textContent="অনুরোধ জমা হচ্ছে…";msg.className="form-message info";try{const body=Object.fromEntries(new FormData(form).entries());body.amount=Number(body.amount);const result=await api("/api/vendor/payout-requests",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify(body)});msg.textContent="✓ পেআউট অনুরোধ জমা হয়েছে।";msg.className="form-message success";form.reset();await loadEarnings($("earningsPeriod").value);}catch(err){msg.textContent=err.message;msg.className="form-message error";}finally{btn.disabled=false;}});
+$("passwordChangeForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,msg=$("passwordMessage"),body=Object.fromEntries(new FormData(form).entries()),btn=form.querySelector("button");if(body.new_password!==body.confirm_password){msg.textContent="নতুন পাসওয়ার্ড দুটি মেলেনি।";msg.className="form-message error";return;}delete body.confirm_password;btn.disabled=true;try{const result=await api("/api/auth/password/change",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});msg.textContent=result.message||"পাসওয়ার্ড পরিবর্তিত হয়েছে।";msg.className="form-message success";form.reset();}catch(err){msg.textContent=err.message;msg.className="form-message error";}finally{btn.disabled=false;}});
+$("supportForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,msg=$("supportMessage"),btn=form.querySelector("button");btn.disabled=true;try{await api("/api/vendor/support-tickets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form).entries()))});msg.textContent="✓ সাপোর্ট টিকিট জমা হয়েছে।";msg.className="form-message success";form.reset();await loadSupportTickets();}catch(err){msg.textContent=err.message;msg.className="form-message error";}finally{btn.disabled=false;}});
 $("requestOtpButton").addEventListener("click",async()=>{
  const phone=$("regPhone").value.trim();phoneVerified=false;
  if(!/^\+[1-9]\d{7,14}$/.test(phone)){$("otpMessage").textContent="E.164 ফরম্যাটে ফোন নম্বর দিন।";return;}
