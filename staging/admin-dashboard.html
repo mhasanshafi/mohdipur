@@ -689,8 +689,12 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
 <hr><h3>Additional Admin Access Requests</h3><div id="adminAccessRequestsList" aria-live="polite">অপেক্ষমাণ অনুরোধ লোড হচ্ছে...</div>
 </section><section class="panel admin-content-page" id="paymentsPanel">
   <h2>পেমেন্ট পর্যবেক্ষণ</h2>
-  <button id="refreshPaymentsButton">পেমেন্ট রিফ্রেশ করুন</button>
+  <button id="refreshPaymentsButton">পেমেন্ট ও Vendor Payout রিফ্রেশ করুন</button>
   <div id="paymentsList">Admin Login করে পেমেন্ট দেখুন।</div>
+  <hr>
+  <h3>Vendor Earnings &amp; Payout Requests</h3>
+  <p>শুধু বাস্তবে অর্থ পাঠানোর পর Payment Reference দিয়ে Paid করুন।</p>
+  <div id="vendorPayoutRequestsList">Admin Login করে Vendor Payout দেখুন।</div>
 </section>
 
 <section class="panel admin-content-page" id="ordersPanel">
@@ -1157,7 +1161,7 @@ document.addEventListener("click",e=>{
   if(contentPageId==="assignmentsPanel")loadDeliveryAssignments();
   if(contentPageId==="riderAccountingPanel")loadRiderAccounting();
   if(contentPageId==="codPanel")loadCollections();
-  if(contentPageId==="paymentsPanel")loadPayments();
+  if(contentPageId==="paymentsPanel"){loadPayments();loadVendorPayoutRequests();}
   if(contentPageId==="productsPanel")loadAdminProducts();
   if(contentPageId==="staffAccountManagementPanel"){loadStaffAccounts();}
   const filter=document.getElementById("orderStatusFilter");
@@ -1536,6 +1540,105 @@ async function loadPayments() {
     });
   } catch (error) {
     list.textContent = error.message;
+  }
+}
+
+
+async function loadVendorPayoutRequests() {
+  if (!adminToken) return;
+  const root = document.getElementById("vendorPayoutRequestsList");
+  if (!root) return;
+  root.textContent = "Vendor Payout অনুরোধ লোড হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/admin/vendor-payout-requests", {
+      headers: { "Authorization": "Bearer " + adminToken }
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "Vendor Payout লোড করা যায়নি");
+    root.replaceChildren();
+    const requests = result.requests || [];
+    if (!requests.length) {
+      root.textContent = "এখনো কোনো Vendor Payout অনুরোধ নেই।";
+      return;
+    }
+    requests.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "order-card";
+      const title = document.createElement("h3");
+      title.textContent = (item.vendor_name || "Vendor") + " — ৳" + Number(item.amount || 0).toLocaleString("en-BD");
+      card.appendChild(title);
+      [
+        "Request #" + item.id + " | Shop: " + (item.shop_name || "-"),
+        "পদ্ধতি: " + (item.payout_method || "-") + " | অবস্থা: " + (item.status || "-"),
+        "Vendor note: " + (item.payout_note || "-"),
+        "Payment Reference: " + (item.payment_reference || "-"),
+        "তারিখ: " + (item.created_at || "-")
+      ].forEach(value => {
+        const p = document.createElement("p");
+        p.textContent = value;
+        card.appendChild(p);
+      });
+      if (item.admin_note) {
+        const note = document.createElement("p");
+        note.textContent = "Admin note: " + item.admin_note;
+        card.appendChild(note);
+      }
+      const next = item.status === "pending" ? [["approved","অনুমোদন"],["rejected","প্রত্যাখ্যান"]] : item.status === "approved" ? [["paid","অর্থ পরিশোধিত চিহ্নিত করুন"]] : [];
+      if (next.length) {
+        const controls = document.createElement("div");
+        controls.className = "status-controls";
+        const select = document.createElement("select");
+        next.forEach(([value,label]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          select.appendChild(option);
+        });
+        const reference = document.createElement("input");
+        reference.type = "text";
+        reference.maxLength = 160;
+        reference.placeholder = "Payment Reference (Paid করার সময় বাধ্যতামূলক)";
+        const adminNote = document.createElement("input");
+        adminNote.type = "text";
+        adminNote.maxLength = 1000;
+        adminNote.placeholder = "Admin note (ঐচ্ছিক)";
+        const save = document.createElement("button");
+        save.textContent = "সিদ্ধান্ত সংরক্ষণ";
+        save.addEventListener("click", async () => {
+          const status = select.value;
+          if (status === "paid" && !reference.value.trim()) {
+            alert("অর্থ পরিশোধের Transaction/Payment Reference দিন।");
+            reference.focus();
+            return;
+          }
+          if (status === "paid" && !confirm("বাস্তবে Vendor-কে অর্থ পাঠানো হয়েছে এবং Reference সঠিক—নিশ্চিত?")) return;
+          save.disabled = true;
+          try {
+            const update = await fetch(API_URL + "/api/admin/vendor-payout-requests/" + item.id, {
+              method: "PATCH",
+              headers: {"Content-Type":"application/json","Authorization":"Bearer "+adminToken},
+              body: JSON.stringify({
+                status,
+                payment_reference: status === "paid" ? reference.value.trim() : undefined,
+                admin_note: adminNote.value.trim()
+              })
+            });
+            const data = await update.json();
+            if (!update.ok || !data.success) throw new Error(data.message || "Payout আপডেট হয়নি");
+            await loadVendorPayoutRequests();
+          } catch (error) {
+            alert(error.message);
+          } finally {
+            save.disabled = false;
+          }
+        });
+        controls.append(select, reference, adminNote, save);
+        card.appendChild(controls);
+      }
+      root.appendChild(card);
+    });
+  } catch (error) {
+    root.textContent = error.message || "Vendor Payout লোড করা যায়নি।";
   }
 }
 
@@ -2094,7 +2197,7 @@ document.getElementById("refreshButton")
 document.getElementById("orderStatusFilter")?.addEventListener("change",loadOrders);
 
 document.getElementById("refreshPaymentsButton")
-.addEventListener("click", loadPayments);
+.addEventListener("click", () => { loadPayments(); loadVendorPayoutRequests(); });
 document.getElementById("refreshProductsButton")
 .addEventListener("click", loadAdminProducts);
 document.getElementById("productStatusFilter")
