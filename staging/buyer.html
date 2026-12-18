@@ -17,6 +17,10 @@ body{
 <link rel="stylesheet" href="assets/responsive.css"><style id="buyer-dashboard-upgrade">
 :root{color-scheme:light}
 .buyer-dashboard-nav{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 18px}
+/* Keep the shared Profile control beside Logout in the buyer header. */
+header .nav{position:static;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:0 0 auto;white-space:nowrap}
+header .nav .ob-my-profile-wrap{position:static!important;right:auto!important;top:auto!important;transform:none!important;display:inline-flex!important;align-items:center;margin:0!important;z-index:10020}
+header .nav #logout{display:inline-flex;align-items:center;justify-content:center;margin:0!important;white-space:nowrap}
 .buyer-dashboard-nav a{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border:1px solid #e2eaf0;border-radius:10px;background:#fff;color:#244235;text-decoration:none;font-weight:700;font-size:13px;box-shadow:0 3px 10px #17255408}
 .buyer-dashboard-nav a.primary{background:#087b59;color:#fff;border-color:#087b59}
 .buyer-dashboard-nav a:hover{transform:translateY(-1px);box-shadow:0 6px 16px #17255412}
