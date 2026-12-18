@@ -3549,6 +3549,8 @@ const hasRiderWorkspaceAccess = async () => {
         const commission=await env.DB.prepare(`
           WITH commission_dates AS (
             SELECT c.commission_amount,
+              COALESCE(d.base_commission_amount,c.commission_amount) AS base_commission_amount,
+              COALESCE(d.distance_addon_amount,0) AS distance_addon_amount,
               COALESCE(NULLIF(c.earned_at,''),NULLIF(o.delivered_at,''),(
                 SELECT e.occurred_at
                 FROM delivery_audit_events e
@@ -3560,11 +3562,14 @@ const hasRiderWorkspaceAccess = async () => {
                 LIMIT 1
               )) AS earned_at
             FROM delivery_commissions c
+            LEFT JOIN delivery_commission_details d ON d.commission_id=c.id
             LEFT JOIN orders o ON o.id=c.order_id AND o.delivery_man_id=c.delivery_man_id
             WHERE c.delivery_man_id=?
           )
           SELECT
             COALESCE(SUM(commission_amount),0) AS total_earned,
+            COALESCE(SUM(base_commission_amount),0) AS base_commission_earned,
+            COALESCE(SUM(distance_addon_amount),0) AS distance_addon_earned,
             COALESCE(SUM(CASE WHEN earned_at IS NOT NULL AND date(earned_at,'+6 hours')=date('now','+6 hours') THEN commission_amount ELSE 0 END),0) AS daily_earned,
             COALESCE(SUM(CASE WHEN earned_at IS NOT NULL AND date(earned_at,'+6 hours')>=date('now','+6 hours','-' || ((CAST(strftime('%w','now','+6 hours') AS INTEGER)+6)%7) || ' days') AND date(earned_at,'+6 hours')<=date('now','+6 hours') THEN commission_amount ELSE 0 END),0) AS weekly_earned,
             COALESCE(SUM(CASE WHEN earned_at IS NOT NULL AND strftime('%Y-%m',earned_at,'+6 hours')=strftime('%Y-%m','now','+6 hours') THEN commission_amount ELSE 0 END),0) AS monthly_earned,
@@ -3645,6 +3650,8 @@ const hasRiderWorkspaceAccess = async () => {
             monthly:Number(commission?.monthly_earned||0),
             undated:Number(commission?.undated_earned||0),
             commission_earned:commissionEarned,
+            base_commission_earned:Number(commission?.base_commission_earned||0),
+            distance_addon_earned:Number(commission?.distance_addon_earned||0),
             weekly_bonus_earned:bonusEarned,
             weekly_bonus_paid:Number(bonusTotals?.bonus_paid||0),
             total_earned:totalEarned,
