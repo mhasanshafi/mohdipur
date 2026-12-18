@@ -114,7 +114,7 @@ const requiredAdminPermission = () => {
   if (path === "/api/admin/buyer-profiles" && method === "GET") return "buyers.view";
   if (path === "/api/admin/vendor-profiles" && method === "GET") return "vendors.view";
   if (path === "/api/admin/vendor-management" && method === "GET") return "vendors.view";
-  if (/^\\/api\\/admin\\/vendor-management\\/\\d+$/.test(path) && method === "GET") return "vendors.view";
+  if (/^\/api\/admin\/vendor-management\/\d+$/.test(path) && method === "GET") return "vendors.view";
   if (/^\/api\/admin\/vendor-profiles\/\d+\/status$/.test(path) && method === "PATCH") return "vendors.manage";
   if (path === "/api/admin/delivery-profiles" && method === "GET") return "riders.manage";
   if (/^\/api\/admin\/delivery-profiles\/\d+\/status$/.test(path) && method === "PATCH") return "riders.manage";
