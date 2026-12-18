@@ -3886,15 +3886,24 @@ const hasRiderWorkspaceAccess = async () => {
         if(!["bank","bkash","nagad","rocket","cash"].includes(method)||reference.length<3||reference.length>120) return json({success:false,message:"Valid payment method and reference are required"},400);
         const bonus=await env.DB.prepare("SELECT * FROM rider_weekly_bonuses WHERE id=? AND status='approved'").bind(bonusId).first();
         if(!bonus) return json({success:false,message:"Approved unpaid bonus not found"},404);
-        const inserted=await env.DB.prepare(`
-          INSERT INTO rider_weekly_bonus_payouts(delivery_man_id,bonus_id,amount,payment_method,transaction_reference,paid_by_admin_id,paid_at)
-          VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING *
-        `).bind(bonus.delivery_man_id,bonusId,bonus.bonus_amount,method,reference,auth.sub).first();
-        await env.DB.prepare("UPDATE rider_weekly_bonuses SET status='paid' WHERE id=? AND status='approved'").bind(bonusId).run();
-        await env.DB.prepare(`
-          INSERT INTO delivery_audit_events(delivery_man_id,actor_user_id,actor_role,event_type,new_value,details_json)
-          VALUES(?,?,'admin','rider_weekly_bonus_paid',?,?)
-        `).bind(bonus.delivery_man_id,auth.sub,String(bonus.bonus_amount),JSON.stringify({bonus_id:bonusId,payout_id:inserted?.id,method,reference})).run();
+        const existingPayout=await env.DB.prepare("SELECT * FROM rider_weekly_bonus_payouts WHERE bonus_id=?").bind(bonusId).first();
+        if(existingPayout) return json({success:false,message:"This weekly bonus has already been paid",payout:existingPayout},409);
+        const payoutRandom=new Uint32Array(2);crypto.getRandomValues(payoutRandom);
+        const payoutId=(payoutRandom[0]&0x001fffff)*4294967296+payoutRandom[1];
+        const statements=[
+          env.DB.prepare(`
+            INSERT INTO rider_weekly_bonus_payouts(id,delivery_man_id,bonus_id,amount,payment_method,transaction_reference,paid_by_admin_id,paid_at)
+            VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+          `).bind(payoutId,bonus.delivery_man_id,bonusId,bonus.bonus_amount,method,reference,auth.sub),
+          env.DB.prepare("UPDATE rider_weekly_bonuses SET status='paid' WHERE id=? AND status='approved'").bind(bonusId),
+          env.DB.prepare(`
+            INSERT INTO delivery_audit_events(delivery_man_id,actor_user_id,actor_role,event_type,new_value,details_json)
+            VALUES(?,?,'admin','rider_weekly_bonus_paid',?,?)
+          `).bind(bonus.delivery_man_id,auth.sub,String(bonus.bonus_amount),JSON.stringify({bonus_id:bonusId,payout_id:payoutId,method,reference}))
+        ];
+        await env.DB.batch(statements);
+        const inserted=await env.DB.prepare("SELECT * FROM rider_weekly_bonus_payouts WHERE id=? AND bonus_id=?").bind(payoutId,bonusId).first();
+        if(!inserted) return json({success:false,message:"Weekly bonus payout could not be verified"},409);
         return json({success:true,payout:inserted},201);
       }
 
