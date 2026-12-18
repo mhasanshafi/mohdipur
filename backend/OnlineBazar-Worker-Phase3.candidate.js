@@ -3844,7 +3844,7 @@ const hasRiderWorkspaceAccess = async () => {
         `).run();
         const rows=await env.DB.prepare(`
           SELECT b.*,u.name AS rider_name,p.payment_method,p.transaction_reference,p.paid_at,
-            COALESCE((SELECT SUM(amount) FROM delivery_collections c WHERE c.delivery_man_id=b.delivery_man_id AND c.collection_status='collected'),0) AS cod_unsubmitted
+            COALESCE((SELECT SUM(amount) FROM delivery_collections c WHERE c.delivery_man_id=b.delivery_man_id AND c.collection_status!='verified'),0) AS cod_unsubmitted
           FROM rider_weekly_bonuses b JOIN users u ON u.id=b.delivery_man_id
           LEFT JOIN rider_weekly_bonus_payouts p ON p.bonus_id=b.id
           ORDER BY b.week_start DESC,b.id DESC LIMIT 500
@@ -3861,7 +3861,7 @@ const hasRiderWorkspaceAccess = async () => {
         const bonus=await env.DB.prepare("SELECT * FROM rider_weekly_bonuses WHERE id=? AND status='pending'").bind(id).first();
         if(!bonus) return json({success:false,message:"Pending weekly bonus not found"},404);
         if(status==="approved"){
-          const cod=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS outstanding FROM delivery_collections WHERE delivery_man_id=? AND collection_status='collected'").bind(bonus.delivery_man_id).first();
+          const cod=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS outstanding FROM delivery_collections WHERE delivery_man_id=? AND collection_status!='verified'").bind(bonus.delivery_man_id).first();
           if(Number(cod?.outstanding||0)>0) return json({success:false,message:"Rider has COD not yet submitted; weekly bonus remains pending"},409);
         }
         const reason=String(body.reason||"").trim().slice(0,300);
