@@ -16,14 +16,14 @@
 .ob-welcome{color:#172033!important}.ob-welcome h1,.ob-welcome p{color:#172033!important}.ob-welcome #approvalMessage{color:#465467!important}
 @media(max-width:560px){.ob-dashboard-topbar{padding:12px 14px;gap:10px}.ob-dashboard-brand img{width:100px;height:48px}.ob-dashboard-title{font-size:15px}.ob-dashboard-logout{min-width:76px;padding:9px 8px}}
 </style><style id="ob-vendor-grid-fix">
-.ob-vendor-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-.ob-vendor-dashboard>.panel:first-child,.ob-vendor-dashboard>#vendorProfilePanel,.ob-vendor-dashboard>.grid{grid-column:1/-1}
-.ob-vendor-dashboard>.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.ob-vendor-dashboard>.ob-vendor-content{min-width:0;margin:0}
+.ob-vendor-dashboard{display:block;column-count:2;column-gap:16px;column-fill:balance}
+.ob-vendor-dashboard>#vendorProfilePanel,.ob-vendor-dashboard>#vendorProfilePanel+.ob-vendor-content{column-span:all;display:block;width:100%;margin:0 0 16px}
+.ob-vendor-dashboard>.ob-vendor-content{display:inline-block;vertical-align:top;width:100%;min-width:0;margin:0 0 16px;break-inside:avoid-column}
+.ob-vendor-dashboard .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ob-vendor-dashboard #products,.ob-vendor-dashboard #orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .ob-vendor-dashboard #products>.card,.ob-vendor-dashboard #orders>.card{margin:0;min-width:0}
-@media(max-width:760px){.ob-vendor-dashboard{grid-template-columns:minmax(0,1fr)}.ob-vendor-dashboard>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ob-vendor-dashboard>.ob-vendor-content{grid-column:1/-1}}
-@media(max-width:420px){.ob-vendor-dashboard>.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.ob-vendor-dashboard{column-count:1}.ob-vendor-dashboard .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.ob-vendor-dashboard .grid{grid-template-columns:minmax(0,1fr)}}
 </style><style id="ob-vendor-hidden-state-fix">.ob-vendor-dashboard.hidden{display:none!important}</style><style id="ob-dashboard-page-background">
 /* Consistent soft background across all OnlineBazar dashboards. */
 html{min-height:100%;background:#f2f6f8}
@@ -244,7 +244,7 @@ $("productForm").addEventListener("submit",async event=>{
    // Keep the form reference captured before await; never depend on event.currentTarget after async work.
    if(formElement && typeof formElement.reset === "function") formElement.reset();
    setMessage("✓ আপনার পণ্যটি সফলভাবে জমা হয়েছে। এটি এখন অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।","success");
-   try{await loadProducts();}catch(refreshError){setMessage("✓ আপনার পণ্যটি সফলভাবে জমা হয়েছে এবং অ্যাডমিন অনুমোদনের অপেক্ষায় আছে। তবে পণ্যের তালিকা রিফ্রেশ করা যায়নি—‘রিফ্রেশ’ চাপুন।","success");}
+   try{await Promise.all([loadProducts(),loadProductHistory()]);}catch(refreshError){setMessage("✓ আপনার পণ্যটি সফলভাবে জমা হয়েছে এবং অ্যাডমিন অনুমোদনের অপেক্ষায় আছে। তবে পণ্যের তালিকা রিফ্রেশ করা যায়নি—‘রিফ্রেশ’ চাপুন।","success");}
   }catch(error){
    setMessage(error.message||"দুঃখিত, পণ্য জমা করা যায়নি। আবার চেষ্টা করুন।","error");
   }finally{
