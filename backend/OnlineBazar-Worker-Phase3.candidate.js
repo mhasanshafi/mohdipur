@@ -3056,13 +3056,22 @@ const hasRiderWorkspaceAccess = async () => {
         if (commissionRate !== null && (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100)) {
           return json({success:false,message:"Commission rate must be between 0 and 100"},400);
         }
+        const vendorId=Number(vendorApprovalMatch[1]);
+        const before=await env.DB.prepare("SELECT approval_status,commission_rate FROM vendor_profiles WHERE user_id=?").bind(vendorId).first();
         const updated = await env.DB.prepare(`
           UPDATE vendor_profiles
           SET approval_status=?, commission_rate=COALESCE(?,commission_rate)
           WHERE user_id=? AND EXISTS (SELECT 1 FROM users WHERE users.id=vendor_profiles.user_id AND users.role='vendor')
           RETURNING *
-        `).bind(status,commissionRate,Number(vendorApprovalMatch[1])).first();
+        `).bind(status,commissionRate,vendorId).first();
         if (!updated) return json({success:false,message:"Vendor profile not found"},404);
+        if(before && (before.approval_status!==updated.approval_status || Number(before.commission_rate)!==Number(updated.commission_rate))){
+          const actor=await readAuthToken();
+          await env.DB.prepare(`
+            INSERT INTO account_profile_history(user_id,profile_role,event_type,before_json,after_json,actor_user_id,occurred_at)
+            VALUES(?,'vendor','admin_vendor_review',?,?,?,datetime('now'))
+          `).bind(vendorId,JSON.stringify(before),JSON.stringify({approval_status:updated.approval_status,commission_rate:updated.commission_rate}),actor?.sub||null).run();
+        }
         return json({success:true,message:"Vendor approval status updated",vendor_profile:updated});
       }
 
@@ -3138,6 +3147,11 @@ const hasRiderWorkspaceAccess = async () => {
           `).bind(vendorId).all();
           orderItems=rows.results||[];
         }
+        const paidSales=await env.DB.prepare(`
+          SELECT COALESCE(SUM(oi.quantity*oi.unit_price),0) AS total
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id
+          WHERE oi.vendor_id=? AND LOWER(o.payment_status)='paid' AND LOWER(o.order_status)!='cancelled'
+        `).bind(vendorId).first();
         const summary={
           uploaded_products:(products.results||[]).length,
           approved_products:(products.results||[]).filter(x=>x.status==='approved').length,
@@ -3147,7 +3161,7 @@ const hasRiderWorkspaceAccess = async () => {
           sold_quantity:(products.results||[]).reduce((n,x)=>n+Number(x.sold_quantity||0),0),
           cancelled_quantity:(products.results||[]).reduce((n,x)=>n+Number(x.cancelled_quantity||0),0),
           order_count:orderIds.length,
-          paid_sales:(orders.results||[]).filter(x=>String(x.payment_status||'').toLowerCase()==='paid'&&String(x.order_status||'').toLowerCase()!=='cancelled').reduce((n,o)=>n+Number(o.total_amount||0),0),
+          paid_sales:Number(paidSales?.total||0),
           ledger_gross_sales:(ledger.results||[]).reduce((n,x)=>n+Number(x.gross_amount||0),0),
           commission_amount:(ledger.results||[]).reduce((n,x)=>n+Number(x.commission_amount||0),0),
           net_earnings:(ledger.results||[]).reduce((n,x)=>n+Number(x.net_amount||0),0),
