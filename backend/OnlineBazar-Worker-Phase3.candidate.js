@@ -2370,7 +2370,12 @@ const hasRiderWorkspaceAccess = async () => {
         if (name !== null && (!name || name.length > 200)) return json({success:false,message:"Invalid product name"},400);
         if (price !== null && (!Number.isFinite(price) || price <= 0)) return json({success:false,message:"Invalid price"},400);
         if (stock !== null && (!Number.isInteger(stock) || stock < 0)) return json({success:false,message:"Invalid stock"},400);
+        const before = await env.DB.prepare("SELECT stock FROM products WHERE id=? AND vendor_id=?").bind(id,auth.sub).first();
         const updated = await env.DB.prepare(`UPDATE products SET name=COALESCE(?,name), description=COALESCE(?,description), price=COALESCE(?,price), stock=COALESCE(?,stock), image_url=COALESCE(?,image_url), category=COALESCE(?,category), status='pending' WHERE id=? AND vendor_id=? RETURNING *`).bind(name,body.description===undefined?null:String(body.description),price,stock,body.image_url===undefined?null:String(body.image_url),body.category===undefined?null:String(body.category),id,auth.sub).first();
+        if (updated && stock !== null && Number(before?.stock) !== Number(updated.stock)) {
+          const delta=Number(updated.stock)-Number(before?.stock||0);
+          await env.DB.prepare("INSERT INTO vendor_inventory_movements(vendor_id,product_id,movement_type,quantity_delta,previous_stock,new_stock,reason) VALUES(?,?,?,?,?,?,?)").bind(auth.sub,id,delta>0?"stock_in":delta<0?"stock_out":"adjustment",delta,Number(before?.stock||0),Number(updated.stock),"Vendor stock adjustment").run();
+        }
         return json({success:true,message:"Product updated and submitted for re-approval",product:updated});
       }
 
@@ -2380,7 +2385,7 @@ const hasRiderWorkspaceAccess = async () => {
         if (!auth || auth.role !== "vendor") return json({success:false,message:"Vendor login required"},401);
         const profile = await env.DB.prepare("SELECT approval_status FROM vendor_profiles WHERE user_id=?").bind(auth.sub).first();
         if (!profile || profile.approval_status !== "approved") return json({success:false,message:"Vendor approval required"},403);
-        const rows = await env.DB.prepare(`SELECT o.id AS order_id,o.order_status,o.payment_status,o.payment_method,o.created_at,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id WHERE oi.vendor_id=? ORDER BY o.created_at DESC LIMIT 100`).bind(auth.sub).all();
+        const rows = await env.DB.prepare(`SELECT o.id AS order_id,o.order_status,o.payment_status,o.payment_method,o.created_at,o.delivery_address,o.phone AS customer_phone,buyer.name AS customer_name,buyer.email AS customer_email,oi.product_id,p.name AS product_name,oi.quantity,oi.unit_price,(oi.quantity*oi.unit_price) AS line_total FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id JOIN users buyer ON buyer.id=o.buyer_id WHERE oi.vendor_id=? ORDER BY o.created_at DESC LIMIT 200`).bind(auth.sub).all();
         return json({success:true,orders:rows.results||[]});
       }
       if (url.pathname === "/api/vendor/sales" && request.method === "GET") {
@@ -2394,6 +2399,118 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,commission_rate:commissionRate,gross_sales:gross,estimated_commission:Math.round(gross*commissionRate)/100,estimated_vendor_earning:Math.round(gross*(100-commissionRate))/100,order_count:Number(totals?.order_count||0),items_sold:Number(totals?.items_sold||0)});
       }
 
+
+      // VENDOR DASHBOARD: shop profile, inventory history, earnings, payouts and support.
+      const vendorDashboardAuth = async () => {
+        const auth=await readAuthToken();
+        if(!auth || auth.role!=="vendor") return {error:json({success:false,message:"Vendor login required"},401)};
+        const profile=await env.DB.prepare("SELECT user_id,shop_name,shop_description,address,approval_status,commission_rate FROM vendor_profiles WHERE user_id=? LIMIT 1").bind(auth.sub).first();
+        if(!profile) return {error:json({success:false,message:"Vendor profile not found"},404)};
+        if(profile.approval_status!=="approved") return {error:json({success:false,message:"Vendor approval required"},403)};
+        return {auth,profile};
+      };
+
+      if(url.pathname==="/api/vendor/profile" && ["GET","PATCH"].includes(request.method)){
+        const access=await vendorDashboardAuth();if(access.error)return access.error;
+        if(request.method==="GET")return json({success:true,profile:access.profile});
+        const body=await readJson(request);
+        const shopName=body.shop_name===undefined?null:String(body.shop_name).trim();
+        const description=body.shop_description===undefined?null:String(body.shop_description).trim();
+        const address=body.address===undefined?null:String(body.address).trim();
+        if(shopName!==null&&(!shopName||shopName.length>160))return json({success:false,message:"দোকানের নাম ১-১৬০ অক্ষরের মধ্যে দিন"},400);
+        if(description!==null&&description.length>2000)return json({success:false,message:"দোকানের বিবরণ সর্বোচ্চ ২০০০ অক্ষর"},400);
+        if(address!==null&&address.length>500)return json({success:false,message:"দোকানের ঠিকানা সর্বোচ্চ ৫০০ অক্ষর"},400);
+        const updated=await env.DB.prepare("UPDATE vendor_profiles SET shop_name=COALESCE(?,shop_name),shop_description=COALESCE(?,shop_description),address=COALESCE(?,address) WHERE user_id=? RETURNING user_id,shop_name,shop_description,address,approval_status,commission_rate").bind(shopName,description,address,access.auth.sub).first();
+        return json({success:true,profile:updated,message:"দোকানের তথ্য সংরক্ষণ হয়েছে"});
+      }
+
+      if(url.pathname==="/api/vendor/inventory" && request.method==="GET"){
+        const access=await vendorDashboardAuth();if(access.error)return access.error;
+        const [products,movements]=await Promise.all([
+          env.DB.prepare("SELECT id,name,stock,price,status FROM products WHERE vendor_id=? ORDER BY name COLLATE NOCASE").bind(access.auth.sub).all(),
+          env.DB.prepare("SELECT m.id,m.product_id,p.name AS product_name,m.movement_type,m.quantity_delta,m.previous_stock,m.new_stock,m.reason,m.created_at FROM vendor_inventory_movements m JOIN products p ON p.id=m.product_id WHERE m.vendor_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT 200").bind(access.auth.sub).all()
+        ]);
+        return json({success:true,products:products.results||[],movements:movements.results||[],low_stock:(products.results||[]).filter(p=>Number(p.stock)<=5),out_of_stock:(products.results||[]).filter(p=>Number(p.stock)===0)});
+      }
+
+      if(url.pathname==="/api/vendor/earnings" && request.method==="GET"){
+        const access=await vendorDashboardAuth();if(access.error)return access.error;
+        const vendorId=Number(access.auth.sub),rate=Number(access.profile.commission_rate||0);
+        // COD sales are eligible only after the rider's collection is verified.
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO vendor_earnings_ledger
+            (vendor_id,order_id,product_id,quantity,gross_amount,commission_rate,commission_amount,net_amount,earning_date)
+          SELECT oi.vendor_id,o.id,oi.product_id,oi.quantity,
+            ROUND(oi.quantity*oi.unit_price,2),?,
+            ROUND(oi.quantity*oi.unit_price*?/100,2),
+            ROUND(oi.quantity*oi.unit_price*(100-?)/100,2),
+            COALESCE(NULLIF(o.delivered_at,''),o.created_at)
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id
+          WHERE oi.vendor_id=? AND LOWER(o.payment_status)='paid' AND o.order_status!='cancelled'
+            AND (LOWER(o.payment_method)!='cod' OR EXISTS(
+              SELECT 1 FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified'
+            ))
+        `).bind(rate,rate,rate,vendorId).run();
+        const period=String(url.searchParams.get("period")||"all");
+        const dateFilter=period==="daily"?"date(earning_date)=date('now')":period==="weekly"?"earning_date>=datetime('now','-7 days')":period==="monthly"?"earning_date>=datetime('now','start of month')":"1=1";
+        const [summary,rows,payouts]=await Promise.all([
+          env.DB.prepare(`SELECT COALESCE(SUM(gross_amount),0) gross_sales,COALESCE(SUM(commission_amount),0) commission,COALESCE(SUM(net_amount),0) net_earnings,COUNT(DISTINCT order_id) order_count,COALESCE(SUM(quantity),0) items_sold FROM vendor_earnings_ledger WHERE vendor_id=? AND ${dateFilter}`).bind(vendorId).first(),
+          env.DB.prepare(`SELECT l.order_id,l.product_id,p.name product_name,l.quantity,l.gross_amount,l.commission_rate,l.commission_amount,l.net_amount,l.earning_date FROM vendor_earnings_ledger l JOIN products p ON p.id=l.product_id WHERE l.vendor_id=? AND ${dateFilter} ORDER BY l.earning_date DESC,l.id DESC LIMIT 200`).bind(vendorId).all(),
+          env.DB.prepare("SELECT id,amount,payout_method,status,payment_reference,admin_note,created_at,reviewed_at,paid_at FROM vendor_payout_requests WHERE vendor_id=? ORDER BY id DESC LIMIT 100").bind(vendorId).all()
+        ]);
+        const paid=(payouts.results||[]).filter(p=>p.status==="paid").reduce((n,p)=>n+Number(p.amount),0);
+        const reserved=(payouts.results||[]).filter(p=>["pending","approved"].includes(p.status)).reduce((n,p)=>n+Number(p.amount),0);
+        const allNet=await env.DB.prepare("SELECT COALESCE(SUM(net_amount),0) total FROM vendor_earnings_ledger WHERE vendor_id=?").bind(vendorId).first();
+        const allOutstanding=Math.max(0,Number(allNet?.total||0)-paid);
+        return json({success:true,period,summary:summary||{},ledger:rows.results||[],payouts:payouts.results||[],paid_amount:paid,outstanding_amount:allOutstanding,available_for_payout:Math.max(0,allOutstanding-reserved)});
+      }
+
+      if(url.pathname==="/api/vendor/payout-requests" && ["GET","POST"].includes(request.method)){
+        const access=await vendorDashboardAuth();if(access.error)return access.error;
+        if(request.method==="GET"){
+          const rows=await env.DB.prepare("SELECT id,amount,payout_method,payout_note,status,payment_reference,admin_note,created_at,reviewed_at,paid_at FROM vendor_payout_requests WHERE vendor_id=? ORDER BY id DESC LIMIT 100").bind(access.auth.sub).all();
+          return json({success:true,requests:rows.results||[]});
+        }
+        const body=await readJson(request),amount=Number(body.amount),method=String(body.payout_method||"");
+        const requestKey=String(request.headers.get("Idempotency-Key")||"").trim();
+        if(!requestKey||requestKey.length>128)return json({success:false,message:"Idempotency-Key header required"},400);
+        if(!Number.isFinite(amount)||amount<=0||!["bkash","nagad","rocket","bank"].includes(method))return json({success:false,message:"সঠিক পরিমাণ ও পেআউট পদ্ধতি দিন"},400);
+        const note=String(body.payout_note||"").trim();if(note.length>300)return json({success:false,message:"নোট সর্বোচ্চ ৩০০ অক্ষর"},400);
+        const prior=await env.DB.prepare("SELECT id,amount,payout_method,status,created_at FROM vendor_payout_requests WHERE vendor_id=? AND request_key=?").bind(access.auth.sub,requestKey).first();
+        if(prior)return json({success:true,replayed:true,request:prior});
+        const created=await env.DB.prepare(`
+          INSERT INTO vendor_payout_requests(vendor_id,request_key,amount,payout_method,payout_note)
+          SELECT ?,?,?,?,?
+          WHERE ? <= (
+            SELECT MAX(0,COALESCE((SELECT SUM(net_amount) FROM vendor_earnings_ledger WHERE vendor_id=?),0)
+              -COALESCE((SELECT SUM(amount) FROM vendor_payout_requests WHERE vendor_id=? AND status='paid'),0)
+              -COALESCE((SELECT SUM(amount) FROM vendor_payout_requests WHERE vendor_id=? AND status IN ('pending','approved')),0))
+          )
+          RETURNING id,amount,payout_method,status,created_at
+        `).bind(access.auth.sub,requestKey,amount,method,note,amount,access.auth.sub,access.auth.sub,access.auth.sub).first();
+        if(!created)return json({success:false,message:"পর্যাপ্ত উত্তোলনযোগ্য ব্যালেন্স নেই"},409);
+        return json({success:true,message:"পেআউট অনুরোধ জমা হয়েছে; Admin পর্যালোচনার অপেক্ষায়",request:created},201);
+      }
+
+      if(url.pathname==="/api/vendor/support-tickets" && ["GET","POST"].includes(request.method)){
+        const access=await vendorDashboardAuth();if(access.error)return access.error;
+        if(request.method==="GET"){
+          const rows=await env.DB.prepare("SELECT id,subject,category,message,status,admin_reply,created_at,updated_at FROM vendor_support_tickets WHERE vendor_id=? ORDER BY id DESC LIMIT 100").bind(access.auth.sub).all();
+          return json({success:true,tickets:rows.results||[]});
+        }
+        const body=await readJson(request),subject=String(body.subject||"").trim(),message=String(body.message||"").trim(),category=String(body.category||"general").trim();
+        if(!subject||subject.length>160||!message||message.length>5000||!["general","orders","products","payments","account"].includes(category))return json({success:false,message:"বিষয়, বিভাগ ও ৫০০০ অক্ষরের মধ্যে বার্তা দিন"},400);
+        const ticket=await env.DB.prepare("INSERT INTO vendor_support_tickets(vendor_id,subject,category,message) VALUES(?,?,?,?) RETURNING id,subject,category,message,status,created_at").bind(access.auth.sub,subject,category,message).first();
+        return json({success:true,message:"সাপোর্ট টিকিট জমা হয়েছে",ticket},201);
+      }
+
+      const vendorTicketMatch=url.pathname.match(/^\/api\/vendor\/support-tickets\/(\d+)$/);
+      if(vendorTicketMatch&&request.method==="GET"){
+        const access=await vendorDashboardAuth();if(access.error)return access.error;
+        const ticket=await env.DB.prepare("SELECT id,subject,category,message,status,admin_reply,created_at,updated_at FROM vendor_support_tickets WHERE id=? AND vendor_id=?").bind(Number(vendorTicketMatch[1]),access.auth.sub).first();
+        if(!ticket)return json({success:false,message:"সাপোর্ট টিকিট পাওয়া যায়নি"},404);
+        return json({success:true,ticket});
+      }
 
       // STAFF ACCESS REQUESTS: staff may request access; only Admin can grant/revoke it.
       const STAFF_REQUESTABLE_PERMISSIONS={
