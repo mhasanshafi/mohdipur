@@ -24,6 +24,14 @@
 .ob-vendor-dashboard #products>.card,.ob-vendor-dashboard #orders>.card{margin:0;min-width:0}
 @media(max-width:760px){.ob-vendor-dashboard{column-count:1}.ob-vendor-dashboard .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.ob-vendor-dashboard .grid{grid-template-columns:minmax(0,1fr)}}
+.vendor-intro-layout{column-span:all;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:0;margin:0 0 16px;border:1px solid #d8e5df;border-radius:16px;background:#fff;box-shadow:0 5px 18px #174d3512;overflow:hidden;break-inside:avoid-column}
+.vendor-intro-layout>.ob-welcome,.vendor-intro-layout>#vendorProfilePanel{width:100%;height:100%;min-width:0;margin:0;border:0;border-radius:0;box-shadow:none}
+.vendor-intro-layout>.ob-welcome{display:flex;flex-direction:column;justify-content:center;text-align:left;padding:26px 30px;background:linear-gradient(135deg,#e8f6ef,#f2f8ff)}
+.vendor-intro-layout>.ob-welcome h1,.vendor-intro-layout>.ob-welcome p{text-align:left}
+.vendor-intro-layout>#vendorProfilePanel{border-left:1px solid #cbd9d1;padding:22px 26px}
+.vendor-intro-layout>#vendorProfilePanel h2{margin-bottom:14px;color:#145b3c}
+.vendor-intro-layout>#vendorProfilePanel p{margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:760px){.vendor-intro-layout{grid-template-columns:minmax(0,1fr)}.vendor-intro-layout>#vendorProfilePanel{border-left:0;border-top:1px solid #cbd9d1}.vendor-intro-layout>.ob-welcome{padding:22px}.vendor-intro-layout>#vendorProfilePanel{padding:20px 22px}}
 </style><style id="ob-vendor-hidden-state-fix">.ob-vendor-dashboard.hidden{display:none!important}</style><style id="ob-dashboard-page-background">
 /* Consistent soft background across all OnlineBazar dashboards. */
 html{min-height:100%;background:#f2f6f8}
@@ -38,8 +46,7 @@ body{
 </style>
 <link rel="stylesheet" href="assets/responsive.css"></head>
 <body class="ob-home-brand">
-<main class="wrap"><div class="ob-dashboard-topbar"><a class="ob-dashboard-brand" href="index.html" aria-label="OnlineBazar হোম"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><h1 class="ob-dashboard-title">বিক্রেতা ড্যাশবোর্ড</h1><button type="button" id="logoutButton" class="ob-dashboard-logout">লগআউট</button></div><header class="ob-welcome"><h1 id="vendorWelcomeTitle">স্বাগতম</h1><p id="welcomeIntro">আপনার অনলাইন দোকান, পণ্য, অর্ডার, বিক্রয় ও আয়ের হিসাব পরিচালনার কেন্দ্র।</p><p id="approvalMessage"></p></header>
-<section class="panel hidden" id="loginPanel">
+<main class="wrap"><div class="ob-dashboard-topbar"><a class="ob-dashboard-brand" href="index.html" aria-label="OnlineBazar হোম"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><h1 class="ob-dashboard-title">বিক্রেতা ড্যাশবোর্ড</h1><button type="button" id="logoutButton" class="ob-dashboard-logout">লগআউট</button></div><section class="panel hidden" id="loginPanel">
 <h2>বিক্রেতা লগইন</h2>
 <label>পূর্ণ নাম / Full Name</label><input id="fullName" autocomplete="name" maxlength="100" required>
 <label>User ID অথবা Email</label><input id="identifier" autocomplete="username" placeholder="email@example.com অথবা +8801XXXXXXXXX" required>
@@ -65,7 +72,8 @@ body{
 <p class="muted">আবেদন জমা দেওয়ার পর Admin অনুমোদন করলে পণ্য যোগ করতে পারবেন।</p>
 </section>
 <section id="dashboard" class="hidden ob-vendor-dashboard">
-<section class="panel" id="vendorProfilePanel"><h2>আমার দোকান ও প্রোফাইল</h2><p><strong>দোকান:</strong> <span id="vendorShopName">—</span></p><p><strong>অ্যাকাউন্ট:</strong> <span id="vendorAccountName">—</span></p><p><strong>ইমেইল:</strong> <span id="vendorEmail">—</span></p><p><strong>ফোন:</strong> <span id="vendorPhone">—</span></p><p><strong>অনুমোদন:</strong> <span id="vendorApprovalStatus">—</span></p></section>
+<div class="vendor-intro-layout"><header class="ob-welcome"><h1 id="vendorWelcomeTitle">স্বাগতম</h1><p id="welcomeIntro">আপনার অনলাইন দোকান, পণ্য, অর্ডার, বিক্রয় ও আয়ের হিসাব পরিচালনার কেন্দ্র।</p><p id="approvalMessage"></p></header>
+<section class="panel" id="vendorProfilePanel"><h2>আমার দোকান ও প্রোফাইল</h2><p><strong>দোকান:</strong> <span id="vendorShopName">—</span></p><p><strong>অ্যাকাউন্ট:</strong> <span id="vendorAccountName">—</span></p><p><strong>ইমেইল:</strong> <span id="vendorEmail">—</span></p><p><strong>ফোন:</strong> <span id="vendorPhone">—</span></p><p><strong>অনুমোদন:</strong> <span id="vendorApprovalStatus">—</span></p></section></div>
 <section class="panel ob-vendor-content"><h2>১. Dashboard Overview</h2><div class="grid"><div class="card"><h3>মোট বিক্রি</h3><p id="grossSales" class="status">৳0</p></div><div class="card"><h3>কমিশন</h3><p id="commission" class="status">৳0</p></div><div class="card"><h3>নেট আয়</h3><p id="earning" class="status">৳0</p></div><div class="card"><h3>অর্ডার / বিক্রিত ইউনিট</h3><p id="salesCount" class="status">0 / 0</p></div></div><label for="overviewPeriod">বিশ্লেষণের সময়</label><select id="overviewPeriod"><option value="daily">আজ</option><option value="weekly">গত ৭ দিন</option><option value="monthly">এই মাস</option><option value="all" selected>সব সময়</option></select><div id="overviewSummary" aria-live="polite"></div></section>
 <section class="panel ob-vendor-content" id="productHistoryPanel">
 <h2>Product History — প্রোডাক্ট হিস্ট্রি</h2>
