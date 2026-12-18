@@ -121,13 +121,34 @@ async function loadProducts(){
   if(product.status==="rejected"&&product.rejection_reason)card.append(node("p","প্রত্যাখ্যানের কারণ: "+product.rejection_reason));
   if(product.description)card.append(node("p",product.description));if(product.image_url){const img=document.createElement("img");img.src=product.image_url;img.alt=product.name;img.loading="lazy";img.style.cssText="max-width:100%;max-height:150px;object-fit:contain";card.append(img);}
   const actions=node("div","");actions.className="row";
-  const edit=node("button","সম্পূর্ণ পণ্য সম্পাদনা");edit.className="secondary";edit.addEventListener("click",async()=>{
-   const name=prompt("পণ্যের নাম",product.name);if(name===null)return;const description=prompt("বিবরণ",product.description||"");if(description===null)return;const category=prompt("ক্যাটাগরি",product.category||"General");if(category===null)return;const price=prompt("মূল্য (৳)",product.price);if(price===null)return;const stock=prompt("স্টক",product.stock);if(stock===null)return;const image_url=prompt("ছবির URL",product.image_url||"");if(image_url===null)return;
-   const p=Number(price),q=Number(stock);if(!name.trim()||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0){alert("সঠিক নাম, মূল্য ও স্টক দিন।");return;}
-   try{await api("/api/vendor/products/"+product.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim(),description,category,price:p,stock:q,image_url})});alert("পণ্য আপডেট হয়েছে; পুনরায় Admin অনুমোদন প্রয়োজন।");await Promise.all([loadProducts(),loadInventory(),loadProductHistory()]);}catch(e){alert(e.message);}
-  });
+  const edit=node("button","সম্পূর্ণ পণ্য সম্পাদনা");edit.className="secondary";
   const del=node("button","মুছুন");del.className="danger";del.addEventListener("click",async()=>{if(!confirm("এই পণ্য মুছবেন?"))return;try{await api("/api/vendor/products/"+product.id,{method:"DELETE"});await Promise.all([loadProducts(),loadInventory(),loadProductHistory()]);}catch(e){alert(e.message);}});
-  actions.append(edit,del);card.append(actions);root.append(card);
+  const editForm=document.createElement("form");editForm.hidden=true;editForm.className="product-edit-form";
+  const field=(labelText,tag,name,value,type)=>{
+   const wrap=node("div","");const label=node("label",labelText);const input=document.createElement(tag);input.name=name;
+   if(tag==="textarea"){input.rows=3;input.value=value||"";}else{input.type=type||"text";input.value=value??"";}
+   if(name==="name"){input.required=true;input.maxLength=200;}
+   if(name==="price"){input.required=true;input.min="0.01";input.step="0.01";}
+   if(name==="stock"){input.required=true;input.min="0";input.step="1";}
+   wrap.append(label,input);return input;
+  };
+  const nameInput=field("পণ্যের নাম","input","name",product.name);
+  const descriptionInput=field("বিবরণ","textarea","description",product.description);
+  const categoryInput=field("ক্যাটাগরি","input","category",product.category||"General");
+  const priceInput=field("মূল্য (৳)","input","price",product.price,"number");
+  const stockInput=field("স্টক","input","stock",product.stock,"number");
+  const imageInput=field("ছবির URL","input","image_url",product.image_url||"","url");
+  const formActions=node("div","");formActions.className="row";
+  const save=node("button","পরিবর্তন সংরক্ষণ");save.type="submit";
+  const cancel=node("button","বাতিল");cancel.type="button";cancel.className="secondary";cancel.addEventListener("click",()=>{editForm.hidden=true;edit.disabled=false;});
+  formActions.append(save,cancel);editForm.append(nameInput.parentElement,descriptionInput.parentElement,categoryInput.parentElement,priceInput.parentElement,stockInput.parentElement,imageInput.parentElement,formActions);
+  edit.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;edit.disabled=editForm.hidden?false:true;});
+  editForm.addEventListener("submit",async e=>{
+   e.preventDefault();const p=Number(priceInput.value),q=Number(stockInput.value);
+   if(!nameInput.value.trim()||!Number.isFinite(p)||p<=0||!Number.isInteger(q)||q<0){alert("সঠিক নাম, মূল্য ও স্টক দিন।");return;}
+   save.disabled=true;try{await api("/api/vendor/products/"+product.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:nameInput.value.trim(),description:descriptionInput.value,category:categoryInput.value,price:p,stock:q,image_url:imageInput.value})});alert("পণ্য আপডেট হয়েছে; পুনরায় Admin অনুমোদন প্রয়োজন।");await Promise.all([loadProducts(),loadInventory(),loadProductHistory()]);}catch(e){alert(e.message);}finally{save.disabled=false;}
+  });
+  actions.append(edit,del);card.append(actions,editForm);root.append(card);
  });
 }
 
