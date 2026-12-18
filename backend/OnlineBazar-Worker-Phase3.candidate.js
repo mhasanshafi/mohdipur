@@ -3717,7 +3717,9 @@ const hasRiderWorkspaceAccess = async () => {
           const totals=await env.DB.prepare(`
             SELECT c.delivery_man_id,
               COALESCE(SUM(c.commission_amount),0) AS total_earned,
-              COALESCE((SELECT SUM(i.amount) FROM delivery_payout_items i JOIN delivery_payouts p ON p.id=i.payout_id WHERE p.delivery_man_id=c.delivery_man_id),0) AS total_paid
+              COALESCE((SELECT SUM(i.amount) FROM delivery_payout_items i JOIN delivery_payouts p ON p.id=i.payout_id WHERE p.delivery_man_id=c.delivery_man_id),0) AS total_paid,
+              COALESCE((SELECT SUM(b.bonus_amount) FROM rider_weekly_bonuses b WHERE b.delivery_man_id=c.delivery_man_id AND b.status!='rejected'),0) AS bonus_earned,
+              COALESCE((SELECT SUM(bp.amount) FROM rider_weekly_bonus_payouts bp WHERE bp.delivery_man_id=c.delivery_man_id),0) AS bonus_paid
             FROM delivery_commissions c
             WHERE c.delivery_man_id IN (${riderIds.map(()=>"?").join(",")})
             GROUP BY c.delivery_man_id
@@ -3725,8 +3727,8 @@ const hasRiderWorkspaceAccess = async () => {
           const totalById=new Map((totals.results||[]).map(x=>[Number(x.delivery_man_id),x]));
           riders.forEach(r=>{
             const t=totalById.get(Number(r.delivery_man_id))||{};
-            r.total_earned=Number(t.total_earned||0);
-            r.total_paid=Number(t.total_paid||0);
+            r.total_earned=Number(t.total_earned||0)+Number(t.bonus_earned||0);
+            r.total_paid=Number(t.total_paid||0)+Number(t.bonus_paid||0);
             r.total_outstanding=Math.max(0,Math.round((r.total_earned-r.total_paid)*100)/100);
           });
         }
