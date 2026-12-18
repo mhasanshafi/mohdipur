@@ -3464,9 +3464,12 @@ const hasRiderWorkspaceAccess = async () => {
         if(section==="commissions"){
           const total=await env.DB.prepare("SELECT COUNT(*) AS n FROM delivery_commissions WHERE delivery_man_id=?").bind(riderId).first();
           const rows=await env.DB.prepare(`
-            SELECT c.*,o.created_at AS order_created_at,o.delivered_at,
+            SELECT c.*,d.policy_version,d.base_commission_amount,d.distance_km,d.distance_addon_amount,d.distance_source,d.distance_status,
+              o.created_at AS order_created_at,o.delivered_at,
               CASE WHEN EXISTS(SELECT 1 FROM delivery_payout_items i WHERE i.commission_id=c.id) THEN 1 ELSE 0 END AS is_paid
-            FROM delivery_commissions c JOIN orders o ON o.id=c.order_id
+            FROM delivery_commissions c
+            LEFT JOIN delivery_commission_details d ON d.commission_id=c.id
+            JOIN orders o ON o.id=c.order_id
             WHERE c.delivery_man_id=? ORDER BY c.id DESC LIMIT ? OFFSET ?
           `).bind(riderId,limit,offset).all();
           const money=await env.DB.prepare(`
@@ -3570,7 +3573,7 @@ const hasRiderWorkspaceAccess = async () => {
         `).bind(auth.sub).first();
 
         const bonusTotals=await env.DB.prepare(`
-          SELECT COALESCE(SUM(b.bonus_amount),0) AS total_bonus,
+          SELECT COALESCE(SUM(CASE WHEN b.status!='rejected' THEN b.bonus_amount ELSE 0 END),0) AS total_bonus,
             COALESCE(SUM(CASE WHEN b.status='paid' THEN b.bonus_amount ELSE 0 END),0) AS bonus_paid
           FROM rider_weekly_bonuses b WHERE b.delivery_man_id=?
         `).bind(auth.sub).first();
@@ -3785,26 +3788,26 @@ const hasRiderWorkspaceAccess = async () => {
         const distance=Number(body.distance_km),source=String(body.distance_source||"admin_verified").trim().slice(0,80);
         if(!Number.isInteger(commissionId)||commissionId<1||!Number.isFinite(distance)||distance<0||distance>500)
           return json({success:false,message:"Valid distance_km between 0 and 500 is required"},400);
-        const existing=await env.DB.prepare(\`
+        const existing=await env.DB.prepare(`
           SELECT c.id,c.delivery_man_id,d.base_commission_amount
           FROM delivery_commissions c JOIN delivery_commission_details d ON d.commission_id=c.id
           WHERE c.id=? AND d.policy_version='OB-RIDER-2026-01'
             AND NOT EXISTS(SELECT 1 FROM delivery_payout_items i WHERE i.commission_id=c.id)
-        \`).bind(commissionId).first();
+        `).bind(commissionId).first();
         if(!existing) return json({success:false,message:"New-policy unpaid commission not found"},404);
         const addon=distance<=2?0:distance<=5?5:distance<=8?10:distance<=12?15:20;
         const amount=Math.round((Number(existing.base_commission_amount)+addon)*100)/100;
         await env.DB.batch([
-          env.DB.prepare(\`
+          env.DB.prepare(`
             UPDATE delivery_commission_details SET distance_km=?,distance_addon_amount=?,
               distance_source=?,distance_verified_by=?,distance_verified_at=CURRENT_TIMESTAMP,distance_status='verified'
             WHERE commission_id=?
-          \`).bind(distance,addon,source,auth.sub,commissionId),
+          `).bind(distance,addon,source,auth.sub,commissionId),
           env.DB.prepare("UPDATE delivery_commissions SET commission_amount=? WHERE id=? AND NOT EXISTS(SELECT 1 FROM delivery_payout_items WHERE commission_id=?)").bind(amount,commissionId,commissionId),
-          env.DB.prepare(\`
+          env.DB.prepare(`
             INSERT INTO delivery_audit_events(delivery_man_id,actor_user_id,actor_role,event_type,new_value,details_json)
             VALUES(?,?,'admin','rider_commission_distance_verified',?,?)
-          \`).bind(existing.delivery_man_id,auth.sub,String(distance),JSON.stringify({commission_id:commissionId,distance_km:distance,distance_addon:addon,source}))
+          `).bind(existing.delivery_man_id,auth.sub,String(distance),JSON.stringify({commission_id:commissionId,distance_km:distance,distance_addon:addon,source}))
         ]);
         return json({success:true,commission_id:commissionId,distance_km:distance,distance_addon_amount:addon,commission_amount:amount});
       }
@@ -3813,7 +3816,7 @@ const hasRiderWorkspaceAccess = async () => {
       if(url.pathname==="/api/admin/rider-weekly-bonuses"&&request.method==="GET"){
         const canEarn=await isAdmin("riders.earnings.view"),canManage=await isAdmin("riders.manage");
         if(!canEarn&&!canManage) return json({success:false,message:"Rider earnings permission required"},403);
-        await env.DB.prepare(\`
+        await env.DB.prepare(`
           INSERT OR IGNORE INTO rider_weekly_bonuses
             (delivery_man_id,week_start,week_end,completed_deliveries,bonus_amount,status)
           SELECT c.delivery_man_id,
@@ -3827,13 +3830,13 @@ const hasRiderWorkspaceAccess = async () => {
           GROUP BY c.delivery_man_id,date(o.delivered_at,'+6 hours','-' || ((CAST(strftime('%w',o.delivered_at,'+6 hours') AS INTEGER)+6)%7) || ' days')
           HAVING COUNT(*)>=10 AND date(o.delivered_at,'+6 hours','-' || ((CAST(strftime('%w',o.delivered_at,'+6 hours') AS INTEGER)+6)%7) || ' days') <
             date('now','+6 hours','-' || ((CAST(strftime('%w','now','+6 hours') AS INTEGER)+6)%7) || ' days')
-        \`).run();
-        const rows=await env.DB.prepare(\`
+        `).run();
+        const rows=await env.DB.prepare(`
           SELECT b.*,u.name AS rider_name,
             COALESCE((SELECT SUM(amount) FROM delivery_collections c WHERE c.delivery_man_id=b.delivery_man_id AND c.collection_status='collected'),0) AS cod_unsubmitted
           FROM rider_weekly_bonuses b JOIN users u ON u.id=b.delivery_man_id
           ORDER BY b.week_start DESC,b.id DESC LIMIT 500
-        \`).all();
+        `).all();
         return json({success:true,bonuses:rows.results||[]});
       }
 
@@ -3851,14 +3854,14 @@ const hasRiderWorkspaceAccess = async () => {
         }
         const reason=String(body.reason||"").trim().slice(0,300);
         if(status==="rejected"&&!reason) return json({success:false,message:"Rejection reason is required"},400);
-        const updated=await env.DB.prepare(\`
+        const updated=await env.DB.prepare(`
           UPDATE rider_weekly_bonuses SET status=?,approved_by_admin_id=?,approved_at=CURRENT_TIMESTAMP,rejection_reason=?
           WHERE id=? AND status='pending' RETURNING *
-        \`).bind(status,auth.sub,status==="rejected"?reason:null,id).first();
-        await env.DB.prepare(\`
+        `).bind(status,auth.sub,status==="rejected"?reason:null,id).first();
+        await env.DB.prepare(`
           INSERT INTO delivery_audit_events(delivery_man_id,actor_user_id,actor_role,event_type,new_value,details_json)
           VALUES(?,?,'admin','rider_weekly_bonus_reviewed',?,?)
-        \`).bind(bonus.delivery_man_id,auth.sub,status,JSON.stringify({bonus_id:id,reason})).run();
+        `).bind(bonus.delivery_man_id,auth.sub,status,JSON.stringify({bonus_id:id,reason})).run();
         return json({success:true,bonus:updated});
       }
 
@@ -3871,15 +3874,15 @@ const hasRiderWorkspaceAccess = async () => {
         if(!["bank","bkash","nagad","rocket","cash"].includes(method)||reference.length<3||reference.length>120) return json({success:false,message:"Valid payment method and reference are required"},400);
         const bonus=await env.DB.prepare("SELECT * FROM rider_weekly_bonuses WHERE id=? AND status='approved'").bind(bonusId).first();
         if(!bonus) return json({success:false,message:"Approved unpaid bonus not found"},404);
-        const inserted=await env.DB.prepare(\`
+        const inserted=await env.DB.prepare(`
           INSERT INTO rider_weekly_bonus_payouts(delivery_man_id,bonus_id,amount,payment_method,transaction_reference,paid_by_admin_id,paid_at)
           VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING *
-        \`).bind(bonus.delivery_man_id,bonusId,bonus.bonus_amount,method,reference,auth.sub).first();
+        `).bind(bonus.delivery_man_id,bonusId,bonus.bonus_amount,method,reference,auth.sub).first();
         await env.DB.prepare("UPDATE rider_weekly_bonuses SET status='paid' WHERE id=? AND status='approved'").bind(bonusId).run();
-        await env.DB.prepare(\`
+        await env.DB.prepare(`
           INSERT INTO delivery_audit_events(delivery_man_id,actor_user_id,actor_role,event_type,new_value,details_json)
           VALUES(?,?,'admin','rider_weekly_bonus_paid',?,?)
-        \`).bind(bonus.delivery_man_id,auth.sub,String(bonus.bonus_amount),JSON.stringify({bonus_id:bonusId,payout_id:inserted?.id,method,reference})).run();
+        `).bind(bonus.delivery_man_id,auth.sub,String(bonus.bonus_amount),JSON.stringify({bonus_id:bonusId,payout_id:inserted?.id,method,reference})).run();
         return json({success:true,payout:inserted},201);
       }
 
