@@ -3587,10 +3587,12 @@ const hasRiderWorkspaceAccess = async () => {
         const deliveries=await env.DB.prepare(`
           SELECT o.id AS order_id,o.total_amount,o.order_status,o.delivered_at,o.created_at,
                  o.delivery_address,o.phone,u.name AS buyer_name,
-                 c.commission_rate,c.commission_amount,c.record_source
+                 c.commission_rate,c.commission_amount,c.record_source,
+                 d.base_commission_amount,d.distance_km,d.distance_addon_amount,d.distance_status,d.policy_version
           FROM orders o
           JOIN users u ON u.id=o.buyer_id
           LEFT JOIN delivery_commissions c ON c.order_id=o.id AND c.delivery_man_id=o.delivery_man_id
+          LEFT JOIN delivery_commission_details d ON d.commission_id=c.id
           WHERE o.delivery_man_id=? AND o.order_status='delivered'
           ORDER BY COALESCE(o.delivered_at,'') DESC,o.id DESC LIMIT 200
         `).bind(auth.sub).all();
@@ -3834,9 +3836,10 @@ const hasRiderWorkspaceAccess = async () => {
             date('now','+6 hours','-' || ((CAST(strftime('%w','now','+6 hours') AS INTEGER)+6)%7) || ' days')
         `).run();
         const rows=await env.DB.prepare(`
-          SELECT b.*,u.name AS rider_name,
+          SELECT b.*,u.name AS rider_name,p.payment_method,p.transaction_reference,p.paid_at,
             COALESCE((SELECT SUM(amount) FROM delivery_collections c WHERE c.delivery_man_id=b.delivery_man_id AND c.collection_status='collected'),0) AS cod_unsubmitted
           FROM rider_weekly_bonuses b JOIN users u ON u.id=b.delivery_man_id
+          LEFT JOIN rider_weekly_bonus_payouts p ON p.bonus_id=b.id
           ORDER BY b.week_start DESC,b.id DESC LIMIT 500
         `).all();
         return json({success:true,bonuses:rows.results||[]});
