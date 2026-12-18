@@ -52,6 +52,7 @@ jobs:
         run: |
           test -f "staging/vendor.html"
           test -f "backend/OnlineBazar-Worker-Phase3.candidate.js"
+          node --check "backend/OnlineBazar-Worker-Phase3.candidate.js"
       - name: Commit extracted project source
         run: |
           set -euo pipefail
