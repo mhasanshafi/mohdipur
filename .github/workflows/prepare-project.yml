@@ -27,7 +27,7 @@ jobs:
           python3 - <<'PY'
           import re
           html = open("staging/vendor.html", encoding="utf-8").read()
-          scripts = [m.group(1) for m in re.finditer(r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>', html, re.I | re.S)]
+          scripts = [m.group(1) for m in re.finditer(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.I | re.S)]
           if not scripts:
               raise SystemExit("No inline scripts found")
           open("/tmp/vendor-dashboard.js", "w", encoding="utf-8").write("\\n".join(scripts))
