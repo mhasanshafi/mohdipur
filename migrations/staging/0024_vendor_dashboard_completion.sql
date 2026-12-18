@@ -66,3 +66,21 @@ CREATE TABLE IF NOT EXISTS vendor_support_tickets (
 );
 CREATE INDEX IF NOT EXISTS idx_vendor_support_tickets_vendor_date
   ON vendor_support_tickets(vendor_id,created_at DESC);
+
+-- Seed historical eligible earnings once, using the vendor commission rate at migration time.
+-- COD rows are included only after delivery collection verification.
+INSERT OR IGNORE INTO vendor_earnings_ledger
+  (vendor_id,order_id,product_id,quantity,gross_amount,commission_rate,commission_amount,net_amount,earning_date)
+SELECT oi.vendor_id,o.id,oi.product_id,oi.quantity,ROUND(oi.quantity*oi.unit_price,2),
+  v.commission_rate,ROUND(oi.quantity*oi.unit_price*v.commission_rate/100,2),
+  ROUND(oi.quantity*oi.unit_price*(100-v.commission_rate)/100,2),
+  COALESCE((SELECT dc.collected_at FROM delivery_collections dc
+    WHERE dc.order_id=o.id AND dc.collection_status='verified' ORDER BY dc.id DESC LIMIT 1),
+    NULLIF(o.delivered_at,''),o.created_at)
+FROM order_items oi
+JOIN orders o ON o.id=oi.order_id
+JOIN vendor_profiles v ON v.user_id=oi.vendor_id
+WHERE LOWER(o.payment_status)='paid' AND o.order_status!='cancelled'
+  AND (LOWER(o.payment_method)!='cod' OR EXISTS(
+    SELECT 1 FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified'
+  ));
