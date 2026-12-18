@@ -2334,6 +2334,31 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,message:"ছবি সফলভাবে আপলোড হয়েছে",image_url:imageData.url,file_id:imageData.fileId||null,file_name:imageData.name||safeName},201);
       }
 
+      // VENDOR PRODUCT HISTORY AND DRAFTS
+      if(url.pathname==="/api/vendor/product-history"&&request.method==="GET"){
+        const auth=await readAuthToken();if(!auth||auth.role!=="vendor")return json({success:false,message:"Vendor login required"},401);
+        const profile=await env.DB.prepare("SELECT approval_status FROM vendor_profiles WHERE user_id=?").bind(auth.sub).first();if(!profile||profile.approval_status!=="approved")return json({success:false,message:"Vendor approval required"},403);
+        const products=await env.DB.prepare(`SELECT p.*,COALESCE(SUM(CASE WHEN LOWER(o.order_status)!='cancelled' AND LOWER(o.payment_status)='paid' THEN oi.quantity ELSE 0 END),0) AS sold_quantity,COALESCE(SUM(CASE WHEN LOWER(o.order_status)='cancelled' THEN oi.quantity ELSE 0 END),0) AS cancelled_quantity FROM products p LEFT JOIN order_items oi ON oi.product_id=p.id AND oi.vendor_id=p.vendor_id LEFT JOIN orders o ON o.id=oi.order_id WHERE p.vendor_id=? GROUP BY p.id ORDER BY p.id DESC`).bind(auth.sub).all();
+        const drafts=await env.DB.prepare("SELECT * FROM vendor_product_drafts WHERE vendor_id=? ORDER BY updated_at DESC,id DESC").bind(auth.sub).all();const rows=products.results||[],ds=drafts.results||[],sum=k=>rows.reduce((n,x)=>n+Number(x[k]||0),0),approved=rows.filter(x=>x.status==="approved").length;
+        return json({success:true,counts:{total_products:rows.length+ds.length,uploaded:rows.length,approved,published:approved,total_sold:sum("sold_quantity"),cancelled:sum("cancelled_quantity"),pending:rows.filter(x=>x.status==="pending").length,drafts:ds.length},products:rows,drafts:ds});
+      }
+      if(url.pathname==="/api/vendor/product-drafts"&&["GET","POST"].includes(request.method)){
+        const auth=await readAuthToken();if(!auth||auth.role!=="vendor")return json({success:false,message:"Vendor login required"},401);
+        const profile=await env.DB.prepare("SELECT approval_status FROM vendor_profiles WHERE user_id=?").bind(auth.sub).first();if(!profile||profile.approval_status!=="approved")return json({success:false,message:"Vendor approval required"},403);
+        if(request.method==="GET"){const rows=await env.DB.prepare("SELECT * FROM vendor_product_drafts WHERE vendor_id=? ORDER BY updated_at DESC,id DESC").bind(auth.sub).all();return json({success:true,drafts:rows.results||[]});}
+        const body=await readJson(request),name=String(body.name||"").trim(),price=Number(body.price),stock=Number(body.stock??0);if(!name||name.length>200||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0)return json({success:false,message:"Valid name, price and stock required"},400);
+        const draft=await env.DB.prepare("INSERT INTO vendor_product_drafts(vendor_id,name,description,price,stock,image_url,category) VALUES(?,?,?,?,?,?,?) RETURNING *").bind(auth.sub,name,String(body.description||""),price,stock,String(body.image_url||""),String(body.category||"General")).first();return json({success:true,message:"Product saved as draft",draft},201);
+      }
+      const draftParts=url.pathname.split("/");
+      if(draftParts[1]==="api"&&draftParts[2]==="vendor"&&draftParts[3]==="product-drafts"&&draftParts.length>=5&&["DELETE","POST"].includes(request.method)){
+        const auth=await readAuthToken();if(!auth||auth.role!=="vendor")return json({success:false,message:"Vendor login required"},401);
+        const profile=await env.DB.prepare("SELECT approval_status FROM vendor_profiles WHERE user_id=?").bind(auth.sub).first();if(!profile||profile.approval_status!=="approved")return json({success:false,message:"Vendor approval required"},403);
+        const id=Number(draftParts[4]),action=draftParts[5]||"",draft=await env.DB.prepare("SELECT * FROM vendor_product_drafts WHERE id=? AND vendor_id=?").bind(id,auth.sub).first();if(!draft)return json({success:false,message:"Draft not found"},404);
+        if(request.method==="DELETE"&&!action){await env.DB.prepare("DELETE FROM vendor_product_drafts WHERE id=? AND vendor_id=?").bind(id,auth.sub).run();return json({success:true,message:"Draft deleted"});}
+        if(request.method==="POST"&&action==="submit"){const product=await env.DB.prepare("INSERT INTO products(vendor_id,name,description,price,stock,image_url,category,status) VALUES(?,?,?,?,?,?,?,'pending') RETURNING *").bind(auth.sub,draft.name,draft.description,draft.price,draft.stock,draft.image_url,draft.category).first();await env.DB.prepare("DELETE FROM vendor_product_drafts WHERE id=? AND vendor_id=?").bind(id,auth.sub).run();return json({success:true,message:"Draft submitted for admin approval",product},201);}
+        return json({success:false,message:"Invalid draft action"},400);
+      }
+
       // VENDOR: OWN PRODUCTS (create, list, edit, delete)
       if (url.pathname === "/api/vendor/products" && ["GET", "POST"].includes(request.method)) {
         const auth = await readAuthToken();
