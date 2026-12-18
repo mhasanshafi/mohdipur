@@ -38,7 +38,7 @@
 function validEmail(value){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&value.length<=254;}
 function normalizeOtpDigits(value){return String(value||"").normalize("NFKC").replace(/[০-৯٠-٩۰-۹]/g,d=>{const cp=d.codePointAt(0);return String(cp>=0x09E6&&cp<=0x09EF?cp-0x09E6:cp>=0x0660&&cp<=0x0669?cp-0x0660:cp-0x06F0);}).replace(/[\s\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,"");}
 function bengaliOtpDigits(value){return String(value||"").replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[Number(d)]);}
-$("email").addEventListener("input",()=>{verifiedEmail="";$("emailOtpGroup").hidden=!$("email").value.trim();$("emailOtpDetails").hidden=true;$("emailOtpMessage").textContent="ইমেইল পরিবর্তন হয়েছে। নতুন OTP নিয়ে যাচাই করুন।";});
+$("email").addEventListener("input",()=>{const currentEmail=$("email").value.trim().toLowerCase();if(verifiedEmail&&currentEmail===verifiedEmail)return;verifiedEmail="";$("emailOtpGroup").hidden=!currentEmail;$("emailOtpDetails").hidden=true;$("emailOtpMessage").textContent="ইমেইল পরিবর্তন হয়েছে। নতুন OTP নিয়ে যাচাই করুন।";});
 function syncRoleFields(){const role=$("role").value;$("vendorFields").hidden=role!=="vendor";$("riderFields").hidden=role!=="delivery_man";$("shop_name").required=role==="vendor";$("vehicle_type").required=role==="delivery_man";}
 $("role").addEventListener("change",syncRoleFields);syncRoleFields();
 $("showPassword").addEventListener("change",e=>$("password").type=e.target.checked?"text":"password");
