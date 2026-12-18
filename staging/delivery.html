@@ -89,9 +89,62 @@ body{
  background-attachment:fixed!important;
 }
 </style>
-<link rel="stylesheet" href="assets/responsive.css"></head>
+<link rel="stylesheet" href="assets/responsive.css"><style id="ob-rider-dashboard-polish">
+:root{--rider-blue:#1d4ed8;--rider-navy:#172554;--rider-ink:#18243b;--rider-muted:#65748b;--rider-line:#dce5f2}
+body{color:var(--rider-ink)}
+.ob-dashboard-topbar{background:linear-gradient(110deg,#123b78,#1d4ed8);border-color:#183f7c;box-shadow:0 8px 24px #173d7820}
+.ob-welcome{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left!important;padding:clamp(20px,4vw,32px);background:linear-gradient(120deg,#e8f1ff 0%,#f4f8ff 58%,#eaf5ff 100%);border-color:#cbdcf5}
+.ob-welcome:after{content:"";position:absolute;width:210px;height:210px;border-radius:50%;right:-70px;top:-100px;background:#bfdbfe55;pointer-events:none}
+.ob-welcome>*{position:relative;z-index:1;text-align:left!important}
+.ob-welcome h1{font-size:clamp(24px,4vw,34px);color:#16366f!important;margin:0}
+.ob-welcome p{max-width:760px;color:#425675!important}
+.rider-hero-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;color:#1d4ed8!important;text-transform:uppercase}
+.rider-hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.rider-hero-meta span{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #c8d9f1;background:#ffffffb8;border-radius:999px;font-size:12px;font-weight:700;color:#27436d}
+#refreshButton{width:auto;min-width:130px;margin-top:8px;background:#1d4ed8;color:#fff}
+.ob-rider-dashboard{gap:16px}
+.rider-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.rider-section-heading h2{margin:0;font-size:clamp(18px,2.5vw,22px);color:#1e3a8a}
+.rider-section-subtitle{margin:3px 0 0;color:var(--rider-muted);font-size:13px}
+#riderQuickOverview{grid-column:1/-1;padding:18px;background:#fff;border:1px solid var(--rider-line);border-radius:16px;box-shadow:0 5px 22px #183b2810}
+#riderQuickStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rider-stat-card{min-width:0;padding:15px;border:1px solid #dce7f7;border-radius:13px;background:linear-gradient(145deg,#fff,#f5f8ff)}
+.rider-stat-label{display:block;color:#60718d;font-size:12px;font-weight:700;margin-bottom:7px}
+.rider-stat-value{display:block;color:#173b79;font-size:clamp(18px,2.5vw,24px);font-weight:850;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rider-stat-note{display:block;margin-top:5px;color:#7b879b;font-size:11px}
+#riderDeliveryPanel{grid-column:1/-1;min-width:0;padding:clamp(14px,2.5vw,22px)}
+.rider-order-filters{display:flex;gap:7px;flex-wrap:wrap}
+.rider-order-filter{width:auto!important;min-width:unset!important;margin:0;padding:8px 13px;border:1px solid #d6e1f1;border-radius:999px;background:#f4f7fc;color:#425675;font-size:13px;font-weight:750}
+.rider-order-filter[aria-pressed=true]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+#riderOrderCountSummary{margin:0 0 12px;color:#687890;font-size:13px}
+#orders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#orders .card.rider-order-card{min-width:0;padding:17px;border:1px solid #dce5f2;border-left:4px solid #2563eb;border-radius:14px;background:#fff;box-shadow:0 4px 16px #1e3a8a0b}
+.rider-order-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.rider-order-head h3{margin:0;color:#173b79;font-size:18px}
+.rider-order-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:#eaf1ff;color:#1e40af;font-size:11px;font-weight:800;white-space:nowrap}
+.rider-order-card p{margin:7px 0;color:#4c5d75;font-size:13px;line-height:1.5}
+.rider-order-card .rider-order-customer{font-weight:800;color:#273c5e}
+.rider-order-card .rider-order-address{padding:10px 11px;border-radius:10px;background:#f6f8fc;color:#3f5068}
+.rider-order-card .rider-order-money{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:9px;border-top:1px solid #edf1f7}
+.rider-order-progress{display:flex;gap:4px;margin:13px 0 10px}
+.rider-order-progress span{height:5px;flex:1;border-radius:8px;background:#e4eaf3}
+.rider-order-progress span.done{background:#2563eb}
+.rider-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.rider-order-actions button,.rider-order-actions a{width:auto;flex:1 1 135px;min-height:42px;margin:0;padding:10px 12px;border:0;border-radius:9px;text-align:center;text-decoration:none;font-size:13px;font-weight:800;cursor:pointer}
+.rider-order-actions a{display:inline-flex;align-items:center;justify-content:center;background:#eef4ff;color:#1e40af;border:1px solid #d4e1f7}
+.rider-order-actions .rider-primary-action{background:#1d4ed8;color:#fff}
+.rider-order-actions input{width:100%;margin:0}
+#remainingOrdersPanel,#riderAccountingPanel{grid-column:1/-1}
+#riderAccountingPanel>section{box-shadow:0 2px 8px #173b7808}
+#riderAccountingPanel h3{color:#1e3a8a}
+.metric-table th{background:#f3f7ff;color:#455875}
+.metric-table td strong{color:#173b79}
+.metric-history-link{background:#edf3ff;color:#1d4ed8;border-color:#cad9f2}
+@media(max-width:760px){#riderQuickStats{grid-template-columns:repeat(2,minmax(0,1fr))}#orders{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){#riderQuickStats{gap:8px}.rider-stat-card{padding:12px}.rider-stat-label{font-size:11px}.rider-stat-value{font-size:18px}.rider-order-head{align-items:flex-start}.rider-order-actions button,.rider-order-actions a{flex-basis:100%}}
+</style></head>
 <body class="ob-home-brand">
-<main class="wrap"><div class="ob-dashboard-topbar"><a class="ob-dashboard-brand" href="index.html" aria-label="OnlineBazar হোম"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><h1 class="ob-dashboard-title">রাইডার ড্যাশবোর্ড</h1><button type="button" id="logoutButton" class="ob-dashboard-logout">লগআউট</button></div><header class="ob-welcome"><h1 id="riderWelcomeTitle">স্বাগতম</h1><p id="welcomeIntro">আপনার ডেলিভারি, অর্ডার হিস্ট্রি, কমিশন, আয় ও COD সংগ্রহের হিসাব এক জায়গায় দেখুন।</p><button id="refreshButton" class="secondary" type="button">রিফ্রেশ</button></header>
+<main class="wrap"><div class="ob-dashboard-topbar"><a class="ob-dashboard-brand" href="index.html" aria-label="OnlineBazar হোম"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><h1 class="ob-dashboard-title">রাইডার ড্যাশবোর্ড</h1><button type="button" id="logoutButton" class="ob-dashboard-logout">লগআউট</button></div><header class="ob-welcome"><span class="rider-hero-kicker">ONLINEBAZAR · RIDER PORTAL</span><h1 id="riderWelcomeTitle">স্বাগতম</h1><p id="welcomeIntro">আপনার ডেলিভারি, অর্ডার হিস্ট্রি, কমিশন, আয় ও COD সংগ্রহের হিসাব এক জায়গায় দেখুন।</p><div class="rider-hero-meta"><span>✓ নিরাপদ রাইডার অ্যাকাউন্ট</span><span>৳ বাংলাদেশি টাকা (BDT)</span></div><button id="refreshButton" type="button">ড্যাশবোর্ড রিফ্রেশ করুন</button></header>
 <section class="panel hidden" id="loginPanel"><h2>রাইডার লগইন</h2><label>ইমেইল অথবা আন্তর্জাতিক ফোন নম্বর</label><input id="identifier" autocomplete="username"><label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px"><input id="showRiderPassword" type="checkbox" style="width:17px"> Show Password</label><button id="loginButton">লগইন</button><p id="loginMessage" class="muted"></p><p><a href="signup.html">Sign Up</a></p></section>
 <section class="panel" id="registerPanel"><h2>নতুন রাইডার অ্যাকাউন্ট</h2>
 <form id="registerForm">
@@ -107,7 +160,9 @@ body{
 <label>ঠিকানা</label><input name="address">
 <button type="submit">রাইডার অ্যাকাউন্টের আবেদন করুন</button><p id="registerMessage" class="muted"></p>
 </form><p class="muted">Admin অনুমোদন না করা পর্যন্ত অর্ডার দেখা বা ডেলিভারি করা যাবে না।</p></section>
-<section id="dashboard" class="hidden ob-rider-dashboard"><div id="orders"></div>
+<section id="dashboard" class="hidden ob-rider-dashboard">
+<div id="riderQuickOverview"><div class="rider-section-heading"><div><h2>আমার কাজের সারাংশ</h2><p class="rider-section-subtitle">আপনার অ্যাকাউন্টের সর্বশেষ হিসাব</p></div><span class="rider-hero-kicker">LIVE ACCOUNT DATA</span></div><div id="riderQuickStats"><div class="rider-stat-card"><span class="rider-stat-label">তথ্য লোড হচ্ছে</span><strong class="rider-stat-value">—</strong></div></div></div>
+<section id="riderDeliveryPanel" class="panel"><div class="rider-section-heading"><div><h2>আমার ডেলিভারি</h2><p class="rider-section-subtitle">বরাদ্দ অর্ডার গ্রহণ করুন এবং ধাপে ধাপে ডেলিভারি সম্পন্ন করুন</p></div><div class="rider-order-filters" role="group" aria-label="অর্ডার ফিল্টার"><button type="button" class="rider-order-filter" data-order-filter="active" aria-pressed="true">চলমান</button><button type="button" class="rider-order-filter" data-order-filter="completed" aria-pressed="false">সম্পন্ন</button><button type="button" class="rider-order-filter" data-order-filter="cancelled" aria-pressed="false">বাতিল</button><button type="button" class="rider-order-filter" data-order-filter="all" aria-pressed="false">সব অর্ডার</button></div></div><p id="riderOrderCountSummary" aria-live="polite">অর্ডার লোড হচ্ছে…</p><div id="orders"></div></section>
 <div id="remainingOrdersPanel" hidden aria-live="polite">
   <div class="row" style="align-items:center;justify-content:space-between">
     <h3 id="remainingOrdersTitle" data-rider-i18n="remainingTitle">বাকি অর্ডারসমূহ</h3>
@@ -150,7 +205,7 @@ body{
   </section>
 </div></section></main>
 <script>
-const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";let assignedOrders=[];let phoneVerified=false;let token=localStorage.getItem("onlinebazar_staging_token")||"";
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";let assignedOrders=[];let activeOrderFilter="active";let phoneVerified=false;let token=localStorage.getItem("onlinebazar_staging_token")||"";
 const $=id=>document.getElementById(id);
 $("showRiderPassword").addEventListener("change",e=>{$("password").type=e.target.checked?"text":"password";});
 $("showRiderRegistrationPassword").addEventListener("change",e=>{$("registerForm").querySelector('[name="password"]').type=e.target.checked?"text":"password";});
@@ -162,7 +217,7 @@ async function loadOrders(){
  const data=await api("/api/delivery/orders"),root=$("orders");root.innerHTML="";assignedOrders=Array.isArray(data.orders)?data.orders:[];
  if(!assignedOrders.length){root.append(el("p","এখনো কোনো অর্ডার বরাদ্দ করা হয়নি।","muted"));return;}
  assignedOrders.forEach(order=>{
-  const card=el("article","","card");card.dataset.orderId=String(order.id);card.append(el("h3","অর্ডার #"+order.id));card.append(el("p","ক্রেতা: "+(order.buyer_name||"-")+" | ফোন: "+order.phone));card.append(el("p","ঠিকানা: "+order.delivery_address));card.append(el("p","মোট: "+money(order.total_amount)+" | পেমেন্ট: "+order.payment_method+" / "+order.payment_status));card.append(el("p","বর্তমান অবস্থা: "+order.order_status,"status"));
+  const card=el("article","","card rider-order-card");card.dataset.orderId=String(order.id);card.dataset.orderStatus=String(order.order_status||"").toLowerCase();card.append(el("h3","অর্ডার #"+order.id));const orderHead=el("div","");orderHead.className="rider-order-head";orderHead.append(el("h3","অর্ডার #"+order.id));orderHead.append(el("span",({shipped:"পাঠানো হয়েছে",picked_up:"পণ্য সংগ্রহ",out_for_delivery:"ডেলিভারির পথে",delivered:"সম্পন্ন",cancelled:"বাতিল"}[card.dataset.orderStatus]||card.dataset.orderStatus),"rider-order-status"));card.append(orderHead);card.append(el("p","ক্রেতা: "+(order.buyer_name||"-")+" · ফোন: "+(order.phone||"-"),"rider-order-customer"));card.append(el("p","ডেলিভারি ঠিকানা: "+(order.delivery_address||"-"),"rider-order-address"));const moneyRow=el("div","");moneyRow.className="rider-order-money";moneyRow.append(el("strong","মোট: "+money(order.total_amount)));moneyRow.append(el("span","পেমেন্ট: "+(order.payment_method||"-")+" / "+(order.payment_status||"-")));card.append(moneyRow);const progress=el("div","");progress.className="rider-order-progress";const steps=["shipped","picked_up","out_for_delivery","delivered"],current=steps.indexOf(card.dataset.orderStatus);steps.forEach((step,index)=>{const part=el("span","");if(current>=index)part.className="done";progress.append(part);});card.append(progress);
   const controls=el("div","");controls.className="row";
   if(order.order_status==="shipped"&&order.delivery_acceptance_status!=="accepted"){
    const accept=el("button","ডেলিভারি অর্ডার গ্রহণ করুন");accept.addEventListener("click",async()=>{accept.disabled=true;try{await api("/api/delivery/orders/"+order.id+"/accept",{method:"POST"});await loadOrders();}catch(e){alert(e.message);accept.disabled=false;}});controls.append(accept);
@@ -174,7 +229,7 @@ async function loadOrders(){
    const amount=document.createElement("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.value=Number(order.total_amount).toFixed(2);amount.setAttribute("aria-label","সংগ্রহ করা COD টাকা");
    const collect=el("button","COD টাকা সংগ্রহ রেকর্ড করুন");collect.addEventListener("click",async()=>{collect.disabled=true;try{const data=await api("/api/delivery/collections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order.id,amount:Number(amount.value)})});await api("/api/delivery/collections/"+data.collection.id+"/submit",{method:"PATCH"});alert("COD সংগ্রহ Admin-এর কাছে জমা দেওয়া হয়েছে।");await loadOrders();}catch(e){alert(e.message);collect.disabled=false;}});controls.append(amount,collect);
   }
-  card.append(controls);root.append(card);
+  if(order.phone){const call=el("a","ক্রেতাকে কল করুন");call.href="tel:"+String(order.phone).replace(/[^+\\d]/g,"");controls.append(call);}if(order.delivery_address){const map=el("a","ম্যাপে ঠিকানা দেখুন");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(order.delivery_address);map.target="_blank";map.rel="noopener noreferrer";controls.append(map);}if(controls.childElementCount)card.append(controls);root.append(card);
  });
 }
 $("requestOtpButton").addEventListener("click",async()=>{
@@ -320,6 +375,9 @@ else{
       const s = data.rider_summary || {};
       const e = data.earnings || {};
       const c = data.cod_summary || {};
+      const quickItems=[["মোট গ্রহণ",number(s.total_accepted),"সর্বমোট"],["সম্পন্ন ডেলিভারি",number(s.completed),"সফলভাবে সম্পন্ন"],["বাকি ডেলিভারি",number(s.remaining),"এখনো শেষ হয়নি"],["মোট কমিশন",money(s.total_commission),"ডেলিভারি কমিশন"],["পরিশোধ বাকি",money(e.amount_outstanding),"Admin-এর পেআউট বাকি"],["COD জমা বাকি",money(c.not_yet_submitted),"Admin-এর কাছে জমা দিন"]];
+      const quickRoot=document.getElementById("riderQuickStats");
+      if(quickRoot)quickRoot.innerHTML=quickItems.map(item=>'<div class="rider-stat-card"><span class="rider-stat-label">'+esc(item[0])+'</span><strong class="rider-stat-value">'+esc(item[1])+'</strong><span class="rider-stat-note">'+esc(item[2])+'</span></div>').join("");
       const metricTable = (items, interactive=false) => {
         const rows = items.map(item => {
           const label = esc(tr(item.key));
@@ -372,6 +430,18 @@ else{
 
   document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("riderHistoryRefresh")?.addEventListener("click", loadRiderHistory);
+    document.querySelectorAll("[data-order-filter]").forEach(button=>button.addEventListener("click",()=>{
+      activeOrderFilter=button.getAttribute("data-order-filter")||"active";
+      document.querySelectorAll("[data-order-filter]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+      let shown=0;
+      document.querySelectorAll("#orders .rider-order-card").forEach(card=>{
+        const status=card.dataset.orderStatus||"";
+        const visible=activeOrderFilter==="all"||(activeOrderFilter==="active"?!["delivered","cancelled"].includes(status):activeOrderFilter==="completed"?status==="delivered":status==="cancelled");
+        card.hidden=!visible;if(visible)shown++;
+      });
+      const summary=document.getElementById("riderOrderCountSummary");
+      if(summary)summary.textContent="দেখানো হচ্ছে "+shown+"টি · এই তালিকায় মোট "+assignedOrders.length+"টি সাম্প্রতিক বরাদ্দ অর্ডার";
+    }));
     const summaryCards = document.getElementById("riderSummaryCards");
     summaryCards?.addEventListener("click", (event) => {
       const historyButton = event.target.closest("button[data-open-order-history]");
