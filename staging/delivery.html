@@ -209,6 +209,16 @@ const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";let assignedOrde
 const $=id=>document.getElementById(id);
 $("showRiderPassword").addEventListener("change",e=>{$("password").type=e.target.checked?"text":"password";});
 $("showRiderRegistrationPassword").addEventListener("change",e=>{$("registerForm").querySelector('[name="password"]').type=e.target.checked?"text":"password";});
+function applyRiderOrderFilter(){
+ const filter=activeOrderFilter||"active";let shown=0;
+ document.querySelectorAll("#orders .rider-order-card").forEach(card=>{
+  const status=card.dataset.orderStatus||"";
+  const visible=filter==="all"||(filter==="active"?!["delivered","cancelled"].includes(status):filter==="completed"?status==="delivered":status==="cancelled");
+  card.hidden=!visible;if(visible)shown++;
+ });
+ const summary=document.getElementById("riderOrderCountSummary");
+ if(summary)summary.textContent="দেখানো হচ্ছে "+shown+"টি · এই তালিকায় মোট "+assignedOrders.length+"টি সাম্প্রতিক বরাদ্দ অর্ডার";
+}
 function authHeaders(extra={}){return {...extra,Authorization:"Bearer "+token};}
 function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
 const money=n=>"৳"+Number(n||0).toLocaleString(localStorage.getItem("onlinebazar_language")==="en"?"en-BD":"bn-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -217,7 +227,7 @@ async function loadOrders(){
  const data=await api("/api/delivery/orders"),root=$("orders");root.innerHTML="";assignedOrders=Array.isArray(data.orders)?data.orders:[];
  if(!assignedOrders.length){root.append(el("p","এখনো কোনো অর্ডার বরাদ্দ করা হয়নি।","muted"));return;}
  assignedOrders.forEach(order=>{
-  const card=el("article","","card rider-order-card");card.dataset.orderId=String(order.id);card.dataset.orderStatus=String(order.order_status||"").toLowerCase();card.append(el("h3","অর্ডার #"+order.id));const orderHead=el("div","");orderHead.className="rider-order-head";orderHead.append(el("h3","অর্ডার #"+order.id));orderHead.append(el("span",({shipped:"পাঠানো হয়েছে",picked_up:"পণ্য সংগ্রহ",out_for_delivery:"ডেলিভারির পথে",delivered:"সম্পন্ন",cancelled:"বাতিল"}[card.dataset.orderStatus]||card.dataset.orderStatus),"rider-order-status"));card.append(orderHead);card.append(el("p","ক্রেতা: "+(order.buyer_name||"-")+" · ফোন: "+(order.phone||"-"),"rider-order-customer"));card.append(el("p","ডেলিভারি ঠিকানা: "+(order.delivery_address||"-"),"rider-order-address"));const moneyRow=el("div","");moneyRow.className="rider-order-money";moneyRow.append(el("strong","মোট: "+money(order.total_amount)));moneyRow.append(el("span","পেমেন্ট: "+(order.payment_method||"-")+" / "+(order.payment_status||"-")));card.append(moneyRow);const progress=el("div","");progress.className="rider-order-progress";const steps=["shipped","picked_up","out_for_delivery","delivered"],current=steps.indexOf(card.dataset.orderStatus);steps.forEach((step,index)=>{const part=el("span","");if(current>=index)part.className="done";progress.append(part);});card.append(progress);
+  const card=el("article","","card rider-order-card");card.dataset.orderId=String(order.id);card.dataset.orderStatus=String(order.order_status||"").toLowerCase();const orderHead=el("div","");orderHead.className="rider-order-head";orderHead.append(el("h3","অর্ডার #"+order.id));orderHead.append(el("span",({shipped:"পাঠানো হয়েছে",picked_up:"পণ্য সংগ্রহ",out_for_delivery:"ডেলিভারির পথে",delivered:"সম্পন্ন",cancelled:"বাতিল"}[card.dataset.orderStatus]||card.dataset.orderStatus),"rider-order-status"));card.append(orderHead);card.append(el("p","ক্রেতা: "+(order.buyer_name||"-")+" · ফোন: "+(order.phone||"-"),"rider-order-customer"));card.append(el("p","ডেলিভারি ঠিকানা: "+(order.delivery_address||"-"),"rider-order-address"));const moneyRow=el("div","");moneyRow.className="rider-order-money";moneyRow.append(el("strong","মোট: "+money(order.total_amount)));moneyRow.append(el("span","পেমেন্ট: "+(order.payment_method||"-")+" / "+(order.payment_status||"-")));card.append(moneyRow);const progress=el("div","");progress.className="rider-order-progress";const steps=["shipped","picked_up","out_for_delivery","delivered"],current=steps.indexOf(card.dataset.orderStatus);steps.forEach((step,index)=>{const part=el("span","");if(current>=index)part.className="done";progress.append(part);});card.append(progress);
   const controls=el("div","");controls.className="row";
   if(order.order_status==="shipped"&&order.delivery_acceptance_status!=="accepted"){
    const accept=el("button","ডেলিভারি অর্ডার গ্রহণ করুন");accept.addEventListener("click",async()=>{accept.disabled=true;try{await api("/api/delivery/orders/"+order.id+"/accept",{method:"POST"});await loadOrders();}catch(e){alert(e.message);accept.disabled=false;}});controls.append(accept);
@@ -231,6 +241,7 @@ async function loadOrders(){
   }
   if(order.phone){const call=el("a","ক্রেতাকে কল করুন");call.href="tel:"+String(order.phone).replace(/[^+\\d]/g,"");controls.append(call);}if(order.delivery_address){const map=el("a","ম্যাপে ঠিকানা দেখুন");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(order.delivery_address);map.target="_blank";map.rel="noopener noreferrer";controls.append(map);}if(controls.childElementCount)card.append(controls);root.append(card);
  });
+ applyRiderOrderFilter();
 }
 $("requestOtpButton").addEventListener("click",async()=>{
  const phone=$("regPhone").value.trim();phoneVerified=false;
@@ -433,14 +444,7 @@ else{
     document.querySelectorAll("[data-order-filter]").forEach(button=>button.addEventListener("click",()=>{
       activeOrderFilter=button.getAttribute("data-order-filter")||"active";
       document.querySelectorAll("[data-order-filter]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
-      let shown=0;
-      document.querySelectorAll("#orders .rider-order-card").forEach(card=>{
-        const status=card.dataset.orderStatus||"";
-        const visible=activeOrderFilter==="all"||(activeOrderFilter==="active"?!["delivered","cancelled"].includes(status):activeOrderFilter==="completed"?status==="delivered":status==="cancelled");
-        card.hidden=!visible;if(visible)shown++;
-      });
-      const summary=document.getElementById("riderOrderCountSummary");
-      if(summary)summary.textContent="দেখানো হচ্ছে "+shown+"টি · এই তালিকায় মোট "+assignedOrders.length+"টি সাম্প্রতিক বরাদ্দ অর্ডার";
+      applyRiderOrderFilter();
     }));
     const summaryCards = document.getElementById("riderSummaryCards");
     summaryCards?.addEventListener("click", (event) => {
