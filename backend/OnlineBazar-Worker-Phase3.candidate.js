@@ -1012,7 +1012,7 @@ const hasRiderWorkspaceAccess = async () => {
       if (url.pathname === "/api/auth/otp/email/verify" && request.method === "POST") {
         const body=await readJson(request);
         const email=String(body.email||"").trim().toLowerCase();
-        const otp=String(body.otp||"").trim();
+        const otp=String(body.otp||"").trim().replace(/[০-৯]/g,d=>String("০১২৩৪৫৬৭৮৯".indexOf(d)));
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[0-9]{6}$/.test(otp)) return json({success:false,message:"সঠিক ইমেইল ও ৬ সংখ্যার OTP দিন"},400);
         const record=await env.DB.prepare("SELECT otp_hash,expires_at,attempts,verified_at FROM signup_otp_verifications WHERE channel='email' AND destination=?").bind(email).first();
         if(!record)return json({success:false,message:"ইমেইল OTP পাওয়া যায়নি; নতুন OTP নিন"},404);
@@ -1078,7 +1078,7 @@ const hasRiderWorkspaceAccess = async () => {
       if (url.pathname === "/api/auth/otp/verify" && request.method === "POST") {
         const body = await readJson(request);
         const phone = String(body.phone || "").trim();
-        const otp = String(body.otp || "").trim();
+        const otp = String(body.otp || "").trim().replace(/[০-৯]/g, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
         if (!/^\+[1-9]\d{7,14}$/.test(phone) || !/^\d{6}$/.test(otp)) return json({success:false,message:"সঠিক ফোন নম্বর ও ৬ সংখ্যার OTP দিন"},400);
         const record = await env.DB.prepare("SELECT otp_hash,expires_at,attempts,verified_at FROM otp_verifications WHERE phone=?").bind(phone).first();
         if (!record) return json({success:false,message:"OTP পাওয়া যায়নি; নতুন OTP নিন"},404);
