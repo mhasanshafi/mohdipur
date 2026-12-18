@@ -2445,7 +2445,7 @@ const hasRiderWorkspaceAccess = async () => {
             ROUND(oi.quantity*oi.unit_price,2),?,
             ROUND(oi.quantity*oi.unit_price*?/100,2),
             ROUND(oi.quantity*oi.unit_price*(100-?)/100,2),
-            COALESCE(NULLIF(o.delivered_at,''),o.created_at)
+            COALESCE((SELECT dc.collected_at FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified' ORDER BY dc.id DESC LIMIT 1),NULLIF(o.delivered_at,''),o.created_at)
           FROM order_items oi JOIN orders o ON o.id=oi.order_id
           WHERE oi.vendor_id=? AND LOWER(o.payment_status)='paid' AND o.order_status!='cancelled'
             AND (LOWER(o.payment_method)!='cod' OR EXISTS(
@@ -2479,7 +2479,7 @@ const hasRiderWorkspaceAccess = async () => {
             (vendor_id,order_id,product_id,quantity,gross_amount,commission_rate,commission_amount,net_amount,earning_date)
           SELECT oi.vendor_id,o.id,oi.product_id,oi.quantity,ROUND(oi.quantity*oi.unit_price,2),?,
             ROUND(oi.quantity*oi.unit_price*?/100,2),ROUND(oi.quantity*oi.unit_price*(100-?)/100,2),
-            COALESCE(NULLIF(o.delivered_at,''),o.created_at)
+            COALESCE((SELECT dc.collected_at FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified' ORDER BY dc.id DESC LIMIT 1),NULLIF(o.delivered_at,''),o.created_at)
           FROM order_items oi JOIN orders o ON o.id=oi.order_id
           WHERE oi.vendor_id=? AND LOWER(o.payment_status)='paid' AND o.order_status!='cancelled'
             AND (LOWER(o.payment_method)!='cod' OR EXISTS(
@@ -2493,7 +2493,7 @@ const hasRiderWorkspaceAccess = async () => {
         const prior=await env.DB.prepare("SELECT id,amount,payout_method,status,created_at FROM vendor_payout_requests WHERE vendor_id=? AND request_key=?").bind(access.auth.sub,requestKey).first();
         if(prior)return json({success:true,replayed:true,request:prior});
         const created=await env.DB.prepare(`
-          INSERT INTO vendor_payout_requests(vendor_id,request_key,amount,payout_method,payout_note)
+          INSERT OR IGNORE INTO vendor_payout_requests(vendor_id,request_key,amount,payout_method,payout_note)
           SELECT ?,?,?,?,?
           WHERE ? <= (
             SELECT MAX(0,COALESCE((SELECT SUM(net_amount) FROM vendor_earnings_ledger WHERE vendor_id=?),0)
@@ -2502,7 +2502,7 @@ const hasRiderWorkspaceAccess = async () => {
           )
           RETURNING id,amount,payout_method,status,created_at
         `).bind(access.auth.sub,requestKey,amount,method,note,amount,access.auth.sub,access.auth.sub,access.auth.sub).first();
-        if(!created)return json({success:false,message:"পর্যাপ্ত উত্তোলনযোগ্য ব্যালেন্স নেই"},409);
+        if(!created){const replay=await env.DB.prepare("SELECT id,amount,payout_method,status,created_at FROM vendor_payout_requests WHERE vendor_id=? AND request_key=?").bind(access.auth.sub,requestKey).first();if(replay)return json({success:true,replayed:true,request:replay});return json({success:false,message:"পর্যাপ্ত উত্তোলনযোগ্য ব্যালেন্স নেই"},409);}
         return json({success:true,message:"পেআউট অনুরোধ জমা হয়েছে; Admin পর্যালোচনার অপেক্ষায়",request:created},201);
       }
 
@@ -2546,7 +2546,8 @@ const hasRiderWorkspaceAccess = async () => {
         if(reference!==null&&reference.length>160)return json({success:false,message:"Payment reference too long"},400);
         if(note!==null&&note.length>1000)return json({success:false,message:"Admin note too long"},400);
         const auth=await readAuthToken();
-        const updated=await env.DB.prepare("UPDATE vendor_payout_requests SET status=?,payment_reference=COALESCE(?,payment_reference),admin_note=COALESCE(?,admin_note),reviewed_by=?,reviewed_at=COALESCE(reviewed_at,datetime('now')),paid_at=CASE WHEN ?='paid' THEN datetime('now') ELSE paid_at END WHERE id=? AND status=? RETURNING id,vendor_id,amount,payout_method,status,payment_reference,admin_note,reviewed_at,paid_at").bind(status,reference,note,auth.sub,status,id,existing.status).first();
+        const reviewerId=auth?.role==="admin"?auth.sub:null;
+        const updated=await env.DB.prepare("UPDATE vendor_payout_requests SET status=?,payment_reference=COALESCE(?,payment_reference),admin_note=COALESCE(?,admin_note),reviewed_by=?,reviewed_at=COALESCE(reviewed_at,datetime('now')),paid_at=CASE WHEN ?='paid' THEN datetime('now') ELSE paid_at END WHERE id=? AND status=? RETURNING id,vendor_id,amount,payout_method,status,payment_reference,admin_note,reviewed_at,paid_at").bind(status,reference,note,reviewerId,status,id,existing.status).first();
         if(!updated)return json({success:false,message:"Payout request changed; refresh and retry"},409);
         return json({success:true,request:updated});
       }
