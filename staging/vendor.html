@@ -83,6 +83,8 @@ body{
 <button id="submitProductButton" type="submit">Admin অনুমোদনের জন্য জমা দিন</button><p id="productMessage" class="form-message" role="status" aria-live="polite"></p>
 </form></section>
 <section class="panel ob-vendor-content"><h2>আমার পণ্য ও স্টক ব্যবস্থাপনা</h2><button id="refreshProducts" class="secondary">রিফ্রেশ</button><div id="products"></div></section>
+<section class="panel ob-vendor-content"><h2>ইনভেন্টরি সতর্কতা</h2><p id="vendorInventoryAlert" class="muted">স্টক তথ্য লোড হচ্ছে…</p></section>
+<section class="panel ob-vendor-content"><h2>বিক্রয় বিশ্লেষণ</h2><div id="vendorAnalyticsSummary"></div></section>
 <section class="panel ob-vendor-content"><h2>আমার বিক্রির অর্ডার</h2><button id="refreshOrders" class="secondary">রিফ্রেশ</button><div id="orders"></div></section>
 </section></main>
 <script>
@@ -112,7 +114,7 @@ async function startDashboard(){
  await Promise.all([loadProducts(),loadOrders(),loadSales()]);
 }
 async function loadProducts(){
- const data=await api("/api/vendor/products");const root=$("products");root.innerHTML="";
+ const data=await api("/api/vendor/products");window.__vendorProducts=data.products||[];const root=$("products");root.innerHTML="";
  if(!data.products.length){root.append(node("p","এখনো কোনো পণ্য যোগ করা হয়নি।","muted"));return;}
  data.products.forEach(product=>{
   const card=node("article","","card");card.append(node("h3",product.name));card.append(node("p","মূল্য: "+money(product.price)+" | স্টক: "+product.stock));
@@ -121,10 +123,16 @@ async function loadProducts(){
   if(product.status==="pending")card.append(node("p","অ্যাডমিন অনুমোদন না দেওয়া পর্যন্ত এই পণ্য পাবলিক স্টোরে দেখা যাবে না।","muted"));
   if(product.description)card.append(node("p",product.description));
   const actions=node("div","");actions.className="row";
-  const edit=node("button","মূল্য/স্টক পরিবর্তন");edit.className="secondary";edit.addEventListener("click",async()=>{
-   const price=prompt("নতুন মূল্য",product.price);if(price===null)return;
-   const stock=prompt("নতুন স্টক",product.stock);if(stock===null)return;
-   try{await api("/api/vendor/products/"+product.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({price:Number(price),stock:Number(stock)})});alert("পণ্য আপডেট হয়েছে; পুনরায় Admin অনুমোদন লাগবে।");await loadProducts();}catch(e){alert(e.message);}
+  const edit=node("button","সম্পূর্ণ পণ্য সম্পাদনা");edit.className="secondary";edit.addEventListener("click",async()=>{
+   const name=prompt("পণ্যের নাম",product.name);if(name===null)return;
+   const description=prompt("পণ্যের বিবরণ",product.description||"");if(description===null)return;
+   const category=prompt("ক্যাটাগরি",product.category||"General");if(category===null)return;
+   const price=prompt("বিক্রয় মূল্য (৳)",product.price);if(price===null)return;
+   const stock=prompt("স্টক সংখ্যা",product.stock);if(stock===null)return;
+   const image_url=prompt("ছবির URL (খালি রাখলে আগের URL থাকবে)",product.image_url||"");if(image_url===null)return;
+   const numericPrice=Number(price),numericStock=Number(stock);
+   if(!name.trim()||!Number.isFinite(numericPrice)||numericPrice<=0||!Number.isInteger(numericStock)||numericStock<0){alert("নাম, সঠিক মূল্য এবং শূন্য বা তার বেশি পূর্ণসংখ্যার স্টক দিন।");return;}
+   try{await api("/api/vendor/products/"+product.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim(),description,category,price:numericPrice,stock:numericStock,...(image_url.trim()?{image_url:image_url.trim()}:{})})});alert("পণ্যের সব তথ্য আপডেট হয়েছে। Admin পুনরায় অনুমোদন না দেওয়া পর্যন্ত পণ্যটি Pending থাকবে।");await loadProducts();}catch(e){alert(e.message);}
   });
   const del=node("button","মুছুন");del.className="danger";del.addEventListener("click",async()=>{if(!confirm("এই পণ্য মুছবেন?"))return;try{await api("/api/vendor/products/"+product.id,{method:"DELETE"});await loadProducts();}catch(e){alert(e.message);}});
   actions.append(edit,del);card.append(actions);root.append(card);
@@ -132,11 +140,17 @@ async function loadProducts(){
 }
 async function loadOrders(){
  const data=await api("/api/vendor/orders");const root=$("orders");root.innerHTML="";
- if(!data.orders.length){root.append(node("p","এখনো কোনো অর্ডার নেই।","muted"));return;}
- data.orders.forEach(order=>{const card=node("article","","card");card.append(node("h3","অর্ডার #"+order.order_id));card.append(node("p",order.product_name+" — "+order.quantity+" × "+money(order.unit_price)));card.append(node("p","অর্ডার: "+order.order_status+" | পেমেন্ট: "+order.payment_status));card.append(node("p","তারিখ: "+order.created_at));root.append(card);});
+ const controls=node("div","");controls.className="grid";
+ const search=node("input","");search.placeholder="পণ্য বা অর্ডার নম্বর দিয়ে খুঁজুন";search.setAttribute("aria-label","অর্ডার খুঁজুন");
+ const status=document.createElement("select");status.setAttribute("aria-label","অর্ডারের অবস্থা ফিল্টার");["all","pending","confirmed","processing","shipped","picked_up","out_for_delivery","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value==="all"?"সব অর্ডার":value;status.append(option);});
+ controls.append(search,status);root.append(controls);const list=node("div","");list.className="grid";root.append(list);
+ const render=()=>{list.innerHTML="";const term=search.value.trim().toLowerCase();const rows=(data.orders||[]).filter(order=>(!term||String(order.order_id).includes(term)||String(order.product_name||"").toLowerCase().includes(term))&&(status.value==="all"||String(order.order_status).toLowerCase()===status.value));if(!rows.length){list.append(node("p","এই ফিল্টারে কোনো অর্ডার পাওয়া যায়নি।","muted"));return;}rows.forEach(order=>{const card=node("article","","card");card.append(node("h3","অর্ডার #"+order.order_id));card.append(node("p",order.product_name+" — "+order.quantity+" × "+money(order.unit_price)));card.append(node("p","মোট: "+money(order.line_total)));card.append(node("p","অর্ডার: "+order.order_status+" | পেমেন্ট: "+order.payment_status));card.append(node("p","পেমেন্ট পদ্ধতি: "+(order.payment_method||"—")));card.append(node("p","তারিখ: "+(order.created_at||"—")));list.append(card);});};
+ search.addEventListener("input",render);status.addEventListener("change",render);render();
 }
 async function loadSales(){
  const data=await api("/api/vendor/sales");$("grossSales").textContent=money(data.gross_sales);$("commission").textContent=money(data.estimated_commission);$("earning").textContent=money(data.estimated_vendor_earning);$("salesCount").textContent=data.order_count+" / "+data.items_sold;
+ const lowStock=(window.__vendorProducts||[]).filter(p=>Number(p.stock)<=5);const alertRoot=$("vendorInventoryAlert");if(alertRoot){alertRoot.textContent=lowStock.length?"কম স্টক সতর্কতা: "+lowStock.map(p=>p.name+" ("+p.stock+")").join(", "):"বর্তমানে ৫ বা তার কম স্টক থাকা কোনো পণ্য নেই।";}
+ const analytics=$("vendorAnalyticsSummary");if(analytics){analytics.innerHTML="";analytics.append(node("p","মোট পরিশোধিত বিক্রি: "+money(data.gross_sales)));analytics.append(node("p","কমিশন হার: "+Number(data.commission_rate||0)+"%"));analytics.append(node("p","পরিশোধিত অর্ডার: "+Number(data.order_count||0)+" | বিক্রিত ইউনিট: "+Number(data.items_sold||0)));analytics.append(node("p","আনুমানিক নেট আয়: "+money(data.estimated_vendor_earning)));analytics.append(node("p","নোট: এই সারাংশ বিদ্যমান Worker-এর paid order হিসাব; দৈনিক/সাপ্তাহিক/মাসিক রিপোর্ট ও payout ledger এখনো API-তে যোগ করা বাকি।","muted"));}
 }
 $("requestOtpButton").addEventListener("click",async()=>{
  const phone=$("regPhone").value.trim();phoneVerified=false;
