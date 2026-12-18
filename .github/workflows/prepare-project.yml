@@ -1,5 +1,6 @@
 name: Prepare OnlineBazar project files
 on:
+  workflow_dispatch:
   push:
     branches:
       - work/vendor-dashboard-completion-20261218
