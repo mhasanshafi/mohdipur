@@ -1,0 +1,45 @@
+/* OnlineBazar shared responsive safety layer: mobile, tablet and desktop. */
+:root { -webkit-text-size-adjust: 100%; }
+html { width: 100%; max-width: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+body { min-width: 320px; max-width: 100%; overflow-x: clip; }
+img, svg, video, canvas, iframe { max-width: 100%; }
+img, video { height: auto; }
+main, .wrap, .container, .content, .content-wrap, .page-content { min-width: 0; }
+.panel, .card, .order-card, .stat, .metric, section, article { min-width: 0; overflow-wrap: anywhere; }
+input, select, textarea, button { max-width: 100%; min-width: 0; font: inherit; }
+input, select, textarea { min-height: 42px; }
+button, [role="button"] { touch-action: manipulation; }
+pre, code, .address, .email, .phone, .long-text { overflow-wrap: anywhere; word-break: break-word; }
+table { max-width: 100%; }
+.table-responsive, .table-wrap, .table-container { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-responsive table, .table-wrap table, .table-container table { min-width: 560px; }
+.row, .toolbar, .admin-topbar, .ob-subpage-topbar, .ob-page-masthead, .rider-panel-head, .rider-selected-head {
+  min-width: 0; flex-wrap: wrap;
+}
+.row > *, .toolbar > * { min-width: 0; }
+nav { min-width: 0; flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .container, .wrap, main { max-width: 100%; }
+  .admin-page-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-controls { display: flex; flex-wrap: wrap; }
+  .status-controls > * { min-width: 0; }
+}
+@media (max-width: 640px) {
+  body { overflow-x: clip; }
+  header { flex-wrap: wrap; gap: 10px; }
+  nav { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  nav a { max-width: 100%; overflow-wrap: anywhere; }
+  .admin-page-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .stats, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .permission-grid { grid-template-columns: minmax(0, 1fr); }
+  .panel, .card, .order-card { padding: clamp(12px, 3vw, 18px); }
+  .ob-page-masthead { align-items: center; flex-wrap: wrap; }
+  .status-controls button { width: auto; flex: 1 1 130px; }
+  .row button { flex: 1 1 130px; }
+}
+@media (max-width: 380px) {
+  .stats, .metrics { grid-template-columns: minmax(0, 1fr); }
+  .admin-page-menu { grid-template-columns: minmax(0, 1fr); }
+  .panel, .card, .order-card { border-radius: 10px; }
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<script src="assets/session-timeout.js">// STAFF ACCOUNT CREATION AND ROLE DASHBOARD PROVISIONING
+const staffForm=document.getElementById("staffForm");
+const staffLabels={manager:"Manager",assistant_manager:"Assistant Manager",marketing_manager:"Marketing Manager",assistant_marketing_manager:"Assistant Marketing Manager",hr_manager:"HR Manager",operations_manager:"Operations Manager"};
+async function loadStaffAccounts(){
+ if(!can("accounts.manage")){document.getElementById("staffStatus").textContent="কর্মী অ্যাকাউন্ট দেখার অনুমতি নেই।";return}
+ const status=document.getElementById("staffStatus");status.textContent="কর্মী তালিকা লোড হচ্ছে...";
+ try{
+  const d=await api("/api/admin/staff-accounts");const root=document.getElementById("staffRows");root.replaceChildren();
+  for(const a of (d.staff||[])){
+   const tr=document.createElement("tr");
+   for(const value of [a.id,a.full_name,a.username+" / "+a.email,staffLabels[a.job_role]||a.job_role,a.account_status==="active"?"সক্রিয়":"নিষ্ক্রিয়"]){const td=document.createElement("td");td.textContent=String(value??"—");tr.append(td)}
+   const td=document.createElement("td");
+   if(can("accounts.manage")){const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=a.account_status==="active"?"নিষ্ক্রিয় করুন":"সক্রিয় করুন";b.addEventListener("click",async()=>{try{await api("/api/admin/staff-accounts/"+a.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({account_status:a.account_status==="active"?"disabled":"active"})});await loadStaffAccounts()}catch(e){alert(e.message)}});td.append(b)}
+   tr.append(td);root.append(tr);
+  }
+  status.textContent=(d.staff||[]).length+"টি কর্মী অ্যাকাউন্ট";
+ }catch(e){status.textContent="কর্মী তালিকা লোড হয়নি: "+e.message}
+}
+staffForm.addEventListener("submit",async e=>{
+ e.preventDefault();if(!can("accounts.create")){alert("কর্মী অ্যাকাউন্ট তৈরির অনুমতি নেই");return}
+ const data=Object.fromEntries(new FormData(staffForm).entries());
+ try{const d=await api("/api/admin/staff-accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});alert(d.message+"। লগইনে Username ও Password ব্যবহার করুন।");staffForm.reset();await loadStaffAccounts()}
+ catch(err){alert(err.message)}
+});
+document.getElementById("refreshStaff").addEventListener("click",loadStaffAccounts);
+
+loadStaffAccounts();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnlineBazar — Account Management</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f4f7f5;color:#172b22;font-family:system-ui,sans-serif}.wrap{max-width:1180px;margin:auto}header,.panel{background:#fff;border:1px solid #dce8e0;border-radius:14px;padding:18px;margin-bottom:14px}header{background:#087d46;color:#fff}h1{margin:0 0 6px;font-size:24px}.muted{color:#607166}.filters,.form-grid,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.filters>*{flex:1;min-width:150px}.form-grid label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:190px}input,select,textarea{font:inherit;padding:10px;border:1px solid #bdcfc3;border-radius:8px;width:100%}button{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:#087d46;color:white;font-weight:650;cursor:pointer}button.secondary{background:#52665a}button.danger{background:#a42d2d}button:disabled{opacity:.5;cursor:not-allowed}.table-wrap{overflow:auto}table{width:100%;min-width:850px;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #e2eae4;text-align:left;vertical-align:top;font-size:14px}th{background:#edf5ef}.status{padding:10px;background:#eef4ef;border-radius:8px;margin:10px 0}.hidden{display:none!important}.role-fields{padding:12px;background:#f6faf7;border-radius:10px;margin-top:10px}.actions button{padding:7px 10px;font-size:13px}@media(max-width:600px){body{padding:9px}header,.panel{padding:12px}h1{font-size:20px}}
+</style></head>
+<body><main class="wrap">
+<header><h1>অ্যাকাউন্ট ম্যানেজমেন্ট</h1><div>Buyer, Vendor ও Rider অ্যাকাউন্ট তৈরি, সম্পাদনা, সক্রিয়/নিষ্ক্রিয় এবং নিরাপদে আর্কাইভ করুন।</div></header>
+<section class="panel">
+<h2>অ্যাকাউন্ট খুঁজুন</h2>
+<div class="filters">
+<label>Role<select id="filterRole"><option value="">সব Role</option><option value="buyer">Buyer</option><option value="vendor">Vendor</option><option value="delivery_man">Rider / Delivery Man</option></select></label>
+<label>Account Status<select id="filterStatus"><option value="">সব Status</option><option value="active">Active</option><option value="disabled">Disabled</option><option value="deleted">Archived</option></select></label>
+<label>নাম / ইমেইল / ফোন / ID<input id="search" placeholder="Search account"></label>
+<button id="refresh" type="button">রিফ্রেশ</button>
+</div>
+<div id="status" class="status" role="status">অ্যাকাউন্ট লোড হচ্ছে...</div>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>নাম ও যোগাযোগ</th><th>Role</th><th>Account Status</th><th>Approval</th><th>কাজ</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section class="panel" id="formPanel">
+<h2 id="formTitle">নতুন অ্যাকাউন্ট তৈরি করুন</h2>
+<form id="accountForm">
+<div class="form-grid">
+<label>পূর্ণ নাম<input name="name" required maxlength="100"></label>
+<label>ইমেইল<input name="email" type="email" required maxlength="254"></label>
+<label>ফোন (+880...)<input name="phone" placeholder="+8801XXXXXXXXX"></label>
+<label id="roleLabel">অ্যাকাউন্টের ধরন<select name="role" id="role"><option value="buyer">Buyer</option><option value="vendor">Vendor</option><option value="delivery_man">Rider / Delivery Man</option></select></label>
+<label id="passwordLabel">প্রাথমিক পাসওয়ার্ড<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
+</div>
+<div id="vendorFields" class="role-fields hidden"><h3>Vendor তথ্য</h3><div class="form-grid"><label>দোকানের নাম<input name="shop_name"></label><label>দোকানের বিবরণ<input name="shop_description"></label><label>ঠিকানা<input name="address"></label></div></div>
+<div id="riderFields" class="role-fields hidden"><h3>Rider তথ্য</h3><div class="form-grid"><label>যানবাহনের ধরন<input name="vehicle_type"></label><label>যানবাহনের নম্বর<input name="vehicle_number"></label><label>ঠিকানা<input name="address"></label></div></div>
+<div class="actions" style="margin-top:14px"><button id="submit" type="submit">অ্যাকাউন্ট তৈরি করুন</button><button id="cancelEdit" class="secondary hidden" type="button">সম্পাদনা বাতিল</button></div>
+<p class="muted">নতুন Vendor ও Rider অ্যাকাউন্ট তৈরি হলে আলাদা Approval সম্পন্ন না হওয়া পর্যন্ত তারা সংশ্লিষ্ট কাজ করতে পারবে না। Delete করলে অর্ডার ও আর্থিক রেকর্ড অক্ষত রেখে ব্যক্তিগত তথ্য আর্কাইভ করা হবে।</p>
+</form>
+</section>
+<section class="panel" id="staffPanel">
+<h2>সাধারণ কর্মী অ্যাকাউন্ট ও Dashboard</h2>
+<p class="muted">Manager, Assistant Manager, Marketing Manager, Assistant Marketing Manager, HR Manager এবং Operations Manager—প্রতিটি পদ আলাদা কর্মী অ্যাকাউন্ট ও নিজস্ব role-based Dashboard পাবে।</p>
+<form id="staffForm">
+<div class="form-grid">
+<label>পূর্ণ নাম<input name="full_name" required minlength="2" maxlength="100"></label>
+<label>Username<input name="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9._-]+"></label>
+<label>Email<input name="email" type="email" required maxlength="254"></label>
+<label>কর্মীর পদ<select name="job_role" required>
+<option value="manager">Manager</option><option value="assistant_manager">Assistant Manager</option><option value="marketing_manager">Marketing Manager</option><option value="assistant_marketing_manager">Assistant Marketing Manager</option><option value="hr_manager">HR Manager</option><option value="operations_manager">Operations Manager</option>
+</select></label>
+<label>প্রাথমিক Password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+</div>
+<div class="actions" style="margin-top:12px"><button type="submit">কর্মী অ্যাকাউন্ট তৈরি করুন</button><button type="button" class="secondary" id="refreshStaff">কর্মী তালিকা রিফ্রেশ</button></div>
+</form>
+<div id="staffStatus" class="status">কর্মী অ্যাকাউন্ট লোড হচ্ছে...</div>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>কর্মীর নাম</th><th>Username / Email</th><th>পদ</th><th>Status</th><th>কাজ</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+</section>
+</main>
+<script>
+const API_URL="https://royal-cloud-1518.mhasanshafi700.workers.dev";
+const token=sessionStorage.getItem("onlinebazar_staging_token")||"";
+let user=null;try{user=JSON.parse(sessionStorage.getItem("onlinebazar_staging_user")||"null")}catch{}
+const can=p=>user?.admin_type==="super_admin"||(Array.isArray(user?.permissions)&&user.permissions.includes(p));
+const $=id=>document.getElementById(id);
+const form=$("accountForm");let editingId=null;let accounts=[];
+function statusText(v){return ({active:"সক্রিয়",disabled:"নিষ্ক্রিয়",deleted:"আর্কাইভ"})[v]||v||"—"}
+function roleText(v){return ({buyer:"Buyer",vendor:"Vendor",delivery_man:"Rider"})[v]||v}
+function setStatus(t){$("status").textContent=t}
+async function api(path,options={}){const r=await fetch(API_URL+path,{...options,headers:{Authorization:"Bearer "+token,...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok||!d.success)throw Error(d.message||"অনুরোধ ব্যর্থ");return d}
+function updateRoleFields(){const role=$("role").value;$("vendorFields").classList.toggle("hidden",role!=="vendor");$("riderFields").classList.toggle("hidden",role!=="delivery_man");$("vendorFields").querySelectorAll("input").forEach(el=>el.disabled=role!=="vendor");$("riderFields").querySelectorAll("input").forEach(el=>el.disabled=role!=="delivery_man");form.elements.shop_name.required=role==="vendor"}
+function render(){
+ const root=$("rows");root.replaceChildren();
+ if(!accounts.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="কোনো অ্যাকাউন্ট পাওয়া যায়নি।";tr.append(td);root.append(tr);return}
+ for(const a of accounts){
+  const tr=document.createElement("tr");
+  const values=[a.id,a.name+"\n"+(a.email||"—")+"\n"+(a.phone||"—"),roleText(a.role),statusText(a.account_status),a.vendor_approval_status||a.delivery_approval_status||"—"];
+  values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=String(v??"—");if(i===1)td.style.whiteSpace="pre-line";tr.append(td)});
+  const td=document.createElement("td"),actions=document.createElement("div");actions.className="actions";
+  if(can("accounts.manage")&&a.account_status!=="deleted"){
+   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit";edit.addEventListener("click",()=>startEdit(a));actions.append(edit);
+   const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=a.account_status==="active"?"Disable":"Activate";toggle.addEventListener("click",()=>changeStatus(a,a.account_status==="active"?"disabled":"active"));actions.append(toggle);
+  }
+  if(can("accounts.delete")&&a.account_status!=="deleted"){
+   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Archive";del.addEventListener("click",()=>archive(a));actions.append(del);
+  }
+  td.append(actions);tr.append(td);root.append(tr);
+ }
+}
+async function load(){
+ if(!token){setStatus("Admin session পাওয়া যায়নি। Admin Dashboard-এ লগইন করে আবার খুলুন।");return}
+ setStatus("অ্যাকাউন্ট লোড হচ্ছে...");
+ try{const p=new URLSearchParams();if($("filterRole").value)p.set("role",$("filterRole").value);if($("filterStatus").value)p.set("status",$("filterStatus").value);if($("search").value.trim())p.set("q",$("search").value.trim());const d=await api("/api/admin/accounts?"+p.toString());accounts=d.accounts||[];render();setStatus(accounts.length+"টি অ্যাকাউন্ট দেখানো হচ্ছে।")}
+ catch(e){setStatus("অ্যাকাউন্ট লোড হয়নি: "+e.message)}
+}
+function resetForm(){editingId=null;form.reset();$("role").disabled=false;$("passwordLabel").classList.remove("hidden");form.elements.password.required=true;$("formTitle").textContent="নতুন অ্যাকাউন্ট তৈরি করুন";$("submit").textContent="অ্যাকাউন্ট তৈরি করুন";$("cancelEdit").classList.add("hidden");updateRoleFields()}
+function startEdit(a){editingId=a.id;form.elements.name.value=a.name||"";form.elements.email.value=a.email||"";form.elements.phone.value=a.phone||"";$("role").value=a.role;$("role").disabled=true;$("passwordLabel").classList.add("hidden");form.elements.password.required=false;$("vendorFields").classList.add("hidden");$("riderFields").classList.add("hidden");$("vendorFields").querySelectorAll("input").forEach(el=>el.disabled=true);$("riderFields").querySelectorAll("input").forEach(el=>el.disabled=true);$("formTitle").textContent="অ্যাকাউন্ট সম্পাদনা — #"+a.id;$("submit").textContent="পরিবর্তন সংরক্ষণ করুন";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:$("formPanel").offsetTop,behavior:"smooth"})}
+async function changeStatus(a,status){if(!confirm((status==="disabled"?"এই অ্যাকাউন্ট নিষ্ক্রিয়":"এই অ্যাকাউন্ট সক্রিয়")+" করবেন?"))return;try{await api("/api/admin/accounts/"+a.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({account_status:status})});await load()}catch(e){alert(e.message)}}
+async function archive(a){if(!confirm("এই অ্যাকাউন্ট আর্কাইভ করবেন? অর্ডার ও আর্থিক রেকর্ড অক্ষত থাকবে; নাম/যোগাযোগের তথ্য anonymize হবে।"))return;try{await api("/api/admin/accounts/"+a.id,{method:"DELETE"});await load()}catch(e){alert(e.message)}}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(form).entries());
+ try{
+  if(editingId){await api("/api/admin/accounts/"+editingId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:data.name,email:data.email,phone:data.phone})});alert("অ্যাকাউন্ট আপডেট হয়েছে।");}
+  else{if(!can("accounts.create"))throw Error("অ্যাকাউন্ট তৈরির অনুমতি নেই");const d=await api("/api/admin/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});alert(d.message||"অ্যাকাউন্ট তৈরি হয়েছে।");}
+  resetForm();await load();
+ }catch(err){alert(err.message)}
+});
+$("role").addEventListener("change",updateRoleFields);
+$("cancelEdit").addEventListener("click",resetForm);
+$("refresh").addEventListener("click",load);
+$("filterRole").addEventListener("change",load);$("filterStatus").addEventListener("change",load);
+let searchTimer; $("search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(load,250)});
+if(!can("accounts.manage")){setStatus("এই বিভাগ দেখার অনুমতি নেই।");$("formPanel").classList.add("hidden")}else{if(!can("accounts.create"))$("formPanel").classList.add("hidden");load()}
+</script><script src="assets/language-switch.js"></script></body></html>

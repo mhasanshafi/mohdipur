@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="bn">
+<head><script src="assets/session-timeout.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnlineBazar.com — Login</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;background:linear-gradient(135deg,#fff4ec,#f4f7fb);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;display:grid;place-items:center}
+.wrap{width:min(100%,480px)}.masthead{display:flex;justify-content:center;margin-bottom:16px}.masthead img{width:170px;height:100px;object-fit:contain}
+.panel{background:#fff;border:1px solid #e8edf3;border-radius:20px;padding:30px;box-shadow:0 18px 50px #17255412}h1{font-size:28px;margin:0 0 8px}.intro{color:#667085;line-height:1.6;margin:0 0 22px}
+label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #d5dce5;border-radius:9px;font:inherit}button{font:inherit;cursor:pointer}.primary{width:100%;padding:13px;border:0;border-radius:9px;background:#f85606;color:#fff;font-weight:750;margin-top:18px}.show{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500}.show input{width:17px;height:17px}.message{min-height:24px;color:#a12626;margin:12px 0 0}.signup{text-align:center;border-top:1px solid #edf0f4;margin-top:22px;padding-top:18px;color:#667085}.signup a{display:inline-block;margin-left:6px;color:#e9510a;font-weight:750;text-decoration:none}.home{display:block;text-align:center;margin-top:18px;color:#e9510a;text-decoration:none;font-weight:650}.language-switch{display:flex;justify-content:flex-end;gap:6px;margin:0 0 14px}.language-switch button{border:1px solid #e2e8f0;border-radius:7px;padding:7px 10px;background:#fff;color:#263244;font-weight:700}.language-switch button[aria-pressed=true]{background:#f85606;color:#fff;border-color:#f85606}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/responsive.css"></head>
+<body class="ob-home-brand"><main class="wrap">
+<div class="ob-home-brand masthead"><a href="index.html" aria-label="OnlineBazar homepage"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a></div>
+
+<section class="panel">
+<h1>Login to OnlineBazar</h1><p class="intro">All users: enter your Full Name and User ID or Email. Admins and Staff may also use Username.</p>
+<form id="loginForm" autocomplete="off" data-form-type="other">
+<label for="fullName">পূর্ণ নাম / Full Name</label><input id="fullName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" readonly maxlength="100" required>
+<label for="identifier">User ID / Email (Admins and Staff may also use Username)</label><input id="identifier" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" readonly required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="off" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" readonly required>
+<button class="primary" id="loginButton" type="submit">Login</button>
+<label class="show"><input id="showPassword" type="checkbox"> Show Password</label>
+<p class="message" id="message" role="status" aria-live="polite"></p>
+</form>
+<div class="signup"><a href="forgot-password.html">Forgot password?</a></div>
+<div class="signup">If you are not already registered, then <a href="signup.html">Sign Up</a></div>
+<a class="home" href="index.html">Back to homepage</a>
+</section></main>
+<div id="ob-google-translate"></div>
+
+<script>
+"use strict";
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";
+const tokenKey="onlinebazar_staging_token",userKey="onlinebazar_staging_user";
+const form=document.getElementById("loginForm"),button=document.getElementById("loginButton"),message=document.getElementById("message");
+const fullNameField=document.getElementById("fullName");
+const fullNameLabel=document.querySelector('label[for="fullName"]');
+const identifierField=document.getElementById("identifier");
+function syncLoginIdentityMode(){
+ const value=identifierField.value.trim();
+ // Admin/Staff usernames are alphanumeric identifiers containing at least one letter.
+ // Those accounts authenticate with Username + Password; other users retain Full Name verification.
+ const usernameMode=/^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,32}$/.test(value);
+ fullNameField.required=!usernameMode;
+ fullNameField.hidden=usernameMode;
+ if(fullNameLabel)fullNameLabel.hidden=usernameMode;
+ if(usernameMode)fullNameField.value="";
+}
+function clearLoginFields(){form.reset();fullNameField.value="";identifierField.value="";document.getElementById("password").value="";document.getElementById("password").type="password";document.getElementById("showPassword").checked=false;syncLoginIdentityMode();}
+clearLoginFields();
+identifierField.addEventListener("input",syncLoginIdentityMode);
+[...form.querySelectorAll('input:not([type="checkbox"])')].forEach(field=>{
+ field.addEventListener("focus",()=>{field.removeAttribute("readonly");},{once:true});
+});
+window.addEventListener("pageshow",clearLoginFields);
+window.addEventListener("pagehide",clearLoginFields);
+window.addEventListener("beforeunload",clearLoginFields);
+document.getElementById("showPassword").addEventListener("change",e=>{document.getElementById("password").type=e.target.checked?"text":"password";});
+function routeForRole(user){if(!user)return "";if(user.role==="admin")return "admin-dashboard.html";if(user.role==="staff"){const paths={manager:"manager",assistant_manager:"assistant-manager",marketing_manager:"marketing-manager",assistant_marketing_manager:"assistant-marketing-manager",hr_manager:"hr-manager",operations_manager:"operations-manager",accounts_manager:"accounts-manager",hr_assistant:"hr-assistant",marketing_assistant:"marketing-assistant",general_assistant:"general-assistant",customer_support_assistant:"customer-support-assistant",accounts_assistant:"accounts-assistant",inventory_assistant:"inventory-assistant",staff:"staff",staff_supervisor:"staff-supervisor",transport_manager:"transport-manager",sales_manager:"sales-manager",sales_supervisor:"sales-supervisor"};return paths[user.staff_role]?"employee-"+paths[user.staff_role]+".html":"staff-dashboard.html";}return ({buyer:"buyer.html",vendor:"vendor.html",delivery_man:"delivery.html"})[user.role]||"";}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();button.disabled=true;message.textContent="Signing in...";
+ try{
+  const r=await fetch(API+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({full_name:document.getElementById("fullName").value.trim(),identifier:document.getElementById("identifier").value.trim(),password:document.getElementById("password").value})});
+  const d=await r.json();if(!r.ok||!d.success||!d.token||!d.user)throw new Error(d.message||"Login failed.");
+  const verify=await fetch(API+"/api/auth/me",{headers:{Authorization:"Bearer "+d.token}}),me=await verify.json();
+  if(!verify.ok||!me.success||!me.user)throw new Error(me.message||"Your account could not be verified.");
+  const target=routeForRole(me.user);if(!target)throw new Error("This account type does not have a dashboard.");
+  localStorage.setItem("onlinebazar_last_activity",String(Date.now()));
+  // Start every login with a clean Staging identity in BOTH stores.
+  // This prevents an older Super Admin session in sessionStorage from being
+  // restored after a staff member signs in and refreshes their own dashboard.
+  [localStorage,sessionStorage].forEach(store=>{
+   store.removeItem(tokenKey);
+   store.removeItem(userKey);
+  });
+  localStorage.removeItem("onlinebazar_last_activity");
+  // Admin pages use tab-scoped sessionStorage; employee/customer dashboards
+  // use localStorage so their own URL remains refreshable.
+  if(me.user.role==="admin"){
+   sessionStorage.setItem(tokenKey,d.token);
+   sessionStorage.setItem(userKey,JSON.stringify(me.user));
+  }else{
+   localStorage.setItem(tokenKey,d.token);
+   localStorage.setItem(userKey,JSON.stringify(me.user));
+  }
+  message.textContent="Login successful. Opening your dashboard...";window.location.replace(target);
+ }catch(err){message.textContent=err.message||"Login failed.";button.disabled=false;}
+});
+const params=new URLSearchParams(location.search);if(params.get("registered")==="1")message.textContent="Registration successful. Please log in with your new account.";
+</script> <script src="assets/language-switch.js"></script>
+</body></html>

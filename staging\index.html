@@ -1,0 +1,1659 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>অনলাইন বাজার — অনলাইন বাজার ডট কম</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Noto Sans Bengali',sans-serif;background:#f5f6f8;color:#222}header{background:#f85606;color:#fff;padding:14px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;gap:20px;flex-wrap:wrap;box-shadow:0 2px 8px #0001}.logo{font-size:25px;font-weight:800;white-space:nowrap}.search{display:flex;flex:1;min-width:220px}.search input{border:0;padding:13px 15px;border-radius:7px 0 0 7px;flex:1;min-width:0;font-size:15px}.search button{border:0;background:#ffe1d2;color:#b63a00;padding:0 20px;font-weight:700;border-radius:0 7px 7px 0;cursor:pointer}.links{
+  display:flex;
+  align-items:center;
+  gap:15px;
+  font-size:14px;
+  flex-wrap:wrap;
+}.links a{color:white;text-decoration:none}.wrap{max-width:1180px;margin:22px auto;padding:0 16px}.hero{background:linear-gradient(120deg,#fff0e8,#ffe0cc);border-radius:15px;padding:30px;display:flex;justify-content:space-between;align-items:center;min-height:190px}.hero h1{font-size:clamp(26px,4vw,40px);line-height:1.35;margin:0 0 10px;color:#272727}.hero p{margin:0 0 16px;color:#555}.pill{display:inline-block;background:#fff;color:#e94b00;border-radius:25px;padding:7px 13px;font-size:13px;font-weight:700}.carticon{font-size:85px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:26px 0 14px}.sectionhead h2{font-size:22px;margin:0}.cats{display:flex;gap:9px;overflow:auto;padding:3px 0 8px}.cat{border:1px solid #e6e6e6;background:#fff;padding:9px 14px;border-radius:25px;white-space:nowrap;cursor:pointer}.cat.active,.cat:hover{background:#fff0e8;border-color:#f85606;color:#e94b00}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.card{background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px #00000008;transition:transform .15s}.card:hover{transform:translateY(-3px)}.pic{height:150px;background:#f3f3f3;display:grid;place-items:center;font-size:62px}.info{padding:13px}.name{font-size:15px;min-height:44px}.price{font-weight:800;color:#f04d00;font-size:20px;margin:9px 0 4px}.old{font-size:12px;color:#888;text-decoration:line-through}.meta{font-size:12px;color:#777;margin:8px 0}.add{background:#f85606;color:white;border:0;border-radius:6px;padding:10px;width:100%;cursor:pointer;font-weight:700}.add:hover{background:#dc4800}.notice{display:none;background:#e6ffed;color:#176b35;padding:12px;border-radius:8px;margin-top:12px}.footer{text-align:center;color:#777;padding:30px 15px;margin-top:30px;background:#fff}.footer strong{color:#f85606}.empty{grid-column:1/-1;text-align:center;padding:40px;background:white;border-radius:10px}@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.links{width:100%;justify-content:flex-end}.hero{padding:23px}.carticon{font-size:58px}}@media(max-width:430px){header{gap:10px}.logo{font-size:21px}.hero{min-height:170px}.carticon{display:none}.pic{height:125px}.info{padding:10px}.name{font-size:14px}}
+  
+
+.pic {
+  width: 100%;
+  height: 240px;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-radius: 10px;
+}
+
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
+
+
+/* MOBILE FRIENDLY NAVIGATION */
+@media screen and (max-width: 600px) {
+  .links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+  }
+
+  .links > a {
+    display: block;
+    text-align: center;
+    padding: 10px 5px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  #accountInfo {
+    grid-column: 1 / -1;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    gap: 8px;
+  }
+
+  #logoutButton {
+    margin-left: 0 !important;
+    white-space: nowrap;
+  }
+}
+
+
+/* ONLINEBAZAR PRODUCT CARD DESIGN */
+
+/* Desktop */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #eeeeee;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 7px 18px rgba(0,0,0,0.12);
+}
+
+.pic {
+  width: 100%;
+  height: 200px;
+  padding: 12px;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.info {
+  padding: 13px;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  min-height: 45px;
+  color: #333;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.price {
+  font-size: 21px;
+  font-weight: 800;
+  color: #f85606;
+  margin: 10px 0 5px;
+}
+
+.meta {
+  font-size: 12px;
+  color: #888;
+  margin: 7px 0 10px;
+}
+
+.add {
+  width: 100%;
+  padding: 11px 7px;
+  font-size: 14px;
+  border-radius: 7px;
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .pic {
+    height: 175px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    border-radius: 9px;
+  }
+
+  .pic {
+    height: 135px;
+    padding: 8px;
+  }
+
+  .info {
+    padding: 9px;
+  }
+
+  .name {
+    font-size: 13px;
+    min-height: 40px;
+  }
+
+  .price {
+    font-size: 17px;
+    margin: 7px 0 4px;
+  }
+
+  .meta {
+    font-size: 11px;
+  }
+
+  .add {
+    padding: 10px 5px;
+    font-size: 12px;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 360px) {
+  .grid {
+    gap: 7px;
+  }
+
+  .pic {
+    height: 115px;
+  }
+
+  .info {
+    padding: 7px;
+  }
+
+  .price {
+    font-size: 15px;
+  }
+}
+
+  
+
+/* Premium marketplace storefront */
+body{background:#f7f8fa;color:#202735}header{position:sticky;top:0;z-index:1000;background:#f85606;padding:12px max(18px,calc((100% - 1240px)/2));gap:16px}.logo{font-size:27px;letter-spacing:-.7px}.links{gap:12px}.links a{font-weight:650}.language-control{display:inline-flex;gap:4px;padding:3px;background:#ffffff24;border-radius:8px}.language-control button{border:1px solid #ffffff66;background:transparent;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}.language-control button[aria-pressed=true]{background:#fff;color:#e94b00}.wrap{max-width:1240px;margin:24px auto;padding:0 20px}.hero-shell{position:relative;overflow:hidden;border-radius:22px;box-shadow:0 16px 40px #17255416;background:#fff;min-height:365px}.hero-track{position:relative;min-height:365px}.hero-slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:48px 8%;opacity:0;visibility:hidden;transform:translateX(22px);transition:opacity .65s ease,transform .65s ease,visibility .65s;overflow:hidden}.hero-slide.active{position:relative;opacity:1;visibility:visible;transform:translateX(0)}.theme-market{background:linear-gradient(115deg,#fff4e8,#ffe0bd 58%,#f9b86b)}.theme-fashion{background:linear-gradient(115deg,#fff0f5,#fbd5e6 58%,#ed9bc0)}.theme-tech{background:linear-gradient(115deg,#e9f4ff,#cde5ff 58%,#86b9f1)}.theme-home{background:linear-gradient(115deg,#edf8ee,#d4eed8 58%,#98d1a3)}.theme-offer{background:linear-gradient(115deg,#fff7df,#ffe9a4 58%,#f6c85f)}.hero-copy{position:relative;z-index:2;max-width:590px}.hero-kicker{display:inline-block;font-size:11px;letter-spacing:2px;font-weight:850;color:#b34a12;margin-bottom:16px}.hero-copy h1{font-size:clamp(34px,4.2vw,56px);line-height:1.2;letter-spacing:-1.3px;margin:0 0 14px;color:#202735}.hero-copy h1 em{font-style:normal;color:#e9510a}.theme-fashion .hero-copy h1 em{color:#bd3976}.theme-tech .hero-copy h1 em{color:#1764ad}.theme-home .hero-copy h1 em{color:#267a42}.theme-offer .hero-copy h1 em{color:#a66a00}.hero-copy p{font-size:16px;color:#4c5668;max-width:440px;line-height:1.8;margin:0 0 23px}.hero-cta{display:inline-flex;background:#f85606;color:white;text-decoration:none;padding:13px 19px;border-radius:9px;font-weight:800;box-shadow:0 8px 18px #f8560640}.hero-tags{margin-top:22px;color:#596274;font-size:12px;font-weight:700}.hero-art{position:relative;width:360px;height:270px;flex:0 0 36%;display:grid;place-items:center}.hero-photo{position:absolute;inset:10px 0 10px auto;width:92%;height:92%;object-fit:cover;border-radius:26px;box-shadow:0 18px 38px #17255430;filter:saturate(.92)}.art-orbit{position:absolute;width:245px;height:245px;border-radius:50%;background:#ffffff70;border:1px solid #ffffffa8;box-shadow:0 10px 40px #0000000c}.art-card{position:absolute;width:118px;height:126px;border-radius:19px;background:#ffffffd9;box-shadow:0 16px 30px #1b2b4218;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:48px;backdrop-filter:blur(8px);transform:rotate(-8deg)}.art-card small{font-size:11px;color:#596274;font-weight:800;margin-top:5px}.art-one{left:8%;top:23%}.art-two{right:8%;top:8%;transform:rotate(8deg)}.art-three{right:23%;bottom:0;transform:rotate(-2deg)}.hero-arrow{position:absolute;top:48%;z-index:4;width:38px;height:38px;border:0;border-radius:50%;background:#ffffffd9;color:#293345;font-size:25px;box-shadow:0 4px 16px #0002;cursor:pointer}.hero-arrow.prev{left:14px}.hero-arrow.next{right:14px}.hero-dots{position:absolute;z-index:5;bottom:17px;left:50%;transform:translateX(-50%);display:flex;gap:7px}.hero-dots button{width:8px;height:8px;border:0;border-radius:20px;background:#59627466;padding:0;cursor:pointer;transition:width .2s}.hero-dots button.active{width:25px;background:#f85606}.trust-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 35px}.trust-strip>div{display:flex;align-items:center;gap:12px;padding:15px 17px;background:#fff;border:1px solid #edf0f4;border-radius:12px}.trust-strip>div>b{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#fff0e8;color:#ed570f;font-size:20px}.trust-strip span{display:flex;flex-direction:column;gap:3px}.trust-strip strong{font-size:13px}.trust-strip small{font-size:11px;color:#7a8493}.home-section{margin:35px 0}.section-title{display:flex;justify-content:space-between;align-items:end;margin-bottom:16px;gap:15px}.section-title h2{margin:4px 0 3px;font-size:24px;color:#202735}.section-title p{margin:0;color:#7b8491;font-size:13px}.eyebrow{font-size:10px;letter-spacing:1.8px;color:#f05a17;font-weight:850}.category-rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.category-tile{min-height:116px;border:1px solid #edf0f4;background:#fff;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#303949;transition:.2s}.category-tile span{width:49px;height:49px;display:grid;place-items:center;border-radius:15px;background:#fff4ec;font-size:25px}.category-tile b{font-size:12px}.category-tile:hover,.category-tile.active{border-color:#f85606;box-shadow:0 8px 20px #f8560616;transform:translateY(-2px)}.product-rail{display:grid;grid-auto-flow:column;grid-auto-columns:205px;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:2px 2px 14px}.product-rail .card{scroll-snap-align:start;min-width:0}.rail-controls{display:flex;gap:7px}.rail-controls button{width:34px;height:34px;border:1px solid #e4e8ee;border-radius:50%;background:#fff;color:#344054;font-size:21px;cursor:pointer}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.card{border:1px solid #edf0f4;border-radius:13px;box-shadow:0 4px 15px #1725540a}.pic{height:190px;background:linear-gradient(145deg,#f8fafc,#f0f3f7);padding:12px}.info{padding:14px}.name{font-weight:650;color:#303949;line-height:1.45}.price{font-size:21px;color:#e9510a}.add{border-radius:8px;padding:11px;background:#f85606}.footer{background:#172554;color:#dbe4f0;text-align:left;padding:42px max(20px,calc((100% - 1240px)/2));margin-top:45px}.footer strong{color:#fff}@media(max-width:900px){.hero-slide{padding:38px 7%}.hero-art{transform:scale(.85);transform-origin:center right}.trust-strip{grid-template-columns:repeat(2,1fr)}.category-rail{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){header{position:relative;padding:12px 14px}.links{justify-content:flex-start;width:100%;gap:9px}.links a{font-size:12px}.language-control{margin-left:auto}.wrap{padding:0 12px;margin:14px auto}.hero-shell,.hero-track{min-height:430px}.hero-slide{min-height:430px;align-items:flex-start;padding:28px 22px 80px}.hero-copy h1{font-size:34px}.hero-copy p{font-size:13px;max-width:280px}.hero-art{position:absolute;right:-8px;bottom:2px;width:230px;height:160px;transform:scale(.7);transform-origin:bottom right;opacity:.92}.art-orbit{width:200px;height:200px}.art-card{width:95px;height:100px;font-size:38px}.hero-arrow{top:auto;bottom:13px;width:32px;height:32px}.hero-dots{bottom:25px}.trust-strip{gap:8px;margin:12px 0 27px}.trust-strip>div{padding:10px;gap:8px}.trust-strip strong{font-size:11px}.trust-strip small{font-size:9px}.section-title h2{font-size:20px}.category-rail{display:flex;overflow-x:auto;gap:9px}.category-tile{min-width:93px;min-height:102px}.product-rail{grid-auto-columns:170px;gap:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pic{height:140px;padding:8px}.info{padding:10px}.name{font-size:13px;min-height:38px}.price{font-size:17px}.add{font-size:12px;padding:9px}.footer{padding:30px 18px}}@media(prefers-reduced-motion:reduce){.hero-slide,.card,.category-tile{transition:none}}
+
+/* OnlineBazar brand mark and simplified homepage navigation */
+.logo{display:inline-flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-size:23px;font-weight:850;white-space:nowrap;letter-spacing:-.4px}
+.logo-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#fff;color:#f85606;font-size:14px;font-weight:950;letter-spacing:-1px;box-shadow:0 2px 8px #8b2d001f}
+.logo-dot{color:#ffe2d2}
+.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.links>a{display:inline-flex;align-items:center;justify-content:center;padding:9px 11px;border-radius:8px;white-space:nowrap}
+.links>a:hover{background:#ffffff20}
+.links .login-nav-link{background:#fff;color:#e94b00;padding:6px 14px;line-height:1.15;min-height:0}
+.links .login-nav-link:hover{background:#fff3ec}
+.rider-login-shortcut{margin:12px 0 0;text-align:center;font-size:13px}
+.rider-login-shortcut a{color:#e9510a;font-weight:700;text-decoration:none}
+@media(max-width:700px){.logo{font-size:21px}.links{width:100%;justify-content:flex-start;gap:7px}.links>a{padding:8px 9px;font-size:12px}.links .login-nav-link{padding:5px 10px}.language-control{margin-left:auto}}
+
+/* Role-based login chooser */
+.login-chooser[hidden]{display:none!important}.login-chooser{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px}.login-chooser-backdrop{position:absolute;inset:0;background:#0b1220b8;backdrop-filter:blur(3px)}.login-chooser-panel{position:relative;z-index:1;width:min(100%,420px);padding:28px 24px 24px;background:#fff;border-radius:18px;box-shadow:0 24px 70px #0004;text-align:center}.login-chooser-panel h2{margin:5px 28px 8px;color:#18243b;font-size:22px}.login-chooser-panel p{margin:0 0 20px;color:#64748b;font-size:14px}.login-chooser-close{position:absolute;right:12px;top:8px;border:0;background:transparent;color:#64748b;font-size:30px;cursor:pointer}.login-choice{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 16px;margin:10px 0;border-radius:10px;text-decoration:none;font-weight:750;color:#fff;box-sizing:border-box;transition:transform .15s,filter .15s}.login-choice:hover{filter:brightness(.96);transform:translateY(-1px)}.rider-choice{background:#0f766e}.admin-choice{background:#334155}.vendor-choice{background:#f85606}.links .login-nav-link{border:0;cursor:pointer;font:inherit;font-weight:800}
+
+/* Official OnlineBazar logo: one image only, no duplicate wordmark */
+.logo{display:flex;align-items:center;flex:0 0 auto;gap:0;font-size:0;line-height:0}
+.logo img{display:block;width:150px;height:58px;object-fit:contain;object-position:left center}
+.footer{background:#172554;color:#dbe4f0;text-align:center;padding:28px 18px 20px;margin-top:45px}
+.footer-logo{display:inline-flex;align-items:center;justify-content:center}
+.footer-logo img{display:block;width:190px;height:126px;object-fit:contain}
+.footer-description{max-width:620px;margin:8px auto 18px;color:#dbe4f0;font-size:14px;line-height:1.8}
+.footer-bottom{border-top:1px solid #ffffff26;padding-top:14px;text-align:center;color:#cbd5e1;font-size:12px}
+@media(max-width:600px){.logo img{width:126px;height:50px}.footer-logo img{width:160px;height:106px}.footer-description{font-size:13px}}
+</style>
+<style>
+/* Clean, consistent brand header and footer */
+header .logo{display:flex;align-items:center;flex:0 0 auto;gap:0;font-size:0;line-height:0;min-width:0}
+header .logo img{display:block;width:150px;height:58px;object-fit:contain;object-position:left center}
+.footer{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#172554;color:#dbe4f0;text-align:center;padding:30px 18px 20px;margin-top:45px}
+.footer-logo{display:flex;align-items:center;justify-content:center;max-width:100%;text-decoration:none}
+.footer-logo img{display:block;width:190px;height:126px;object-fit:contain}
+.footer-description{max-width:620px;margin:8px auto 18px;color:#dbe4f0;font-size:14px;line-height:1.8;text-align:center}
+.footer .footer-bottom{display:block;width:100%;max-width:1240px;margin:0 auto;padding-top:14px;border-top:1px solid #ffffff26;color:#cbd5e1;font-size:12px;text-align:center}
+@media(max-width:600px){header .logo img{width:126px;height:50px}.footer-logo img{width:160px;height:106px}.footer-description{font-size:13px}}
+</style>
+<style id="onlinebazar-brand-footer-fix">
+/* Official brand presentation */
+header{background:#f85606!important;color:#fff!important;border-bottom:0;box-shadow:0 2px 12px rgba(23,37,84,.12)}
+header a,header button{color:#fff}
+header .logo img{width:165px;height:64px;object-fit:contain;object-position:left center}
+@media(max-width:600px){header .logo img{width:138px;height:54px}}
+.footer{display:grid;grid-template-columns:minmax(185px,.68fr) minmax(0,3.32fr);align-items:start;gap:20px;background:#172554;color:#dbe4f0;padding:30px max(18px,calc((100% - 1240px)/2)) 0;margin-top:45px}
+.footer-brand{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:0 4px 24px 0;min-width:0}
+.footer-logo{display:flex;align-items:center;justify-content:flex-start;max-width:100%;text-decoration:none}
+.footer-logo img{display:block;width:190px;height:126px;object-fit:contain;object-position:left center}
+.footer-description{max-width:250px;margin:6px 0 0;color:#dbe4f0;font-size:13px;line-height:1.65;text-align:left}
+.footer-sections{width:100%;margin:0;padding:8px 0 30px;display:grid;grid-template-columns:.95fr .85fr 1fr 1.2fr 1.15fr;gap:14px}
+.footer-section{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0}
+.footer-section h3{margin:0 0 5px;color:#fff;font-size:15px;font-weight:750}
+.footer-section p,.footer-section a,.footer-section span{margin:0;color:#dbe4f0;font-size:13px;line-height:1.75;overflow-wrap:anywhere}
+.footer-section a{text-decoration:none}
+.footer-section a:hover{color:#fff;text-decoration:underline}
+.footer-bottom{grid-column:1/-1;display:block;width:100%;max-width:1240px;margin:0 auto;padding:14px 18px 18px;border-top:1px solid #ffffff26;color:#cbd5e1;font-size:12px;text-align:center}
+@media(max-width:1100px){.footer{grid-template-columns:minmax(190px,.8fr) minmax(0,3.2fr);gap:20px}.footer-sections{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
+@media(max-width:700px){header{background:#f85606!important}.footer{grid-template-columns:1fr;gap:8px;padding:24px 18px 0}.footer-brand{align-items:flex-start;text-align:left;padding:0 0 12px}.footer-logo img{width:160px;height:106px}.footer-description{font-size:13px;max-width:100%}.footer-sections{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:18px 0 24px}.footer-section h3{font-size:14px}.footer-section p,.footer-section a,.footer-section span{font-size:12px}}
+@media(max-width:380px){.footer-sections{grid-template-columns:1fr}}
+</style>
+
+<style id="onlinebazar-premium-dynamic-hero">
+/* ONLINEBAZAR PREMIUM DYNAMIC HERO */
+.hero-shell{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:410px;
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:24px;
+  background:#101b32;
+  box-shadow:0 22px 55px rgba(15,23,42,.22),0 4px 14px rgba(15,23,42,.08);
+}
+.hero-track{min-height:410px;background:#101b32}
+.hero-slide{
+  min-height:410px;
+  padding:52px 8%;
+  isolation:isolate;
+  color:#fff;
+  background:#10233d;
+}
+.hero-slide::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 78% 18%,rgba(255,255,255,.22),transparent 27%),
+    radial-gradient(circle at 15% 100%,rgba(255,255,255,.10),transparent 36%),
+    linear-gradient(115deg,rgba(3,10,25,.20),transparent 72%);
+}
+.hero-slide::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:340px;height:340px;
+  right:20%;top:-220px;
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:50%;
+  box-shadow:0 0 0 32px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025);
+  pointer-events:none;
+}
+.theme-market{background:linear-gradient(112deg,#10283f 0%,#075985 55%,#0f766e 100%)}
+.theme-fashion{background:linear-gradient(112deg,#32112d 0%,#9d174d 56%,#5b21b6 100%)}
+.theme-tech{background:linear-gradient(112deg,#0b1732 0%,#075985 55%,#3730a3 100%)}
+.theme-home{background:linear-gradient(112deg,#102c28 0%,#166534 55%,#854d0e 100%)}
+.theme-offer{background:linear-gradient(112deg,#261443 0%,#6d28d9 54%,#9a3412 100%)}
+.hero-copy{max-width:590px;z-index:3}
+.hero-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:18px;
+  padding:8px 13px;
+  border:1px solid rgba(255,255,255,.27);
+  border-radius:999px;
+  background:rgba(255,255,255,.13);
+  color:#fff;
+  font-size:10px;
+  letter-spacing:1.8px;
+  font-weight:850;
+  box-shadow:inset 0 1px rgba(255,255,255,.16);
+  backdrop-filter:blur(10px);
+}
+.hero-kicker::before{
+  content:"";
+  width:7px;height:7px;border-radius:50%;
+  background:#fbbf24;
+  box-shadow:0 0 12px #fbbf24;
+}
+.hero-copy h1{
+  max-width:650px;
+  color:#fff;
+  font-size:clamp(35px,4.4vw,59px);
+  line-height:1.18;
+  letter-spacing:-1.5px;
+  text-shadow:0 4px 22px rgba(0,0,0,.18);
+}
+.hero-copy h1 em{
+  color:#fde68a;
+  text-shadow:0 3px 22px rgba(251,191,36,.18);
+}
+.theme-fashion .hero-copy h1 em{color:#fbcfe8}
+.theme-tech .hero-copy h1 em{color:#bae6fd}
+.theme-home .hero-copy h1 em{color:#bbf7d0}
+.theme-offer .hero-copy h1 em{color:#fed7aa}
+.hero-copy p{
+  max-width:450px;
+  color:rgba(255,255,255,.88);
+  font-size:15px;
+  line-height:1.9;
+  text-shadow:0 2px 10px rgba(0,0,0,.12);
+}
+.hero-cta{
+  align-items:center;
+  min-height:48px;
+  padding:13px 20px;
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:11px;
+  background:#fff;
+  color:#172554;
+  box-shadow:0 10px 26px rgba(0,0,0,.20);
+  transition:transform .22s ease,box-shadow .22s ease,background .22s ease;
+}
+.hero-cta:hover{
+  transform:translateY(-3px);
+  background:#fff7ed;
+  box-shadow:0 15px 32px rgba(0,0,0,.27);
+}
+.hero-tags{
+  display:inline-flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:22px;
+  padding:9px 12px;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:10px;
+  background:rgba(3,10,25,.20);
+  color:rgba(255,255,255,.92);
+  font-size:11px;
+  backdrop-filter:blur(8px);
+}
+.hero-art{
+  z-index:2;
+  width:390px;
+  height:300px;
+  flex-basis:38%;
+  filter:drop-shadow(0 20px 28px rgba(0,0,0,.18));
+}
+.art-orbit{
+  z-index:0;
+  width:265px;height:265px;
+  border:1px solid rgba(255,255,255,.48);
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.42),rgba(255,255,255,.10) 58%,rgba(255,255,255,.04));
+  box-shadow:0 0 0 18px rgba(255,255,255,.055),0 0 0 38px rgba(255,255,255,.035),inset 0 0 40px rgba(255,255,255,.12);
+  backdrop-filter:blur(5px);
+}
+.art-card{
+  z-index:4;
+  width:122px;height:132px;
+  border:1px solid rgba(255,255,255,.76);
+  border-radius:21px;
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,255,255,.78));
+  color:#172554;
+  font-size:51px;
+  box-shadow:0 18px 35px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.95);
+  backdrop-filter:blur(12px);
+}
+.art-card small{color:#475569;font-size:11px;letter-spacing:.3px}
+.art-one{left:3%;top:19%}
+.art-two{right:5%;top:5%}
+.art-three{right:22%;bottom:-1%}
+.hero-art .hero-photo{
+  z-index:1;
+  display:block;
+  width:43%;
+  height:57%;
+  border:4px solid rgba(255,255,255,.92);
+  border-radius:19px;
+  object-fit:cover;
+  box-shadow:0 18px 35px rgba(0,0,0,.28);
+  filter:saturate(1.08) contrast(1.03);
+}
+.hero-art .hero-photo:nth-of-type(1){left:5%;top:8%;right:auto;bottom:auto;transform:rotate(-9deg)}
+.hero-art .hero-photo:nth-of-type(2){left:auto;top:3%;right:4%;bottom:auto;transform:rotate(8deg)}
+.hero-art .hero-photo:nth-of-type(3){left:20%;top:auto;right:auto;bottom:0;transform:rotate(5deg)}
+.hero-art .hero-photo:nth-of-type(4){left:auto;top:auto;right:0;bottom:0;transform:rotate(-6deg)}
+.hero-art .hero-photo:nth-of-type(5){left:0;top:39%;right:auto;bottom:auto;width:36%;height:47%;transform:rotate(-12deg)}
+.hero-arrow{
+  width:43px;height:43px;
+  border:1px solid rgba(255,255,255,.5);
+  background:rgba(9,18,38,.38);
+  color:#fff;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);
+  backdrop-filter:blur(10px);
+  transition:background .2s ease,transform .2s ease;
+}
+.hero-arrow:hover{background:rgba(255,255,255,.24);transform:scale(1.07)}
+.hero-arrow.prev{left:15px}.hero-arrow.next{right:15px}
+.hero-dots{bottom:17px;gap:8px}
+.hero-dots button{
+  position:relative;
+  width:9px;height:9px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.7);
+  background:rgba(255,255,255,.36);
+  transition:width .25s ease,background .25s ease;
+}
+.hero-dots button.active{
+  width:34px;
+  background:rgba(255,255,255,.28);
+}
+.hero-dots button.active::after{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:100%;
+  border-radius:inherit;
+  background:#fff;
+  transform-origin:left;
+  animation:obHeroProgress 5s linear both;
+}
+@keyframes obHeroProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hero-slide.active .hero-copy{animation:obHeroCopyIn .65s cubic-bezier(.2,.75,.25,1) both}
+.hero-slide.active .hero-art{animation:obHeroArtIn .8s cubic-bezier(.2,.75,.25,1) both}
+@keyframes obHeroCopyIn{from{opacity:0;transform:translate3d(-22px,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes obHeroArtIn{from{opacity:0;transform:translate3d(25px,0,0) scale(.94)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@media(max-width:900px){
+  .hero-slide{padding:42px 7%}
+  .hero-art{width:330px;height:270px;flex-basis:36%}
+  .art-orbit{width:230px;height:230px}
+  .art-card{width:106px;height:116px;font-size:44px}
+}
+@media(max-width:620px){
+  .hero-shell,.hero-track{min-height:445px}
+  .hero-slide{min-height:445px;padding:27px 22px 82px;align-items:flex-start}
+  .hero-copy{max-width:100%;width:100%}
+  .hero-kicker{font-size:9px;letter-spacing:1.2px;margin-bottom:13px;padding:7px 10px}
+  .hero-copy h1{font-size:clamp(30px,8vw,38px);line-height:1.2;max-width:95%;margin-bottom:10px}
+  .hero-copy p{font-size:12px;line-height:1.65;max-width:78%;margin-bottom:13px}
+  .hero-cta{min-height:41px;padding:10px 14px;font-size:12px}
+  .hero-tags{margin-top:12px;padding:7px 9px;font-size:9px;max-width:100%}
+  .hero-art{
+    position:absolute;
+    right:1px;bottom:3px;
+    width:220px;height:160px;
+    flex:none;
+    transform:scale(.82);
+    transform-origin:bottom right;
+    opacity:.98;
+  }
+  .art-orbit{width:175px;height:175px}
+  .art-card{width:83px;height:91px;border-radius:15px;font-size:34px}
+  .art-card small{font-size:9px}
+  .hero-art .hero-photo{width:43%;height:55%;border-width:3px;border-radius:13px}
+  .hero-art .hero-photo:nth-of-type(5){width:36%;height:45%}
+  .hero-arrow{width:34px;height:34px;bottom:13px;top:auto}
+  .hero-dots{bottom:25px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-slide.active .hero-copy,.hero-slide.active .hero-art,.hero-dots button.active::after{animation:none}
+  .hero-cta,.hero-arrow{transition:none}
+}
+/* Preserve each slide's original palette while gently animating its gradient */
+.theme-market,.theme-fashion,.theme-tech,.theme-home,.theme-offer{
+  background-size:220% 220%;
+  animation:obSlideColorFlow 18s ease-in-out infinite alternate;
+  will-change:background-position;
+}
+.theme-fashion{animation-duration:21s;animation-direction:alternate-reverse}
+.theme-tech{animation-duration:16s}
+.theme-home{animation-duration:23s;animation-direction:alternate-reverse}
+.theme-offer{animation-duration:19s}
+@keyframes obSlideColorFlow{
+  0%{background-position:0% 48%}
+  50%{background-position:100% 52%}
+  100%{background-position:45% 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .theme-market,.theme-fashion,.theme-tech,.theme-home,.theme-offer{
+    animation:none;will-change:auto;background-position:50% 50%;
+  }
+}
+</style>
+
+<style id="onlinebazar-premium-animated-header">
+/* PREMIUM ORANGE HEADER: subtle animated gradient and light movement */
+header{
+  isolation:isolate;
+  background:linear-gradient(115deg,#e94b00 0%,#f85606 28%,#ff7a18 54%,#ed4b05 78%,#f85606 100%)!important;
+  background-size:240% 240%!important;
+  animation:obHeaderGradient 18s ease-in-out infinite;
+  box-shadow:0 5px 22px rgba(111,38,0,.22),inset 0 -1px 0 rgba(255,255,255,.18);
+}
+header::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 18% 48%,rgba(255,214,150,.28),transparent 34%),
+    radial-gradient(ellipse at 76% 52%,rgba(255,255,255,.16),transparent 30%),
+    radial-gradient(ellipse at 48% 110%,rgba(255,190,80,.2),transparent 38%);
+  clip-path:inset(0);
+  transform:translate3d(-2%,0,0) scale(1.04);
+  animation:obHeaderGlow 14s ease-in-out infinite alternate;
+}
+header::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:0;
+  bottom:0;
+  left:-38%;
+  width:24%;
+  pointer-events:none;
+  transform:rotate(18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);
+  animation:obHeaderShimmer 12s ease-in-out infinite;
+}
+header>*{position:relative;z-index:1}
+@keyframes obHeaderGradient{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+@keyframes obHeaderGlow{
+  0%{transform:translate3d(-7%,-2%,0) scale(1.02);opacity:.72}
+  100%{transform:translate3d(8%,3%,0) scale(1.12);opacity:1}
+}
+@keyframes obHeaderShimmer{
+  0%,62%{left:-38%;opacity:0}
+  70%{opacity:1}
+  92%,100%{left:125%;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  header{animation:none;background-position:50% 50%!important}
+  header::before,header::after{animation:none}
+}
+</style>
+<style id="onlinebazar-header-five-theme-flow-and-overflow-fix">
+/* Header cycles through the exact five hero theme palettes */
+header{
+  position:sticky;
+  isolation:isolate;
+  background-image:linear-gradient(112deg,
+    #10283f 0%,#075985 7%,#0f766e 14%,
+    #32112d 22%,#9d174d 29%,#5b21b6 36%,
+    #0b1732 44%,#075985 51%,#3730a3 58%,
+    #102c28 66%,#166534 73%,#854d0e 80%,
+    #261443 87%,#6d28d9 94%,#9a3412 100%)!important;
+  background-size:600% 100%!important;
+  background-position:0% 50%!important;
+  background-repeat:no-repeat!important;
+  animation:obHeaderFiveThemeFlow 16s linear infinite!important;
+  animation-play-state:running!important;
+  box-shadow:0 5px 22px rgba(15,23,42,.22),inset 0 -1px 0 rgba(255,255,255,.16);
+}
+header::before{
+  inset:0;
+  clip-path:inset(0);
+  background:
+    radial-gradient(ellipse at 18% 48%,rgba(255,255,255,.12),transparent 34%),
+    radial-gradient(ellipse at 78% 52%,rgba(255,255,255,.10),transparent 32%);
+  animation:obHeaderSoftGlow 15s ease-in-out infinite alternate;
+}
+header::after{display:none}
+@keyframes obHeaderFiveThemeFlow{
+  0%{background-position:0% 50%}
+  100%{background-position:100% 50%}
+}
+@keyframes obHeaderSoftGlow{
+  from{opacity:.55;transform:translate3d(-1%,0,0)}
+  to{opacity:1;transform:translate3d(1%,0,0)}
+}
+
+/* Prevent the document itself from becoming wider than the screen */
+html,body{
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
+}
+body{position:relative}
+header,.wrap,.hero-shell,.hero-track,.footer{
+  max-width:100%;
+  min-width:0;
+}
+.wrap{width:100%;min-width:0}
+.hero-slide{min-width:0;max-width:100%}
+.hero-copy{min-width:0}
+.hero-art{min-width:0;max-width:100%}
+.trust-strip,.category-rail,.product-rail,.grid,.home-section{
+  min-width:0;
+  max-width:100%;
+}
+.grid>*{min-width:0;max-width:100%}
+.footer-sections,.footer-section{min-width:0;max-width:100%}
+@media(max-width:900px){
+  .hero-slide{gap:12px}
+  .hero-copy{flex:1 1 0}
+  .hero-art{flex:0 1 36%}
+}
+@media(max-width:620px){
+  header{max-width:100%;width:100%;background-image:linear-gradient(112deg,
+    #10283f 0%,#075985 7%,#0f766e 14%,
+    #32112d 22%,#9d174d 29%,#5b21b6 36%,
+    #0b1732 44%,#075985 51%,#3730a3 58%,
+    #102c28 66%,#166534 73%,#854d0e 80%,
+    #261443 87%,#6d28d9 94%,#9a3412 100%)!important}
+  .hero-art{right:0!important;max-width:100%}
+  .hero-slide{width:100%;max-width:100%}
+  .product-rail,.category-rail{overscroll-behavior-x:contain}
+}
+@media(prefers-reduced-motion:reduce){
+  header{animation:none!important;background-position:50% 50%!important}
+  header::before{animation:none}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/responsive.css"><style id="homepage-header-cart-search-refinement">
+/* Slightly emphasize the cart icon while giving the search field a little less width */
+header #cartLink{font-size:15px;gap:7px}
+header #cartLink .header-cart-icon{display:block;width:24px;height:24px;flex:0 0 24px;overflow:visible;stroke-width:2.8}
+header #cartLink .cart-label{display:inline-block}
+header .search{flex:0.82 1 420px;max-width:620px;min-width:190px}
+@media(max-width:700px){
+  header .search{flex:1 1 100%;max-width:none;min-width:0}
+  header #cartLink{font-size:14px}
+  header #cartLink .header-cart-icon{width:23px;height:23px;flex-basis:23px}
+  }
+</style>
+<style id="homepage-heading-category-hover-refinement">
+/* Compact, centered homepage section headings */
+.home-section>.section-title{
+  display:block;
+  position:relative;
+  text-align:center;
+  margin:26px 0 14px;
+}
+.home-section>.section-title>div:first-child{width:100%;text-align:center}
+.home-section>.section-title h2{margin:0 0 5px;text-align:center}
+.home-section>.section-title p{margin:0 auto;text-align:center;max-width:620px}
+.home-section>.section-title .eyebrow{display:block;text-align:center;margin:0 0 4px}
+.home-section>.section-title .rail-controls{
+  display:flex;
+  justify-content:center;
+  margin:10px auto 0;
+}
+#categories>.section-title{margin-bottom:12px}
+#categories .section-title h2{margin-bottom:5px}
+#cats .category-tile{
+  min-height:48px;
+  padding:12px 15px;
+  gap:0;
+  flex-direction:row;
+  border-radius:11px;
+  background:#fff;
+}
+#cats .category-tile span{display:none!important}
+#cats .category-tile b{font-size:13px;line-height:1.3}
+#cats .category-tile:hover,#cats .category-tile.active{
+  background:#fff0e8;
+  border-color:#f85606;
+  color:#c94305;
+  box-shadow:0 4px 12px #f8560624;
+}
+.card{
+  transition:transform .22s ease,background-color .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.card:hover{
+  background:#eaf3ff;
+  border-color:#78aee8;
+  box-shadow:0 12px 26px rgba(35,105,180,.22);
+  transform:translateY(-5px);
+}
+.card:hover .info{
+  background:linear-gradient(145deg,#edf5ff 0%,#dcecff 100%);
+}
+.card:hover .pic{
+  background:linear-gradient(145deg,#e6f1ff 0%,#d5e8ff 100%);
+}
+@media(max-width:620px){
+  .home-section>.section-title{margin:22px 0 12px}
+  #cats .category-tile{min-height:42px;padding:10px 13px}
+  #cats .category-tile b{font-size:12px}
+  .home-section>.section-title .rail-controls{margin-top:8px}
+}
+<style id="homepage-category-dotted-border-cart-modern">
+#categories{border:2px dotted #f0a36c;border-radius:18px;padding:18px 20px 20px;margin-top:22px;margin-bottom:24px;background:linear-gradient(145deg,#fffdfb 0%,#fff8f2 100%)}
+#categories .section-title{margin-top:0}
+#categories .category-rail{padding-bottom:2px}
+.shopping-cart-section{background:#fff;padding:22px;margin:25px 0;border:1px solid #e8edf3;border-radius:16px;box-shadow:0 8px 28px #152b4510}
+.shopping-cart-section>h2{margin:0 0 18px;color:#182536;font-size:22px}
+#cartItems{display:grid;gap:12px}
+.cart-item-card{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:16px;padding:15px;border:1px solid #e8edf3;border-radius:13px;background:#fff;transition:border-color .18s,background .18s}
+.cart-item-card:hover{border-color:#f4b184;background:#fffdfa}
+.cart-item-image{width:88px;height:88px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:#f5f7fa;color:#8b98a8;font-size:30px}
+.cart-item-image img{width:100%;height:100%;object-fit:contain}
+.cart-item-details{min-width:0}
+.cart-item-name{margin:0 0 6px;font-size:16px;line-height:1.45;color:#172334}
+.cart-item-variant,.cart-item-unit-price{margin:4px 0;color:#687588;font-size:13px}
+.cart-item-unit-price strong{color:#344256}
+.cart-item-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px}
+.cart-quantity-control{display:inline-flex;align-items:center;gap:13px;padding:4px;border:1px solid #dce3eb;border-radius:9px;background:#f8fafc}
+.cart-quantity-control button{width:29px;height:29px;border:0;border-radius:7px;background:#fff;color:#253449;font-size:19px;line-height:1;cursor:pointer}
+.cart-quantity-control button:hover{background:#ffeadc;color:#c84b0a}
+.cart-quantity-control strong{min-width:18px;text-align:center;font-size:14px}
+.cart-remove-button{border:0;background:transparent;color:#c24136;font-size:13px;font-weight:600;cursor:pointer}
+.cart-remove-button:hover{text-decoration:underline}
+.cart-item-subtotal{display:flex;flex-direction:column;align-items:flex-end;gap:5px;white-space:nowrap}
+.cart-item-subtotal span{font-size:12px;color:#7b8796}
+.cart-item-subtotal strong{font-size:16px;color:#e65a13}
+@media(max-width:620px){.shopping-cart-section{padding:14px}.cart-item-card{grid-template-columns:66px minmax(0,1fr);gap:11px;padding:11px}.cart-item-image{width:66px;height:66px}.cart-item-subtotal{grid-column:2;align-items:flex-start;flex-direction:row;gap:8px}.cart-item-actions{gap:10px}.cart-item-name{font-size:14px}#categories{padding:14px 12px;border-radius:14px}}
+</style><style id="homepage-category-compact-centered">
+#categories .category-rail{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;padding:0;margin:0 auto}
+#categories .category-tile{flex:0 0 auto;min-width:0;min-height:40px;padding:8px 15px;border-radius:10px}
+#categories .category-tile b{font-size:12px;white-space:nowrap}
+@media(max-width:620px){
+  #categories .category-rail{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;overflow:visible}
+  #categories .category-tile{min-width:0;min-height:36px;padding:7px 11px}
+  #categories .category-tile b{font-size:11px}
+}
+</style></style>
+<style id="homepage-header-menu-spacing-refinement">
+/* Clearer spacing between cart, login and language controls */
+header nav.links{display:flex;align-items:center;justify-content:flex-end;gap:18px;margin-left:auto;white-space:nowrap}
+header nav.links>a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 12px;border-radius:8px}
+header nav.links>#cartLink{gap:9px;padding-left:10px;padding-right:10px}
+header nav.links>.login-nav-link{margin-left:2px;padding-left:15px;padding-right:15px}
+header nav.links>.language-control{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:4px;background:#ffffff2b;border:1px solid #ffffff50;border-radius:10px}
+header nav.links>.language-control button{min-width:48px;padding:7px 11px;border-radius:7px}
+@media(max-width:700px){
+ header nav.links{width:100%;justify-content:flex-start;gap:11px;margin-left:0;flex-wrap:nowrap}
+ header nav.links>a{min-height:36px;padding:7px 10px}
+ header nav.links>.login-nav-link{margin-left:0;padding-left:12px;padding-right:12px}
+ header nav.links>.language-control{margin-left:auto;gap:6px;padding:3px}
+ header nav.links>.language-control button{min-width:44px;padding:7px 9px}
+}
+</style>
+
+<style id="homepage-categories-fullwidth-colorful-frame">
+/* Full-width popular-category panel with a clearly visible colorful frame */
+#categories.home-section{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:26px 0 30px!important;
+  padding:22px 24px 24px!important;
+  border:3px solid transparent!important;
+  border-radius:20px!important;
+  background:
+    linear-gradient(125deg,#fffaf0 0%,#fff2f7 34%,#eef7ff 68%,#f0fff5 100%) padding-box,
+    linear-gradient(110deg,#ff9a62 0%,#f7b8d2 28%,#91c8ff 62%,#8bd9b1 100%) border-box!important;
+  box-shadow:0 10px 28px rgba(73,105,145,.10),inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+#categories.home-section>.section-title{margin:0 0 14px!important}
+#categories.home-section .category-rail{width:100%;}
+@media(max-width:620px){
+  #categories.home-section{padding:16px 12px 18px!important;border-width:2px!important;border-radius:16px!important;margin:20px 0 24px!important}
+}
+</style>
+
+<style id="homepage-category-label-font-size">
+/* Make popular-category labels easier to read */
+#categories .category-tile b{font-size:14px!important;font-weight:750!important;line-height:1.35}
+@media(max-width:620px){#categories .category-tile b{font-size:13px!important;font-weight:700!important}}
+</style>
+
+<style id="homepage-product-rail-arrow-visibility">
+/* Make the left/right product-rail controls clearly visible and easy to tap */
+.rail-controls{display:flex;align-items:center;gap:10px}
+.rail-controls button{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;min-width:42px;
+  border:2px solid #f85606!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#ff8a3d 0%,#f04b08 100%)!important;
+  color:#fff!important;font-size:29px!important;font-weight:900!important;
+  line-height:1;padding:0;
+  box-shadow:0 4px 12px rgba(248,86,6,.28),inset 0 1px 0 rgba(255,255,255,.3);
+  cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.rail-controls button:hover{
+  transform:translateY(-2px) scale(1.05);
+  box-shadow:0 7px 17px rgba(248,86,6,.36);
+  filter:saturate(1.12);
+}
+.rail-controls button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+@media(max-width:620px){
+  .rail-controls{gap:7px}
+  .rail-controls button{width:38px;height:38px;min-width:38px;font-size:27px!important;border-radius:11px!important}
+}
+</style>
+
+</head>
+  <body>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="OnlineBazar.com Homepage"><img src="assets/onlinebazar-logo.webp" alt="" onerror="this.style.display='none'" /></a>
+    <form class="search" id="searchForm"><input id="q" placeholder="আপনার প্রয়োজনীয় পণ্য খুঁজুন..."/><button>খুঁজুন</button></form>
+    <nav class="links" aria-label="প্রধান মেনু"><a href="#cartSection" id="cartLink"><svg class="header-cart-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><path d="M2.5 4.5h3l2.6 13.1a2 2 0 0 0 2 1.6h10.7a2 2 0 0 0 1.9-1.4L25 9H7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 23.2h.1M21 23.2h.1" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/></svg><span class="cart-label">কার্ট (0)</span></a><a id="loginLink" class="login-nav-link" href="login.html" target="_blank" rel="noopener noreferrer">লগইন</a><span class="language-control" aria-label="ভাষা নির্বাচন"><button type="button" data-language="bn">বাংলা</button><button type="button" data-language="en">English</button></span></nav>
+</header>
+  <main class="wrap" id="home">
+<section class="hero-shell" aria-label="বিশেষ অফার"><div class="hero-track" id="heroTrack">
+<article class="hero-slide active theme-market"><div class="hero-copy"><span class="hero-kicker">অনলাইন বাজার · প্রতিদিনের বাজার</span><h1>প্রতিদিনের বাজার<br><em>এখন হাতের মুঠোয়</em></h1><p>বিশ্বস্ত বিক্রেতার কাছ থেকে প্রয়োজনীয় পণ্য কিনুন সহজেই।</p><a class="hero-cta" href="#featured">এখনই কেনাকাটা করুন →</a><div class="hero-tags">✓ বাছাই করা পণ্য　 ✓ ক্যাশ অন ডেলিভারি</div></div><div class="hero-art"><img class="hero-photo" src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=900&auto=format&fit=crop&q=85" alt="কেনাকাটার বিশেষ আয়োজন" loading="lazy"><img class="hero-photo" src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&auto=format&fit=crop&q=85" alt="আধুনিক ঘরের সাজসজ্জা" loading="lazy"><img class="hero-photo" src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&auto=format&fit=crop&q=85" alt="স্মার্টফোন ও ইলেকট্রনিক পণ্য" loading="lazy"><img class="hero-photo" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop&q=85" alt="ফ্যাশন পণ্য কেনাকাটা" loading="lazy"><img class="hero-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&auto=format&fit=crop&q=85" alt="তাজা সবজি ও মুদি পণ্য" fetchpriority="high"><div class="art-orbit"></div><div class="art-card art-one">🥬<small>তাজা পণ্য</small></div><div class="art-card art-two">🛒<small>দৈনন্দিন প্রয়োজন</small></div><div class="art-card art-three">🍎<small>বাজার</small></div></div></article>
+<article class="hero-slide theme-fashion"><div class="hero-copy"><span class="hero-kicker">পোশাক · ফ্যাশন</span><h1>আপনার স্টাইল,<br><em>আপনার পছন্দ</em></h1><p>পোশাক, জুতা ও ফ্যাশন অ্যাকসেসরিজ—এক জায়গায়।</p><a class="hero-cta" href="#categories">ফ্যাশন দেখুন →</a><div class="hero-tags">✦ নতুন কালেকশন　 ✦ দৈনন্দিন স্টাইল</div></div><div class="hero-art"><div class="art-orbit"></div><div class="art-card art-one">👗<small>পোশাক</small></div><div class="art-card art-two">👟<small>জুতা</small></div><div class="art-card art-three">👜<small>অনুষঙ্গ</small></div></div></article>
+<article class="hero-slide theme-tech"><div class="hero-copy"><span class="hero-kicker">মোবাইল · ইলেকট্রনিক্স</span><h1>স্মার্ট পছন্দ,<br><em>স্মার্ট কেনাকাটা</em></h1><p>মোবাইল ও ইলেকট্রনিক্স পণ্য খুঁজুন এক প্ল্যাটফর্মে।</p><a class="hero-cta" href="#bestSelling">ইলেকট্রনিক্স দেখুন →</a><div class="hero-tags">✓ পণ্যের বিস্তারিত　 ✓ অনুমোদিত বিক্রেতা</div></div><div class="hero-art"><div class="art-orbit"></div><div class="art-card art-one">📱<small>মোবাইল</small></div><div class="art-card art-two">🎧<small>শব্দযন্ত্র</small></div><div class="art-card art-three">⌚<small>পরিধানযোগ্য প্রযুক্তি</small></div></div></article>
+<article class="hero-slide theme-home"><div class="hero-copy"><span class="hero-kicker">ঘর · প্রতিদিনের প্রয়োজন</span><h1>ঘরের প্রয়োজন,<br><em>সব এক ঠিকানায়</em></h1><p>গৃহস্থালি ও প্রতিদিনের প্রয়োজনীয় জিনিস সহজে অর্ডার করুন।</p><a class="hero-cta" href="#newArrivals">নতুন পণ্য দেখুন →</a><div class="hero-tags">✓ প্রয়োজনীয় পণ্য　 ✓ সহজ অর্ডার</div></div><div class="hero-art"><div class="art-orbit"></div><div class="art-card art-one">🪴<small>ঘর</small></div><div class="art-card art-two">🛋️<small>বসার ঘর</small></div><div class="art-card art-three">🍽️<small>রান্নাঘর</small></div></div></article>
+<article class="hero-slide theme-offer"><div class="hero-copy"><span class="hero-kicker">বিশেষ পছন্দ · নতুন পণ্য</span><h1>নতুন পণ্য,<br><em>নতুন সম্ভাবনা</em></h1><p>নতুন যুক্ত হওয়া পণ্য ঘুরে দেখুন এবং পছন্দেরটি বেছে নিন।</p><a class="hero-cta" href="#newArrivals">নতুন কালেকশন →</a><div class="hero-tags">✦ নতুন সংযোজন　 ✦ একাধিক বিক্রেতা</div></div><div class="hero-art"><div class="art-orbit"></div><div class="art-card art-one">🎁<small>বিশেষ</small></div><div class="art-card art-two">✨<small>নতুন</small></div><div class="art-card art-three">🏷️<small>ছাড়</small></div></div></article>
+</div><button class="hero-arrow prev" id="heroPrev" aria-label="আগের ব্যানার">‹</button><button class="hero-arrow next" id="heroNext" aria-label="পরের ব্যানার">›</button><div class="hero-dots" id="heroDots"><button class="active" data-go="0"></button><button data-go="1"></button><button data-go="2"></button><button data-go="3"></button><button data-go="4"></button></div></section>
+<div class="trust-strip"><div><b>৳</b><span><strong>বাংলাদেশি মার্কেটপ্লেস</strong><small>স্থানীয় ক্রেতা ও বিক্রেতার জন্য</small></span></div><div><b>✓</b><span><strong>অনুমোদিত পণ্য</strong><small>প্রশাসক যাচাইকৃত তালিকা</small></span></div><div><b>▣</b><span><strong>পণ্য হাতে পেয়ে মূল্য পরিশোধ</strong><small>ক্যাশ অন ডেলিভারি</small></span></div><div><b>♡</b><span><strong>সহজ কেনাকাটা</strong><small>এক জায়গায় প্রয়োজনীয় পণ্য</small></span></div></div>
+<section id="categories" class="home-section"><div class="section-title"><div><h2>জনপ্রিয় ক্যাটাগরি</h2><p>আপনার প্রয়োজনীয় পণ্য খুঁজে নিন</p></div></div><div class="category-rail" id="cats"><button class="cat category-tile active" data-cat="সব"><b>সব পণ্য</b></button><button class="cat category-tile" data-cat="মুদি"><b>মুদি</b></button><button class="cat category-tile" data-cat="ফল ও সবজি"><b>ফল ও সবজি</b></button><button class="cat category-tile" data-cat="গৃহস্থালি"><b>গৃহস্থালি</b></button><button class="cat category-tile" data-cat="ব্যক্তিগত যত্ন"><b>ব্যক্তিগত যত্ন</b></button><button class="cat category-tile" data-cat="ইলেকট্রনিক্স"><b>ইলেকট্রনিক্স</b></button><button class="cat category-tile" data-cat="ফ্যাশন"><b>ফ্যাশন</b></button></div></section>
+<section id="featured" class="home-section"><div class="section-title"><div><h2>বিশেষভাবে নির্বাচিত পণ্য</h2><p>আপনার জন্য বাছাই করা পণ্য</p></div><div class="rail-controls"><button data-scroll="featuredRail">‹</button><button data-scroll="featuredRail" data-dir="next">›</button></div></div><div class="product-rail" id="featuredRail"></div></section>
+<section id="bestSelling" class="home-section"><div class="section-title"><div><h2>সর্বাধিক বিক্রিত পণ্য</h2><p>অর্ডারের ভিত্তিতে বেশি বিক্রি হওয়া পণ্য</p></div><div class="rail-controls"><button data-scroll="bestSellingRail">‹</button><button data-scroll="bestSellingRail" data-dir="next">›</button></div></div><div class="product-rail" id="bestSellingRail"></div></section>
+<section id="newArrivals" class="home-section"><div class="section-title"><div><span class="eyebrow">সদ্য যুক্ত হয়েছে</span><h2>নতুন পণ্য</h2><p>সর্বশেষ যুক্ত হওয়া পণ্য</p></div><div class="rail-controls"><button data-scroll="newArrivalsRail">‹</button><button data-scroll="newArrivalsRail" data-dir="next">›</button></div></div><div class="product-rail" id="newArrivalsRail"></div></section>
+<section class="home-section all-products"><div class="section-title" id="products"><div><span class="eyebrow">বাজার ঘুরে দেখুন</span><h2 id="productsHeading">সব অনুমোদিত পণ্য</h2><p>পছন্দের পণ্য কার্টে যোগ করুন</p></div></div><div class="grid" id="grid"></div><div class="notice" id="notice"></div></section>
+
+    
+<!-- ONLINEBAZAR SHOPPING CART -->
+<section id="cartSection" class="shopping-cart-section" style="display:none">
+
+  <h2>🛒 আমার পণ্যের ঝুড়ি</h2>
+
+  <div id="cartItems">
+    আপনার কার্ট এখন খালি।
+  </div>
+
+  <div style="border-top:1px solid #eee;margin-top:15px;padding-top:15px">
+    <h3>মোট মূল্য: <span id="cartTotal">৳0</span></h3>
+    <button type="button" id="checkoutButton"
+      style="background:#f85606;color:white;border:0;padding:12px 20px;border-radius:7px;font-weight:bold;cursor:pointer">
+      অর্ডার করতে এগিয়ে যান
+    </button>
+  </div>
+
+  
+</section>
+
+    
+<!-- ONLINEBAZAR CHECKOUT -->
+<section id="checkoutSection" style="display:none;background:#fff;padding:20px;margin:25px 0;border-radius:12px;box-shadow:0 2px 10px #0001">
+  <h2>📦 অর্ডার সম্পন্ন করুন</h2>
+
+  <form id="checkoutForm">
+    <div id="savedBuyerAddressPicker" hidden style="padding:12px;background:#eef8f1;border-radius:8px;margin-bottom:12px">
+      <label for="savedBuyerAddressSelect">সংরক্ষিত ডেলিভারি ঠিকানা নির্বাচন করুন</label>
+      <select id="savedBuyerAddressSelect" style="width:100%;padding:12px;margin-top:8px"><option value="">নতুন ঠিকানা লিখুন</option></select>
+    </div>
+    <label>আপনার নাম</label>
+    <input type="text" id="customerName" required placeholder="সম্পূর্ণ নাম" style="width:100%;padding:12px;margin:8px 0 15px">
+
+    <label>মোবাইল নম্বর</label>
+   <input type="tel" id="customerPhone" required autocomplete="tel" placeholder="+8801XXXXXXXXX" style="width:100%;padding:12px;margin:8px 0 15px">
+    <label>ইমেইল ঠিকানা (ঐচ্ছিক)</label>
+    <input type="email" id="customerEmail" autocomplete="email" placeholder="আপনার ইমেইল" style="width:100%;padding:12px;margin:8px 0 15px">
+
+    <label>সম্পূর্ণ ডেলিভারি ঠিকানা</label>
+    <textarea id="customerAddress" required placeholder="বাড়ি, রোড, এলাকা, উপজেলা/থানা, জেলা" style="width:100%;padding:12px;margin:8px 0 15px;min-height:100px"></textarea>
+
+    <label>অতিরিক্ত নির্দেশনা (ঐচ্ছিক)</label>
+    <textarea id="orderNote" placeholder="ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন" style="width:100%;padding:12px;margin:8px 0 15px"></textarea>
+
+    <h3>পেমেন্ট পদ্ধতি</h3>
+    <label style="display:block;padding:12px;background:#f5f6f8;border-radius:8px">
+      <input type="radio" name="paymentMethod" value="cod" checked>
+      পণ্য হাতে পেয়ে টাকা পরিশোধ করব
+    </label>
+
+    <h3>মোট মূল্য: <span id="checkoutTotal">৳0</span></h3>
+
+    <button type="submit" id="placeOrderButton" style="width:100%;padding:14px;background:#138a45;color:white;border:0;border-radius:8px;font-size:16px;font-weight:bold;margin-top:15px">
+      ওটিপি নিয়ে অর্ডার নিশ্চিত করুন
+    </button>
+    <div id="checkoutOtpPanel" hidden style="margin-top:18px;padding:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px">
+      <strong>ফোন নম্বর যাচাই করুন</strong>
+      <p id="checkoutOtpMessage" role="status" style="font-size:13px">অর্ডার নিশ্চিত করতে ফোনে পাঠানো ৬ সংখ্যার ওটিপি দিন।</p>
+      <label for="checkoutOtp">৬ সংখ্যার ওটিপি</label>
+      <input id="checkoutOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="ওটিপি লিখুন" style="width:100%;padding:12px;margin:8px 0">
+      <p>ওটিপি-এর অবশিষ্ট সময়: <strong id="checkoutOtpTimer">01:30</strong></p>
+      <button type="button" id="resendCheckoutOtp" hidden style="padding:10px 14px;border:0;border-radius:7px;background:#1769aa;color:#fff">আবার ওটিপি পাঠান</button>
+    </div>
+  </form>
+</section>
+<!-- END ONLINEBAZAR CHECKOUT -->
+
+<!-- END SHOPPING CART -->
+
+    
+<!-- CUSTOMER AUTH SECTION -->
+<section id="auth" style="display:none;max-width:480px;margin:30px auto;background:#fff;padding:25px;border-radius:14px;box-shadow:0 3px 15px #0001">
+
+  <div style="display:flex;gap:10px;margin-bottom:20px">
+    <a id="showLogin" href="login.html" target="_blank" rel="noopener noreferrer" style="flex:1;padding:12px;background:#f85606;color:white;border:0;border-radius:7px;text-align:center;text-decoration:none;font-weight:700">লগইন</a>
+    <button type="button" id="showRegister" style="flex:1;padding:12px;background:#eee;border:0;border-radius:7px">রেজিস্ট্রেশন</button>
+  </div>
+
+  <form id="registerForm" style="display:none">
+    <h2>নতুন অ্যাকাউন্ট খুলুন</h2>
+    <input name="name" placeholder="আপনার পুরো নাম" required style="width:100%;padding:12px;margin:8px 0">
+    <input type="tel" name="phone" id="registrationPhone" placeholder="ফোন নম্বর (+8801XXXXXXXXX)" style="width:100%;padding:12px;margin:8px 0">
+    <button type="button" id="requestRegistrationOtp" style="width:100%;padding:11px;margin:4px 0;background:#1769aa;color:white;border:0;border-radius:7px">ফোন নম্বরে ওটিপি নিন</button>
+    <div id="registrationOtpControls" style="display:none">
+      <input type="text" id="registrationOtp" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার ওটিপি" style="width:100%;padding:12px;margin:8px 0">
+      <button type="button" id="verifyRegistrationOtp" style="width:100%;padding:11px;background:#18864b;color:white;border:0;border-radius:7px">ওটিপি যাচাই করুন</button>
+    </div>
+    <p id="registrationOtpMessage" style="font-size:13px;margin:6px 0"></p>
+    <input name="email" type="email" required autocomplete="email" placeholder="ইমেইল ঠিকানা (লগইনের জন্য আবশ্যক)" style="width:100%;padding:12px;margin:8px 0">
+    <input name="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)" minlength="10" required style="width:100%;padding:12px;margin:8px 0">
+    <button type="submit" style="width:100%;padding:13px;background:#f85606;color:white;border:0;border-radius:7px">অ্যাকাউন্ট তৈরি করুন</button>
+  </form>
+
+  <form id="loginForm" autocomplete="off" style="display:none">
+    <h2>আপনার অ্যাকাউন্টে লগইন করুন</h2>
+    <input name="email" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ইমেইল অথবা ফোন নম্বর (+8801XXXXXXXXX)" required style="width:100%;padding:12px;margin:8px 0">
+    <input id="buyerLoginPassword" name="password" type="password" autocomplete="new-password" placeholder="পাসওয়ার্ড" required style="width:100%;padding:12px;margin:8px 0"><label style="display:flex;align-items:center;gap:8px"><input id="showBuyerPassword" type="checkbox" style="width:17px"> পাসওয়ার্ড দেখুন</label>
+    <button type="submit" style="width:100%;padding:13px;background:#f85606;color:white;border:0;border-radius:7px">লগইন করুন</button>
+  </form>
+
+  <p id="authMessage" style="margin-top:15px"></p>
+</section>
+<!-- Account and order history are available only in buyer.html -->
+
+
+  </main>
+    
+  <footer class="footer">
+  <div class="footer-brand">
+    <a class="footer-logo" href="index.html" aria-label="হোমপেজ">
+      <img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com" />
+    </a>
+    <p class="footer-description">সহজ কেনাকাটা, আপনার নিজের বাজার। বাংলাদেশের ক্রেতা-বিক্রেতাদের জন্য একটি অনলাইন মার্কেটপ্লেস।</p>
+  </div>
+  <div class="footer-sections footer-grid">
+    <section class="footer-section">
+      <h3>নীতিমালা</h3>
+      <a href="policies.html#about">আমাদের সম্পর্কে</a>
+      <a href="policies.html#terms">শর্তাবলী</a>
+      <a href="policies.html#privacy">গোপনীয়তা নীতি</a>
+      <a href="policies.html#returns">রিটার্ন ও রিফান্ড</a>
+      <a href="policies.html#delivery">ডেলিভারি নীতি</a>
+    </section>
+    <section class="footer-section">
+      <h3>ক্রেতাদের জন্য</h3>
+      <a href="index.html#products">সকল পণ্য</a>
+      <a href="index.html#cartSection">কার্ট</a>
+      <a href="login.html" target="_blank" rel="noopener noreferrer">অ্যাকাউন্ট / লগইন</a>
+    </section>
+    <section class="footer-section">
+      <h3>বিক্রেতা ও রাইডার</h3>
+      <a href="vendor.html">বিক্রেতা লগইন</a>
+      <a href="login.html" target="_blank" rel="noopener noreferrer">লগইন</a>
+      <a href="policies.html#terms">বিক্রেতার শর্তাবলি</a>
+    </section>
+    <section class="footer-section">
+      <h3>পেমেন্ট</h3>
+      <span>ক্যাশ অন ডেলিভারি (নগদে পণ্য হাতে মূল্য পরিশোধ) — চালু</span>
+      <span>বিকাশ — শীঘ্রই চালু হবে</span>
+      <span>নগদ ও রকেট — শীঘ্রই চালু হবে</span>
+      <span>ব্যাংক পেমেন্ট — শীঘ্রই চালু হবে</span>
+    </section>
+    <section class="footer-section">
+      <h3>যোগাযোগ</h3>
+      <a href="tel:+971567886053">সংযুক্ত আরব আমিরাত: +971 56 788 6053</a>
+      <a href="tel:+8801714457484">বাংলাদেশ: +880 1714-457484</a>
+      <a href="mailto:onlinebazarme@gmail.com">onlinebazarme@gmail.com</a>
+      <a href="https://wa.me/971567886053" target="_blank" rel="noopener">হোয়াটসঅ্যাপ সহায়তা</a>
+      <a href="https://www.facebook.com/onlinebazarme" target="_blank" rel="noopener">ফেসবুক পেজ: অনলাইন বাজার ডট কম</a>
+    </section>
+  </div>
+  <div class="footer-bottom">© 2026 OnlineBazar.com — সর্বস্বত্ব সংরক্ষিত।</div>
+</footer>
+  
+<script>
+const API_URL = "https://royal-cloud-1518.mhasanshafi700.workers.dev";
+window.addEventListener("ob-language-updated",()=>{if(typeof render==="function")render();if(typeof renderCart==="function")renderCart();});
+
+let products = [];
+let category = 'সব';
+let query = '';
+let cart = 0;
+let cartItems = [];
+
+  
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[ch]);
+}
+
+
+function homeLanguage(){return localStorage.getItem("onlinebazar_language")==="en"?"en":"bn";}
+function formatNumber(value,options){return new Intl.NumberFormat(homeLanguage()==="bn"?"bn-BD":"en-BD",options||{}).format(Number(value)||0);}
+function formatMoney(value){return "৳"+formatNumber(value,{minimumFractionDigits:0,maximumFractionDigits:2});}
+const BENGALI_PRODUCT_NAMES={"staging vendor test phone":"স্টেজিং পরীক্ষামূলক স্মার্টফোন","wireless earbuds":"তারবিহীন কানের হেডফোন","classic wrist watch":"ক্লাসিক হাতঘড়ি","men's sneakers":"পুরুষদের স্পোর্টস জুতা","men's casual shirt":"পুরুষদের নৈমিত্তিক শার্ট","soybean oil 2 litre":"সয়াবিন তেল ২ লিটার","miniket rice 5 kg":"মিনিকেট চাল ৫ কেজি"};
+function displayProductName(product){const raw=String(product.name??product.title??product.product_name??"").trim();if(!raw)return homeLanguage()==="en"?"Name unavailable":"পণ্যের নাম দেওয়া হয়নি";if(homeLanguage()==="en")return raw;if(/[\u0980-\u09FF]/.test(raw))return raw;return BENGALI_PRODUCT_NAMES[raw.toLocaleLowerCase("en")]||raw;}
+function productCardHtml(p) {
+ const name=displayProductName(p);
+ return `<article class="card"><div class="pic">${p.image_url?`<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(name)}" loading="lazy">`:'📦'}</div><div class="info"><div class="name">${escapeHtml(name)}</div><div class="price">${formatMoney(p.price)}</div><button class="add" type="button" data-add-product="${p.id}">কার্টে যোগ করুন</button></div></article>`;
+}
+function bindProductButtons(root){root.querySelectorAll('[data-add-product]').forEach(b=>b.addEventListener('click',()=>{const p=products.find(x=>String(x.id)===b.dataset.addProduct);if(p)addCart(p);}));}
+let bestSellingProducts=[];
+function renderHomeSections(){
+ const markup=list=>list.length?list.slice(0,10).map(productCardHtml).join(''):'<div class="rail-empty">এই মুহূর্তে কোনো অনুমোদিত পণ্য নেই।</div>';
+ [['featuredRail',products],['bestSellingRail',bestSellingProducts],['newArrivalsRail',products.slice(0,10)]].forEach(([id,list])=>{const el=document.getElementById(id);if(el){el.innerHTML=markup(list);bindProductButtons(el);}});
+}
+function normalizeCategory(value) {
+ return String(value || '').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('bn-BD');
+}
+// Match Bengali storefront categories with legacy English category values
+// already stored by vendors in the Staging/production-compatible catalogue.
+const CATEGORY_ALIASES = {
+ 'মুদি': ['মুদি','grocery','groceries','food','staples'],
+ 'ফল ও সবজি': ['ফল ও সবজি','fruits & vegetables','fruits and vegetables','fruit','fruits','vegetable','vegetables','produce'],
+ 'গৃহস্থালি': ['গৃহস্থালি','household','home','home & kitchen','home and kitchen','home appliances'],
+ 'ব্যক্তিগত যত্ন': ['ব্যক্তিগত যত্ন','personal care','beauty','health & beauty','health and beauty'],
+ 'ইলেকট্রনিক্স': ['ইলেকট্রনিক্স','electronics','electronic','mobile','mobiles','phone','phones','smartphone','smartphones','computer','computers','accessories'],
+ 'ফ্যাশন': ['ফ্যাশন','fashion','clothing','apparel','garments','shoes','shoe','footwear','watches','watch']
+};
+function productMatchesCategory(productCategory, selectedCategory) {
+ const selected=normalizeCategory(selectedCategory);
+ if(!selected || selected===normalizeCategory('সব')) return true;
+ const aliases=CATEGORY_ALIASES[selectedCategory] || [selectedCategory];
+ return aliases.some(alias=>normalizeCategory(alias)===normalizeCategory(productCategory));
+}
+function render() {
+ const selectedCategory=normalizeCategory(category);
+ const list=products.filter(p=>productMatchesCategory(p.category,category)&&String(p.name||'').toLocaleLowerCase('bn-BD').includes(query.toLocaleLowerCase('bn-BD')));
+ const grid=document.getElementById('grid');
+ const heading=document.getElementById('productsHeading');
+ if(heading) heading.textContent=selectedCategory===normalizeCategory('সব')?'সব অনুমোদিত পণ্য':category+' ক্যাটাগরির পণ্য';
+ grid.innerHTML=list.length?list.map(productCardHtml).join(''):'<div class="empty">'+(selectedCategory===normalizeCategory('সব')?'কোনো অনুমোদিত পণ্য পাওয়া যায়নি।':'এই ক্যাটাগরিতে এখনো কোনো অনুমোদিত পণ্য নেই।')+'</div>';
+ bindProductButtons(grid);renderHomeSections();
+}
+
+
+
+function addCart(product) {
+  const existing = cartItems.find(
+   item => item.id === product.id
+  );
+
+  if (existing) {
+    existing.quantity++;
+  } else {
+    cartItems.push({
+  id: product.id,
+  vendor_id: product.vendor_id,
+  shop_name: product.shop_name || "",
+  brand: product.brand || product.brand_name || "",
+  name: product.name,
+  price: Number(product.price),
+  image_url: product.image_url || "",
+  quantity: 1
+});
+  }
+
+  renderCart();
+  
+  const notice = document.getElementById("notice");
+  notice.style.display = "block";
+  notice.textContent = `“${displayProductName(product)}” কার্টে যোগ হয়েছে।`;
+
+  setTimeout(() => notice.style.display = "none", 2200);
+}
+
+function renderCart() {
+  const cartItemsBox = document.getElementById("cartItems");
+  const cartTotalBox = document.getElementById("cartTotal");
+
+  const totalQuantity = cartItems.reduce(
+    (sum, item) => sum + item.quantity, 0
+  );
+
+  const totalPrice = cartItems.reduce(
+    (sum, item) => sum + item.price * item.quantity, 0
+  );
+
+  document.querySelector("#cartLink .cart-label").textContent =
+    `কার্ট (${formatNumber(totalQuantity)})`;
+
+  cartTotalBox.textContent =
+    "৳" + totalPrice.toLocaleString(homeLanguage()==='bn'?'bn-BD':'en-BD');
+
+  if (cartItems.length === 0) {
+    cartItemsBox.textContent = "আপনার কার্ট এখন খালি।";
+    return;
+  }
+
+  cartItemsBox.innerHTML = cartItems.map((item, index) => `
+    <article class="cart-item-card">
+      <div class="cart-item-image">${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(displayProductName(item))}" loading="lazy">` : '<span aria-hidden="true">📦</span>'}</div>
+      <div class="cart-item-details">
+        <h3 class="cart-item-name">${escapeHtml(displayProductName(item))}</h3>
+        ${item.brand ? `<p class="cart-item-variant">ব্র্যান্ড: ${escapeHtml(item.brand)}</p>` : ''}
+        ${item.shop_name ? `<p class="cart-item-variant">দোকান: ${escapeHtml(item.shop_name)}</p>` : ''}
+        ${item.variant_label ? `<p class="cart-item-variant">${escapeHtml(item.variant_label)}</p>` : ''}
+        <p class="cart-item-unit-price">প্রতি পিস: <strong>${formatMoney(item.price)}</strong></p>
+        <div class="cart-item-actions">
+          <div class="cart-quantity-control" aria-label="পণ্যের পরিমাণ">
+            <button type="button" data-action="minus" data-index="${index}" aria-label="একটি কমান">−</button>
+            <strong>${formatNumber(item.quantity)}</strong>
+            <button type="button" data-action="plus" data-index="${index}" aria-label="একটি বাড়ান">+</button>
+          </div>
+          <button class="cart-remove-button" type="button" data-action="remove" data-index="${index}">সরিয়ে দিন</button>
+        </div>
+      </div>
+      <div class="cart-item-subtotal"><span>মোট</span><strong>${formatMoney(item.price * item.quantity)}</strong></div>
+    </article>
+  `).join("");
+}
+
+document.getElementById("cartItems").addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+
+  const index = Number(button.dataset.index);
+  const item = cartItems[index];
+
+  if (!item) return;
+
+  if (button.dataset.action === "plus") {
+    item.quantity++;
+  } else if (button.dataset.action === "minus") {
+    item.quantity--;
+    if (item.quantity <= 0) cartItems.splice(index, 1);
+  } else if (button.dataset.action === "remove") {
+    cartItems.splice(index, 1);
+  }
+
+  renderCart();
+});
+
+
+async function loadProducts() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = '<div class="empty">পণ্য লোড হচ্ছে...</div>';
+
+  const normalizeProducts = rows => (Array.isArray(rows) ? rows : []).map(p => ({
+    name: String(p.name || ""),
+    id: p.id,
+    category: p.category || "",
+    price: p.price,
+    vendor_id: p.vendor_id,
+    image_url: p.image_url || ""
+  }));
+
+  try {
+    const response = await fetch(API_URL + "/api/products", { headers: { "Accept": "application/json" } });
+    const data = await response.json();
+    if (!response.ok || !data.success || !Array.isArray(data.products)) {
+      throw new Error(data.message || "অনুমোদিত পণ্যের তালিকা পাওয়া যায়নি");
+    }
+
+    // Load the primary approved catalogue first. A secondary rail failure must
+    // never hide products that were already loaded successfully.
+    products = normalizeProducts(data.products);
+    bestSellingProducts = products.slice();
+    render();
+
+    try {
+      const bestResponse = await fetch(API_URL + "/api/products?sort=bestselling", {
+        headers: { "Accept": "application/json" }
+      });
+      const bestData = await bestResponse.json();
+      if (bestResponse.ok && bestData.success && Array.isArray(bestData.products)) {
+        bestSellingProducts = normalizeProducts(bestData.products);
+      }
+    } catch (secondaryError) {
+      console.warn("Best-selling rail unavailable; showing approved products as fallback.", secondaryError);
+    }
+    renderHomeSections();
+  } catch (error) {
+    console.error("Approved product catalogue failed:", error);
+    grid.innerHTML = '<div class="empty">অনুমোদিত পণ্য লোড করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</div>';
+    ["featuredRail", "bestSellingRail", "newArrivalsRail"].forEach(id => {
+      const rail = document.getElementById(id);
+      if (rail) rail.innerHTML = '<div class="rail-empty">পণ্য সাময়িকভাবে পাওয়া যাচ্ছে না।</div>';
+    });
+  }
+}
+
+document.querySelectorAll('.cat').forEach(button => {
+  button.setAttribute('aria-pressed', button.classList.contains('active') ? 'true' : 'false');
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.cat').forEach(x => {
+      x.classList.remove('active');
+      x.setAttribute('aria-pressed','false');
+    });
+    button.classList.add('active');
+    button.setAttribute('aria-pressed','true');
+    category = button.dataset.cat || 'সব';
+    render();
+    const productSection=document.querySelector('.all-products');
+    if(productSection) productSection.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+});
+
+document.getElementById('searchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  query = document.getElementById('q').value;
+  render();
+  document.getElementById('products').scrollIntoView({
+    behavior: 'smooth'
+  });
+});
+
+document.getElementById('cartLink').addEventListener('click', e => {
+  e.preventDefault();
+
+  const section = document.getElementById('cartSection');
+  section.style.display = 'block';
+
+  renderCart();
+
+  section.scrollIntoView({
+    behavior: 'smooth'
+  });
+});
+
+
+(function(){const slides=[...document.querySelectorAll('.hero-slide')],dots=[...document.querySelectorAll('#heroDots button')];if(!slides.length)return;let i=0,t;function show(n){i=(n+slides.length)%slides.length;slides.forEach((s,k)=>s.classList.toggle('active',k===i));dots.forEach((d,k)=>d.classList.toggle('active',k===i));}function restart(){clearInterval(t);t=setInterval(()=>show(i+1),5000);}document.getElementById('heroPrev')?.addEventListener('click',()=>{show(i-1);restart()});document.getElementById('heroNext')?.addEventListener('click',()=>{show(i+1);restart()});dots.forEach((d,k)=>d.addEventListener('click',()=>{show(k);restart()}));document.querySelector('.hero-shell')?.addEventListener('mouseenter',()=>clearInterval(t));document.querySelector('.hero-shell')?.addEventListener('mouseleave',restart);show(0);restart();})();
+document.querySelectorAll('[data-scroll]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.scroll)?.scrollBy({left:(b.dataset.dir==='next'?1:-1)*250,behavior:'smooth'})));
+loadProducts();
+
+  
+// API_URL already declared above
+
+const authSection = document.getElementById("auth");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const authMessage = document.getElementById("authMessage");
+
+function openAuth(type) {
+  if (type === "login") {
+    loginForm.reset();
+    const buyerPassword = document.getElementById("buyerLoginPassword");
+    const showBuyerPassword = document.getElementById("showBuyerPassword");
+    if (buyerPassword) { buyerPassword.value = ""; buyerPassword.type = "password"; }
+    if (showBuyerPassword) showBuyerPassword.checked = false;
+    const buyerIdentifier = loginForm.querySelector('[name="email"]');
+    if (buyerIdentifier) buyerIdentifier.value = "";
+  }
+  authSection.style.display = "block";
+  loginForm.style.display = type === "login" ? "block" : "none";
+  registerForm.style.display = type === "register" ? "block" : "none";
+  authMessage.textContent = "";
+  authSection.scrollIntoView({ behavior: "smooth" });
+}
+
+
+document.getElementById("showRegister").onclick = () => openAuth("register");
+
+let verifiedRegistrationPhone = "";
+
+const registrationPhoneInput = document.getElementById("registrationPhone");
+const registrationOtpMessage = document.getElementById("registrationOtpMessage");
+const registrationOtpControls = document.getElementById("registrationOtpControls");
+
+registrationPhoneInput.addEventListener("input", () => {
+  verifiedRegistrationPhone = "";
+  registrationOtpControls.style.display = "none";
+  registrationOtpMessage.textContent = "ফোন নম্বর পরিবর্তন করলে আবার ওটিপি যাচাই করতে হবে।";
+});
+
+document.getElementById("requestRegistrationOtp").addEventListener("click", async () => {
+  const phone = registrationPhoneInput.value.trim();
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+    registrationOtpMessage.textContent = "আন্তর্জাতিক ফরম্যাটে ফোন নম্বর দিন, যেমন +8801XXXXXXXXX";
+    return;
+  }
+  registrationOtpMessage.textContent = "ওটিপি অনুরোধ করা হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/auth/otp/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "ওটিপি পাঠানো যায়নি।");
+    registrationOtpControls.style.display = "block";
+    if (result.mode === "test" && result.test_otp) {
+      registrationOtpMessage.textContent = "পরীক্ষামূলক ওটিপি: " + result.test_otp + " (শুধু Test Mode; এটি লাইভ SMS নয়)।";
+    } else {
+      registrationOtpMessage.textContent = result.message || "ওটিপি পাঠানো হয়েছে।";
+    }
+  } catch (error) {
+    registrationOtpMessage.textContent = error.message;
+  }
+});
+
+document.getElementById("verifyRegistrationOtp").addEventListener("click", async () => {
+  const phone = registrationPhoneInput.value.trim();
+  const otp = document.getElementById("registrationOtp").value.trim();
+  if (!/^\+[1-9]\d{7,14}$/.test(phone) || !/^\d{6}$/.test(otp)) {
+    registrationOtpMessage.textContent = "সঠিক ফোন নম্বর ও ৬ সংখ্যার ওটিপি দিন।";
+    return;
+  }
+  registrationOtpMessage.textContent = "ওটিপি যাচাই হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/auth/otp/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, otp })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "ওটিপি যাচাই হয়নি।");
+    verifiedRegistrationPhone = phone;
+    registrationOtpMessage.textContent = "ফোন নম্বর যাচাই সফল হয়েছে। এখন অ্যাকাউন্ট তৈরি করতে পারবেন।";
+  } catch (error) {
+    verifiedRegistrationPhone = "";
+    registrationOtpMessage.textContent = error.message;
+  }
+});
+
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const data = Object.fromEntries(new FormData(registerForm));
+  const email = String(data.email || "").trim();
+  const phone = String(data.phone || "").trim();
+  if (!email) {
+    authMessage.textContent = "লগইনের জন্য একটি ইমেইল ঠিকানা দিতে হবে।";
+    return;
+  }
+  if (phone && verifiedRegistrationPhone !== phone) {
+    authMessage.textContent = "ফোন নম্বর দিয়ে অ্যাকাউন্ট খুলতে আগে ওটিপি যাচাই করুন।";
+    return;
+  }
+
+  authMessage.textContent = "অ্যাকাউন্ট তৈরি হচ্ছে...";
+
+  try {
+    const response = await fetch(API_URL + "/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, role: "buyer" })
+    });
+
+    const result = await response.json();
+
+    authMessage.textContent = result.message ||
+      (response.ok ? "অ্যাকাউন্ট তৈরি হয়েছে!" : "রেজিস্ট্রেশন ব্যর্থ হয়েছে।");
+
+  if (response.ok && result.success) {
+    registerForm.reset();
+    authMessage.textContent = "Registration successful. Please log in with your new account.";
+    window.location.assign("login.html?registered=1");
+  }
+
+  } catch (error) {
+    authMessage.textContent = "সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।";
+    console.error(error);
+  }
+});
+
+  document.getElementById("showBuyerPassword").addEventListener("change",e=>{document.getElementById("buyerLoginPassword").type=e.target.checked?"text":"password";});
+
+  loginForm.addEventListener("submit", (e) => { e.preventDefault(); window.open("login.html", "_blank", "noopener"); });
+
+  // ONLINEBAZAR ACCOUNT DASHBOARD
+
+function updateAccountUI() {
+  // The homepage is public storefront only. Keep Login visible for every visitor,
+  // including users with a saved session. Account details and order history live in buyer.html.
+  const loginLink = document.getElementById("loginLink");
+  const accountInfo = document.getElementById("accountInfo");
+  const dashboard = document.getElementById("buyerDashboard");
+  const authSection = document.getElementById("auth");
+  if (loginLink) loginLink.style.display = "inline-flex";
+  if (accountInfo) accountInfo.style.display = "none";
+  if (dashboard) dashboard.style.display = "none";
+  if (authSection) authSection.style.display = "none";
+}
+
+updateAccountUI();
+
+  // LOAD BUYER ORDERS
+async function loadMyOrders() {
+  
+  const token = localStorage.getItem("onlinebazar_staging_token");
+  const ordersList = document.getElementById("ordersList");
+
+  if (!token || !ordersList) return;
+
+  ordersList.textContent = "আপনার অর্ডার লোড হচ্ছে...";
+
+  try {
+    const response = await fetch(API_URL + "/api/my-orders", {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      ordersList.textContent = result.message || "অর্ডার লোড করা যায়নি।";
+      return;
+    }
+
+    if (!result.orders || result.orders.length === 0) {
+      ordersList.textContent = "আপনার এখনো কোনো অর্ডার নেই।";
+      return;
+    }
+
+    ordersList.innerHTML = "";
+
+    result.orders.forEach(order => {
+      const card = document.createElement("div");
+      card.style.cssText =
+        "border:1px solid #ddd;padding:15px;margin:12px 0;border-radius:10px";
+
+      const title = document.createElement("h4");
+      title.textContent = "অর্ডার #" + order.id;
+
+      const date = document.createElement("p");
+      date.textContent = "তারিখ: " + order.created_at;
+
+      const total = document.createElement("p");
+      total.textContent = "মোট মূল্য: ৳" + formatMoney(order.total_amount);
+
+      const status = document.createElement("p");
+      status.textContent = "অর্ডারের অবস্থা: " + order.order_status;
+
+      const payment = document.createElement("p");
+      payment.textContent = "পেমেন্ট: " + order.payment_status;
+
+      card.append(title, date, total, status, payment);
+
+      (order.items || []).forEach(item => {
+        const product = document.createElement("p");
+        product.textContent =
+          item.product_name + " — " + item.quantity +
+          " টি × ৳" + formatMoney(item.unit_price);
+        card.appendChild(product);
+      });
+
+      ordersList.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    ordersList.textContent = "সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।";
+  }
+}
+
+// LOAD ORDERS AFTER LOGIN
+loadMyOrders();
+
+  
+
+// OPEN CHECKOUT SECTION
+document.getElementById("checkoutButton").addEventListener("click", () => {
+  if (cartItems.length === 0) {
+    alert("আপনার কার্টে কোনো পণ্য নেই।");
+    return;
+  }
+
+  const totalPrice = cartItems.reduce(
+    (sum, item) => sum + item.price * item.quantity, 0
+  );
+
+  document.getElementById("checkoutTotal").textContent =
+    "৳" + totalPrice.toLocaleString(homeLanguage()==='bn'?'bn-BD':'en-BD');
+
+  const checkoutSection = document.getElementById("checkoutSection");
+  checkoutSection.style.display = "block";
+  loadSavedBuyerAddresses();
+  checkoutSection.scrollIntoView({ behavior: "smooth" });
+});
+// END CHECKOUT SECTION
+
+
+// ONLINEBAZAR: CHECKOUT ওটিপি + PASSWORDLESS BUYER SESSION
+let checkoutIdempotencyKey = "";
+let checkoutOtpExpiresAt = 0;
+let checkoutOtpTimerHandle = null;
+let checkoutOtpRequested = false;
+const checkoutApi = "https://royal-cloud-1518.mhasanshafi700.workers.dev";
+let savedCheckoutAddresses=[];
+function applySavedCheckoutAddress(id){
+ const a=savedCheckoutAddresses.find(x=>String(x.id)===String(id));if(!a)return;
+ document.getElementById("customerName").value=a.recipient_name||"";
+ document.getElementById("customerPhone").value=a.phone||"";
+ document.getElementById("customerAddress").value=[a.address_line,a.area,a.city,a.postal_code].filter(Boolean).join(", ");
+}
+async function loadSavedBuyerAddresses(){
+ const token=localStorage.getItem("onlinebazar_staging_token");if(!token)return;
+ try{
+  const response=await fetch(checkoutApi+"/api/buyer/addresses",{headers:{Authorization:"Bearer "+token}});
+  const data=await response.json();if(!response.ok||!data.success)return;
+  savedCheckoutAddresses=data.addresses||[];if(!savedCheckoutAddresses.length)return;
+  const picker=document.getElementById("savedBuyerAddressPicker"),select=document.getElementById("savedBuyerAddressSelect");
+  select.innerHTML='<option value="">নতুন ঠিকানা লিখুন</option>'+savedCheckoutAddresses.map(a=>'<option value="'+String(a.id)+'">'+String(a.address_label||"ঠিকানা")+" — "+String(a.address_line||"")+", "+String(a.city||"")+(Number(a.is_default)===1?" (প্রধান)":"")+'</option>').join("");
+  picker.hidden=false;
+  const preferred=savedCheckoutAddresses.find(a=>Number(a.is_default)===1)||savedCheckoutAddresses[0];
+  if(preferred){select.value=String(preferred.id);applySavedCheckoutAddress(preferred.id);}
+ }catch(_){}
+}
+document.getElementById("savedBuyerAddressSelect").addEventListener("change",e=>{if(e.target.value)applySavedCheckoutAddress(e.target.value);});
+function normalizeCheckoutPhone(value) {
+  let phone=String(value||"").replace(/[\s()-]/g,"");
+  if(/^01[3-9]\d{8}$/.test(phone)) phone="+88"+phone;
+  else if(/^8801[3-9]\d{8}$/.test(phone)) phone="+"+phone;
+  return phone;
+}
+function stopCheckoutOtpTimer(){if(checkoutOtpTimerHandle){clearInterval(checkoutOtpTimerHandle);checkoutOtpTimerHandle=null;}}
+function startCheckoutOtpTimer(seconds){
+  stopCheckoutOtpTimer();
+  checkoutOtpExpiresAt=Date.now()+seconds*1000;
+  const timer=document.getElementById("checkoutOtpTimer");
+  const button=document.getElementById("placeOrderButton");
+  const resend=document.getElementById("resendCheckoutOtp");
+  const tick=()=>{
+    const remaining=Math.max(0,Math.ceil((checkoutOtpExpiresAt-Date.now())/1000));
+    timer.textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
+    if(remaining<=0){
+      stopCheckoutOtpTimer();
+      document.getElementById("checkoutOtpMessage").textContent="ওটিপি-এর মেয়াদ শেষ হয়েছে। নতুন ওটিপি নিন।";
+      button.disabled=true;resend.hidden=false;
+    }
+  };
+  tick();checkoutOtpTimerHandle=setInterval(tick,250);
+}
+async function requestCheckoutOtp(){
+  const phone=normalizeCheckoutPhone(document.getElementById("customerPhone").value);
+  if(!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error("সঠিক ফোন নম্বর দিন, যেমন 01XXXXXXXXX অথবা +8801XXXXXXXXX");
+  document.getElementById("customerPhone").value=phone;
+  const response=await fetch(checkoutApi+"/api/checkout/otp/request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone})});
+  const result=await response.json();
+  if(!response.ok||!result.success) throw new Error(result.message||"ওটিপি পাঠানো যায়নি");
+  checkoutOtpRequested=true;
+  document.getElementById("checkoutOtpPanel").hidden=false;
+  document.getElementById("checkoutOtp").value="";
+  document.getElementById("checkoutOtpMessage").textContent="ফোনে ওটিপি পাঠানো হয়েছে। Staging Test ওটিপি: "+(result.test_otp||"SMS Gateway চালু হলে SMS পাবেন");
+  document.getElementById("resendCheckoutOtp").hidden=true;
+  const button=document.getElementById("placeOrderButton");
+  button.textContent="ওটিপি যাচাই করে অর্ডার নিশ্চিত করুন";button.disabled=false;
+  startCheckoutOtpTimer(Number(result.expires_in_seconds)||90);
+}
+document.getElementById("resendCheckoutOtp").addEventListener("click",async()=>{
+  const resend=document.getElementById("resendCheckoutOtp");resend.disabled=true;
+  try{await requestCheckoutOtp();}
+  catch(error){document.getElementById("checkoutOtpMessage").textContent=error.message;resend.hidden=false;}
+  finally{resend.disabled=false;}
+});
+document.getElementById("checkoutForm").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  if(!cartItems.length){alert("আপনার কার্টে কোনো পণ্য নেই।");return;}
+  const button=document.getElementById("placeOrderButton");
+  if(!checkoutOtpRequested){
+    button.disabled=true;button.textContent="ওটিপি পাঠানো হচ্ছে...";
+    try{await requestCheckoutOtp();}
+    catch(error){alert(error.message);button.disabled=false;button.textContent="ওটিপি নিয়ে অর্ডার নিশ্চিত করুন";}
+    return;
+  }
+  if(Date.now()>=checkoutOtpExpiresAt){stopCheckoutOtpTimer();button.disabled=true;document.getElementById("resendCheckoutOtp").hidden=false;document.getElementById("checkoutOtpMessage").textContent="ওটিপি-এর মেয়াদ শেষ হয়েছে। নতুন ওটিপি নিন।";return;}
+  const otp=document.getElementById("checkoutOtp").value.trim();
+  if(!/^\d{6}$/.test(otp)){alert("৬ সংখ্যার ওটিপি লিখুন।");return;}
+  button.disabled=true;button.textContent="ওটিপি যাচাই হচ্ছে...";
+  try{
+    const response=await fetch(checkoutApi+"/api/checkout",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":checkoutIdempotencyKey||(checkoutIdempotencyKey=(crypto.randomUUID?crypto.randomUUID():"ob-"+Date.now()+"-"+Math.random().toString(36).slice(2)))},body:JSON.stringify({
+      name:document.getElementById("customerName").value.trim(),
+      email:document.getElementById("customerEmail").value.trim(),
+      phone:normalizeCheckoutPhone(document.getElementById("customerPhone").value),
+      address:document.getElementById("customerAddress").value.trim(),
+      note:document.getElementById("orderNote").value.trim(),
+      otp,payment_method:"COD",items:cartItems.map(item=>({product_id:item.id,quantity:item.quantity}))
+    })});
+    const result=await response.json();
+    if(!response.ok||!result.success||!result.token||!result.user)throw new Error(result.message||"ওটিপি যাচাই বা অর্ডার নিশ্চিত করা যায়নি।");
+    localStorage.setItem("onlinebazar_staging_token",result.token);
+    localStorage.setItem("onlinebazar_staging_user",JSON.stringify(result.user));
+    stopCheckoutOtpTimer();checkoutIdempotencyKey="";cartItems=[];renderCart();
+    window.location.replace("buyer.html?order="+encodeURIComponent(result.order_id));
+  }catch(error){
+    document.getElementById("checkoutOtpMessage").textContent=error.message||"অর্ডার নিশ্চিত করা যায়নি।";
+    if(/মেয়াদ|পাওয়া যায়নি|ইতিমধ্যে ব্যবহার/i.test(error.message||"")){
+      stopCheckoutOtpTimer();button.disabled=true;document.getElementById("resendCheckoutOtp").hidden=false;
+    }else button.disabled=false;
+  }finally{if(!button.disabled)button.textContent="ওটিপি যাচাই করে অর্ডার নিশ্চিত করুন";}
+});
+// END ONLINEBAZAR COD ORDER
+
+
+</script>
+  
+<script src="assets/language-switch.js" defer></script></body>
+</html>

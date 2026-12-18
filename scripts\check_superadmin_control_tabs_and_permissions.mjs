@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const dash=fs.readFileSync("staging/admin-dashboard.html","utf8");
+const worker=fs.readFileSync("backend/OnlineBazar-Worker-Phase3.candidate.js","utf8");
+assert.match(dash,/href="admin-dashboard\.html\?control=admins" target="_blank"/);
+assert.match(dash,/href="admin-dashboard\.html\?control=employees" target="_blank"/);
+assert.match(dash,/requestedControl==="admins".*loadAdminUsers\(\)/s);
+assert.match(dash,/requestedControl==="employees".*loadStaffAccounts\(\).*loadStaffAccessAdminPanel\(\)/s);
+assert.match(dash,/dataset\.defaultPanel\|\|pageId/);
+assert.match(dash,/append\(root\);/);
+assert.match(dash,/permissionEntries\.filter\(\(\[key\]\)=>key\.startsWith\("pages\."\)\)/);
+assert.match(dash,/input\[name="additionalAdminPermission"\]:checked/);
+assert.match(worker,/const permissions = \[\.\.\.new Set\(body\.permissions\)\]/);
+assert.match(worker,/permissions:Array\.isArray\(permissions\)\?permissions:\[\]/);
+assert.match(worker,/JSON\.parse\(row\.permissions_json \|\| "\[\]"\)/);
+assert.doesNotMatch(worker,/const permissions = \[\.\.\.ADMIN_PERMISSION_KEYS\]/);
+console.log("PASS: Super Admin controls open in new tabs, route to populated panels, and create/edit only saved page permissions.");

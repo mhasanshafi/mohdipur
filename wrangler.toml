@@ -1,0 +1,15 @@
+name = "royal-cloud-1518"
+main = "backend/OnlineBazar-Worker-Phase3.candidate.js"
+account_id = "5f1cb0bbc01582c3a6daf9b516b36a56"
+compatibility_date = "2026-12-06"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "onlinebazar-staging-db"
+database_id = "f551940d-25a8-4821-88c6-ef3c9bc21430"
+
+[vars]
+APP_ENV = "staging"
+OTP_MODE = "test"
+STAGING_ALLOWED_ORIGINS = "https://onlinebazar-staging.pages.dev,https://royal-cloud-1518.mhasanshafi700.workers.dev"

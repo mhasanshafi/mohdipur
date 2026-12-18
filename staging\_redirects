@@ -1,0 +1,6 @@
+# OnlineBazar Staging Cloudflare Pages redirects
+# Intentionally no custom .html rewrites here.
+# Cloudflare Pages serves /vendor, /admin, /delivery, /rider-login,
+# and /policies from their matching .html files using native clean URLs.
+/admin /admin-dashboard.html 302
+# The homepage is served from / (index.html).

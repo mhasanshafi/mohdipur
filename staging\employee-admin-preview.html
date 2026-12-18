@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnlineBazar — Employee Dashboard</title>
+<link rel="stylesheet" href="assets/responsive.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#182538;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{min-height:88px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 28px;background:linear-gradient(110deg,#132b48,#176b75);color:#fff;box-shadow:0 5px 20px #102a431c}
+.brand img{display:block;width:130px;max-height:58px;object-fit:contain}
+.top h1{grid-column:2;margin:0;text-align:center;font-size:clamp(19px,2.4vw,28px);font-weight:750}
+main{width:100%;max-width:none;margin:0 auto;padding:24px 28px 32px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:#fff;border:1px solid #e2e9f1;border-radius:14px;padding:20px;box-shadow:0 4px 16px #17255408}
+.card h2{font-size:18px;margin:0 0 8px}
+.card p{margin:0;color:#627086;line-height:1.6}
+.error{padding:14px;background:#fff0f0;color:#8a2020;border-radius:10px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top{padding:12px 16px}}
+@media(max-width:600px){.top{grid-template-columns:1fr}.brand{display:none}.top h1{grid-column:1}.grid{grid-template-columns:1fr}main{padding:18px 12px 24px}}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="index.html" aria-label="OnlineBazar Home"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a>
+<h1 id="title">Employee Dashboard</h1>
+</header>
+<main><section id="workspace" class="grid" aria-live="polite"></section></main>
+<script>
+"use strict";
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";
+const token=sessionStorage.getItem("onlinebazar_staging_token")||localStorage.getItem("onlinebazar_staging_token")||"";
+const roles=[
+["manager","Manager",[["Team Overview","টিমের সার্বিক অবস্থা ও কর্মীদের অগ্রগতি।"],["Operations","দৈনন্দিন পরিচালন কার্যক্রম।"],["Tasks","বরাদ্দকৃত কাজ ও অগ্রাধিকার।"]]],
+["assistant_manager","Assistant Manager",[["Team Support","ম্যানেজার ও টিমকে সহায়তা।"],["Assigned Tasks","বরাদ্দকৃত কাজ ও অগ্রগতি।"],["Team Updates","টিমের দৈনন্দিন আপডেট।"]]],
+["marketing_manager","Marketing Manager",[["Campaign Overview","মার্কেটিং ক্যাম্পেইনের সারাংশ।"],["Marketing Tasks","মার্কেটিং কার্যক্রম ও দায়িত্ব।"],["Performance Reports","ক্যাম্পেইন ও পারফরম্যান্স রিপোর্ট।"]]],
+["assistant_marketing_manager","Assistant Marketing Manager",[["Campaign Support","ক্যাম্পেইন পরিচালনায় সহায়তা।"],["Content & Promotion","কনটেন্ট ও প্রচারণার কাজ।"],["Assigned Tasks","বরাদ্দকৃত কাজ ও অগ্রগতি।"]]],
+["hr_manager","HR Manager",[["People Overview","কর্মীদের সার্বিক তথ্য।"],["Recruitment","নিয়োগ কার্যক্রম।"],["HR Tasks","মানবসম্পদ বিভাগের কাজ।"]]],
+["operations_manager","Operations Manager",[["Operations Overview","অপারেশনের সারাংশ।"],["Process Monitoring","প্রক্রিয়া পর্যবেক্ষণ।"],["Assigned Tasks","বরাদ্দকৃত কাজ।"]]],
+["accounts_manager","Accounts Manager",[["Accounts Overview","হিসাব বিভাগের সারাংশ।"],["Financial Records","আর্থিক রেকর্ড।"],["Accounts Reports","হিসাব ও আর্থিক রিপোর্ট।"]]],
+["hr_assistant","HR Assistant",[["HR Support","HR বিভাগের সহায়ক কাজ।"],["Employee Records","কর্মী সংক্রান্ত রেকর্ড।"],["Recruitment Support","নিয়োগ কার্যক্রমে সহায়তা।"]]],
+["marketing_assistant","Marketing Assistant",[["Campaign Support","ক্যাম্পেইনে সহায়তা।"],["Content & Promotion","কনটেন্ট ও প্রচারণা।"],["Marketing Updates","মার্কেটিং আপডেট।"]]],
+["general_assistant","General Assistant",[["General Support","সাধারণ অফিস সহায়তা।"],["Assigned Tasks","বরাদ্দকৃত কাজ।"],["Daily Updates","দৈনন্দিন আপডেট।"]]],
+["customer_support_assistant","Customer Support Assistant",[["Customer Queries","গ্রাহকের প্রশ্ন ও অনুরোধ।"],["Support Follow-up","গ্রাহক সহায়তার ফলো-আপ।"],["Service Updates","সেবা সংক্রান্ত আপডেট।"]]],
+["accounts_assistant","Accounts Assistant",[["Accounts Support","হিসাব বিভাগের সহায়তা।"],["Record Preparation","হিসাবের রেকর্ড প্রস্তুতি।"],["Payment Records","পেমেন্ট রেকর্ড।"]]],
+["inventory_assistant","Inventory Assistant",[["Inventory Overview","পণ্যের মজুতের সারাংশ।"],["Stock Records","স্টক রেকর্ড।"],["Inventory Updates","মজুত সংক্রান্ত আপডেট।"]]],
+["staff","Staff",[["My Tasks","নিজের বরাদ্দকৃত কাজ।"],["Updates","কাজের আপডেট।"]]],
+["staff_supervisor","Staff Supervisor",[["Staff Overview","কর্মীদের সারাংশ।"],["Shift & Attendance","শিফট ও উপস্থিতি।"],["Team Tasks","টিমের কাজ।"]]],
+["transport_manager","Transport Manager",[["Transport Overview","পরিবহন কার্যক্রমের সারাংশ।"],["Vehicle Coordination","যানবাহন সমন্বয়।"],["Transport Tasks","পরিবহন সংক্রান্ত কাজ।"]]],
+["sales_manager","Sales Manager",[["Sales Overview","বিক্রয় কার্যক্রমের সারাংশ।"],["Sales Targets","বিক্রয় লক্ষ্যমাত্রা।"],["Sales Reports","বিক্রয় রিপোর্ট।"]]],
+["sales_supervisor","Sales Supervisor",[["Sales Team Overview","বিক্রয় টিমের সারাংশ।"],["Sales Tasks","বিক্রয় সংক্রান্ত কাজ।"],["Sales Follow-up","বিক্রয় ফলো-আপ।"]]]
+];
+const params=new URLSearchParams(location.search);
+let role=params.get("role")||sessionStorage.getItem("onlinebazar_employee_dashboard_role")||localStorage.getItem("onlinebazar_employee_dashboard_role")||"";
+const selected=roles.find(x=>x[0]===role);
+const taskDelegationRoles=new Set(["manager","assistant_manager","hr_manager","marketing_manager","assistant_marketing_manager","operations_manager","accounts_manager","staff_supervisor","transport_manager","sales_manager","sales_supervisor"]);
+if(selected&&!params.has("role")){
+ const url=new URL(location.href);url.searchParams.set("role",role);history.replaceState(null,"",url.pathname+url.search+url.hash);
+}
+if(selected){
+ sessionStorage.setItem("onlinebazar_employee_dashboard_role",role);
+ localStorage.setItem("onlinebazar_employee_dashboard_role",role);
+ document.title="OnlineBazar — "+selected[1]+" Dashboard";
+ document.getElementById("title").textContent=selected[1]+" Dashboard";
+}else{
+ document.getElementById("title").textContent="Employee Dashboard";
+}
+async function renderStaffWorkAdmin(root){
+ selected[2].forEach(([name,description])=>{const card=document.createElement("article");card.className="card";const heading=document.createElement("h2"),body=document.createElement("p");heading.textContent=name;body.textContent=description;card.append(heading,body);root.append(card)});
+ if(!taskDelegationRoles.has(role)){
+  const note=document.createElement("article");note.className="card";
+  const heading=document.createElement("h2"),body=document.createElement("p");
+  heading.textContent="নিজ দায়িত্ব ও বরাদ্দকৃত কাজ";
+  body.textContent="এই পদের কর্মী নিজের দায়িত্ব অনুযায়ী কাজ সম্পন্ন করবে, অগ্রগতি জানাবে এবং প্রয়োজন হলে কাজ জমা দেবে। অন্য কর্মীকে কাজ বরাদ্দ বা তাদের কাজ অনুমোদনের সুবিধা এই রোলে নেই।";
+  note.append(heading,body);root.append(note);return;
+ }
+ const response=await fetch(API+"/api/admin/staff-work-items?role="+encodeURIComponent(role),{headers:{Authorization:"Bearer "+token}}),data=await response.json();
+ if(!response.ok||!data.success)throw Error(data.message||"কাজের তালিকা লোড হয়নি");
+ const staff=data.staff||[],items=data.items||[];
+ const section=document.createElement("section");section.className="admin-work";
+ section.innerHTML='<h2>কাজ বরাদ্দ ও কর্মীদের কাজ পর্যালোচনা</h2><p>নির্বাচিত Employee Role-এর কর্মীদের কাজ বরাদ্দ করুন এবং জমা দেওয়া কাজ অনুমোদন/প্রত্যাখ্যান করুন।</p><form id="adminWorkForm"><select name="assigned_staff_id" required><option value="">কর্মী নির্বাচন</option></select><select name="item_type"><option value="task">Assigned Task</option></select><input name="title" required minlength="3" maxlength="160" placeholder="কাজের শিরোনাম"><textarea name="description" maxlength="5000" placeholder="কাজের নির্দেশনা ও প্রত্যাশিত ফলাফল"></textarea><select name="priority"><option value="normal">সাধারণ অগ্রাধিকার</option><option value="high">উচ্চ</option><option value="urgent">জরুরি</option><option value="low">নিম্ন</option></select><input name="due_at" type="date"><button type="submit">কাজ বরাদ্দ করুন</button></form><div id="adminWorkMessage" role="status"></div><h3>কর্মীদের কাজ ও জমা দেওয়া প্রস্তাব</h3><div id="adminWorkList"></div>';
+ const style=document.createElement("style");style.textContent='.admin-work{grid-column:1/-1;background:#fff;border:1px solid #dce6ef;border-radius:14px;padding:20px}.admin-work h2{margin:0 0 8px}.admin-work p{color:#627086}.admin-work form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.admin-work input,.admin-work select,.admin-work textarea{width:100%;padding:10px;border:1px solid #ccd8e3;border-radius:8px;font:inherit}.admin-work textarea{grid-column:1/-1;min-height:80px}.admin-work button{padding:9px 13px;border:0;border-radius:8px;background:#176b75;color:white;font-weight:700;cursor:pointer}.admin-work .item{padding:13px;border:1px solid #e0e8ef;border-radius:10px;margin:9px 0}.admin-work .item p{margin:6px 0;white-space:pre-wrap}.admin-work .item button{margin:7px 7px 0 0}.admin-work .reject{background:#a83232}@media(max-width:600px){.admin-work form{grid-template-columns:1fr}.admin-work textarea{grid-column:auto}}';
+ document.head.append(style);root.insertAdjacentElement("afterend",section);
+ const form=section.querySelector("#adminWorkForm"),list=section.querySelector("#adminWorkList"),msg=section.querySelector("#adminWorkMessage"),select=form.elements.assigned_staff_id;
+ staff.forEach(person=>{const o=document.createElement("option");o.value=person.id;o.textContent=person.full_name+" · "+person.job_role+" (#"+person.id+")";select.append(o)});
+ const labels={assigned:"বরাদ্দ",in_progress:"চলমান",submitted:"পর্যালোচনায় জমা",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত",blocked:"সমস্যা আছে"};
+ const types={task:"Task",campaign:"Campaign",content:"Content"};
+ function paint(){
+  list.replaceChildren();
+  if(!items.length){list.textContent="এখনো কোনো কাজ বরাদ্দ বা প্রস্তাব জমা হয়নি।";return}
+  items.forEach(item=>{
+   const card=document.createElement("article");card.className="item";
+   const h=document.createElement("strong");h.textContent=item.title+" · "+(types[item.item_type]||item.item_type);
+   const p=document.createElement("p");p.textContent=(item.assigned_name||item.creator_name||"কর্মী")+" · "+(labels[item.status]||item.status)+" · "+item.priority+(item.due_at?" · "+item.due_at:"");
+   const d=document.createElement("p");d.textContent=item.description||"বিবরণ নেই";card.append(h,p,d);
+   if(item.review_note){const n=document.createElement("p");n.textContent="Admin Note: "+item.review_note;card.append(n)}
+   if(item.status==="submitted"){
+    for(const [status,label,cls] of [["approved","অনুমোদন",""],["rejected","প্রত্যাখ্যান","reject"]]){
+     const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.addEventListener("click",async()=>{const note=prompt("কর্মীর জন্য মন্তব্য (ঐচ্ছিক):","")||"";try{const r=await fetch(API+"/api/admin/staff-work-items/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status,review_note:note})}),v=await r.json();if(!r.ok||!v.success)throw Error(v.message||"Review ব্যর্থ");msg.textContent=v.message;await reload()}catch(e){msg.textContent=e.message}});card.append(b)
+    }
+   }
+   list.append(card)
+  });
+ }
+ async function reload(){const r=await fetch(API+"/api/admin/staff-work-items?role="+encodeURIComponent(role),{headers:{Authorization:"Bearer "+token}}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Refresh failed");items.splice(0,items.length,...(d.items||[]));paint()}
+ form.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(form);const body=Object.fromEntries(fd.entries());body.assigned_staff_id=Number(body.assigned_staff_id);msg.textContent="কাজ বরাদ্দ হচ্ছে...";try{const r=await fetch(API+"/api/admin/staff-work-items",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"কাজ বরাদ্দ হয়নি");msg.textContent=d.message;form.reset();await reload()}catch(e){msg.textContent=e.message}});
+ paint();
+}
+async function init(){
+ const root=document.getElementById("workspace");
+ if(!token){location.replace("login.html");return}
+ if(!selected){root.innerHTML='<p class="error">সঠিক Dashboard নির্বাচন করা যায়নি। আগের পেজে ফিরে আবার নির্বাচন করুন।</p>';return}
+ try{
+  const response=await fetch(API+"/api/admin/staff-dashboard-preview?job_role="+encodeURIComponent(role),{headers:{Authorization:"Bearer "+token}});
+  const data=await response.json();
+  if(!response.ok||!data.success)throw Error(data.message||"Dashboard লোড করা যায়নি।");
+  await renderStaffWorkAdmin(root);
+ }catch(error){const message=document.createElement("p");message.className="error";message.textContent=error.message;root.replaceChildren(message)}
+}
+init();
+</script>
+<script src="assets/my-profile.js"></script> <script src="assets/language-switch.js"></script>
+</body>
+</html>

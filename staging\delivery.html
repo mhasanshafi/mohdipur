@@ -1,0 +1,487 @@
+﻿<!DOCTYPE html>
+<html lang="bn">
+<head><script src="assets/session-timeout.js"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OnlineBazar Staging — রাইডার ড্যাশবোর্ড</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:18px;background:#f3f6f4;color:#202820;font-family:system-ui,sans-serif}.wrap{max-width:950px;margin:auto}header,.panel,.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #0000000a}header{background:#087d46;color:#fff}label{display:block;font-weight:600;margin-top:10px}input,button{width:100%;padding:11px;border:1px solid #ccd5ce;border-radius:8px;margin:6px 0;font:inherit}button{background:#087d46;color:#fff;border:0;font-weight:700;cursor:pointer}.secondary{background:#e7eee9;color:#1b3927}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;min-width:140px}.hidden{display:none}.muted{color:#66736a}.status{font-weight:700} #registerPanel{display:none!important}</style>
+<style>
+:root{--ob-green:#087d46;--ob-ink:#17251d;--ob-muted:#637168;--ob-line:#e3eae5;--ob-bg:#f3f7f4}
+body{background:var(--ob-bg);color:var(--ob-ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+.wrap{max-width:1120px;padding:0 8px}
+header,.panel,.card{border:1px solid var(--ob-line);border-radius:16px;box-shadow:0 5px 22px #183b2810}
+header{padding:24px;background:linear-gradient(135deg,#087d46,#075c39)}
+header h1{margin:0 0 8px;font-size:clamp(22px,4vw,30px)}header p{margin:0;color:#e4f5eb}
+.panel{padding:clamp(14px,2.5vw,22px)}.panel h2,.panel h3{color:#173d2a}
+#orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+#orders .card{margin:0;padding:18px;border-left:4px solid #0b8750}
+#orders .card h3{margin:0 0 10px;color:#075c39}#orders .card p{margin:7px 0;overflow-wrap:anywhere}
+button{transition:transform .15s ease,filter .15s ease}button:hover{filter:brightness(.96)}button:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+#riderAccountingPanel{border:1px solid #dce9df;background:#fff}
+#riderAccountingPanel>div:first-child{padding-bottom:14px;border-bottom:1px solid var(--ob-line)}
+#riderAccountingPanel h2{font-size:clamp(20px,3vw,25px)}#riderAccountingPanel h3{margin:0 0 12px;font-size:18px}
+#riderAccountingPanel section{padding:16px;border:1px solid var(--ob-line);border-radius:13px;background:#fbfdfb}
+#remainingOrdersPanel{border:1px solid var(--ob-line);box-shadow:0 5px 22px #183b2810}
+#remainingOrdersPanel table,#riderAccountingPanel table{border:1px solid var(--ob-line);border-radius:10px;overflow:hidden}
+#remainingOrdersPanel th,#riderAccountingPanel th{white-space:nowrap}
+.rider-detail-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--ob-line);border-radius:11px;background:#fff;-webkit-overflow-scrolling:touch}
+.rider-detail-table-wrap table{min-width:760px;width:100%;border-collapse:collapse}
+.rider-detail-table-wrap th,.rider-detail-table-wrap td{padding:11px 10px;border-bottom:1px solid var(--ob-line);vertical-align:top;text-align:left}
+.rider-detail-table-wrap th{background:#edf5ef;color:#234c33}
+.form-message.error{margin:10px 0;padding:12px 14px;border-radius:10px;background:#fff0f0;color:#a12626;border:1px solid #f0c3c3;font-weight:650;line-height:1.55}
+.rider-detail-table-wrap tbody tr:nth-child(even){background:#fafcfb}
+.rider-detail-table-wrap tbody tr:last-child td{border-bottom:0}
+#riderSummaryCards,#riderEarningsCards,#riderCodCards{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.metric-table-wrap{overflow-x:auto;border:1px solid var(--ob-line);border-radius:12px;background:#fff}
+.metric-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.metric-table th,.metric-table td{padding:11px 14px;border-bottom:1px solid var(--ob-line);vertical-align:middle}
+.metric-table tr:last-child th,.metric-table tr:last-child td{border-bottom:0}
+.metric-table th{width:58%;font-weight:600;color:#405449;background:#f7faf8}
+.metric-table td{text-align:right;color:#075c39;font-variant-numeric:tabular-nums}
+.metric-table td strong{font-size:16px;color:#075c39}
+.metric-history-link{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;width:auto;margin:0;padding:5px 8px;background:#eaf6ee;color:#075c39;border:1px solid #b8ddc4;border-radius:8px;font-weight:800;cursor:pointer}
+.metric-history-link small{font-size:11px;font-weight:600}
+.metric-history-link:hover{background:#dff0e5}
+@media(max-width:600px){.metric-table th,.metric-table td{padding:10px;font-size:13px}.metric-table th{width:54%}.metric-history-link{flex-wrap:wrap;font-size:13px}.metric-history-link small{width:100%;text-align:right}}
+#remainingOrdersPanel{margin-top:14px;border:1px solid #b8ddc4;background:#f7fcf8;border-radius:13px;padding:16px}
+#remainingOrdersPanel h3{margin:0}.remaining-order{padding:13px 0;border-bottom:1px solid var(--ob-line)}
+.remaining-order:last-child{border-bottom:0}.remaining-order p{margin:4px 0;overflow-wrap:anywhere}
+.remaining-order .status-pill{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:20px;background:#fff3d8;color:#815400;font-size:12px;font-weight:700}
+#riderAccountingPanel table{border-collapse:separate!important;border-spacing:0;width:100%}
+#riderAccountingPanel th{background:#edf5ef;color:#234c33;text-align:left;font-weight:700}
+#riderAccountingPanel th,#riderAccountingPanel td{padding:11px 10px;border-bottom:1px solid var(--ob-line);vertical-align:top}
+#riderAccountingPanel tbody tr:nth-child(even){background:#fafcfb}#riderAccountingPanel td{overflow-wrap:anywhere}
+@media(max-width:600px){body{padding:10px}.wrap{padding:0}header{padding:18px}#riderAccountingPanel>div:first-child{align-items:flex-start!important}#riderAccountingPanel>div:first-child>div{width:100%}#riderAccountingPanel>div:first-child button{width:auto;flex:1}}
+</style><style>
+/* Rider dashboard has a distinct visual identity from the Vendor Dashboard. */
+body{background:#f2f5fb;color:#17233d}
+header{background:linear-gradient(135deg,#1d4ed8,#172554);border-color:#cbd8f3}
+header p{color:#e5edff}
+.panel h2,.panel h3{color:#1e3a8a}
+button{background:#1d4ed8}
+#orders .card{border-left-color:#1d4ed8}
+#riderAccountingPanel section{background:#f8faff;border-color:#dbe5f7}
+#riderAccountingPanel th{background:#eaf0ff;color:#1e3a8a}
+.ob-staging-nav a[aria-current=page]{background:#ffffff25;border-color:#fff}
+</style><style id="ob-page-branding">.ob-page-masthead{display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(100%,1100px);margin:0 auto 18px;padding:10px 0}.ob-page-masthead img,.ob-header-logo img,.ob-policy-logo img{display:block;width:165px;height:72px;object-fit:contain;object-position:left center}.ob-page-masthead span{font-size:clamp(19px,3vw,27px);font-weight:800;color:#172554;text-align:right}.ob-welcome .ob-header-logo{margin-bottom:12px}.ob-welcome .ob-header-logo img{margin:0 auto;object-position:center}.ob-welcome h1{text-align:center}.ob-welcome p{text-align:center}.ob-policy-logo{display:inline-flex;align-items:center}.ob-policy-logo img{width:150px;height:62px;object-position:left center}@media(max-width:520px){.ob-page-masthead img{width:135px;height:60px}.ob-page-masthead span{font-size:18px}}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style id="ob-dashboard-layout-v2">
+ .ob-dashboard-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 16px;margin:0 0 18px;background:linear-gradient(110deg,#075b43,#087b59);border:1px solid #064b39;border-radius:16px;box-shadow:0 5px 18px #064b3926}.ob-dashboard-title{flex:1;text-align:center;color:#fff!important;font-size:clamp(18px,2.5vw,25px);font-weight:800;margin:0}
+.ob-dashboard-brand{display:flex;align-items:center;min-width:0}.ob-dashboard-brand img{display:block;width:158px;height:64px;object-fit:contain;object-position:left center}
+.ob-dashboard-logout{width:auto;min-width:104px;padding:10px 18px;margin:0;background:#a83232;color:#fff;border:0;border-radius:9px;font-weight:750;cursor:pointer}
+.ob-welcome{margin:0 0 18px;background:linear-gradient(135deg,#e8f6ef,#f2f8ff);border:1px solid #c9e5d6;border-radius:16px;padding:24px;text-align:center;box-shadow:0 5px 18px #174d3512;color:#172033!important}.ob-welcome h1{margin:0 0 7px;color:#123d2d!important}.ob-welcome p{margin:0;color:#344b43!important}
+@media(max-width:560px){.ob-dashboard-topbar{padding:8px 10px;gap:8px}.ob-dashboard-brand img{width:100px;height:48px}.ob-dashboard-title{font-size:15px}.ob-dashboard-logout{min-width:76px;padding:9px 8px}}
+</style><style id="ob-rider-grid-fix">
+.ob-rider-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ob-rider-dashboard>.panel:first-child,.ob-rider-dashboard>#orders,.ob-rider-dashboard>#remainingOrdersPanel,.ob-rider-dashboard>#riderAccountingPanel{grid-column:1/-1;min-width:0}
+.ob-rider-dashboard #orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+.ob-rider-dashboard #riderAccountingPanel{margin-top:0!important}
+#riderAccountingPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#riderAccountingPanel>div:first-child,#riderAccountingPanel>p{grid-column:1/-1}
+#riderAccountingPanel>section{min-width:0;margin:0!important}
+#riderAccountingPanel>section:last-child{grid-column:1/-1}
+@media(max-width:760px){.ob-rider-dashboard{grid-template-columns:minmax(0,1fr)}#riderAccountingPanel{grid-template-columns:minmax(0,1fr)}#riderAccountingPanel>section:last-child{grid-column:auto}}
+</style><style id="ob-rider-hidden-state-fix">.ob-rider-dashboard.hidden{display:none!important}</style><style id="ob-dashboard-page-background">
+/* Consistent soft background across all OnlineBazar dashboards. */
+html{min-height:100%;background:#f2f6f8}
+body{
+ min-height:100vh!important;
+ background:
+  radial-gradient(ellipse at 8% 5%,rgba(214,239,228,.78) 0%,transparent 38%),
+  radial-gradient(ellipse at 94% 10%,rgba(220,232,251,.82) 0%,transparent 42%),
+  linear-gradient(135deg,#f5f8fb 0%,#edf3f7 52%,#f7f9fc 100%)!important;
+ background-attachment:fixed!important;
+}
+</style>
+<link rel="stylesheet" href="assets/responsive.css"></head>
+<body class="ob-home-brand">
+<main class="wrap"><div class="ob-dashboard-topbar"><a class="ob-dashboard-brand" href="index.html" aria-label="OnlineBazar হোম"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><h1 class="ob-dashboard-title">রাইডার ড্যাশবোর্ড</h1><button type="button" id="logoutButton" class="ob-dashboard-logout">লগআউট</button></div><header class="ob-welcome"><h1 id="riderWelcomeTitle">স্বাগতম</h1><p id="welcomeIntro">আপনার ডেলিভারি, অর্ডার হিস্ট্রি, কমিশন, আয় ও COD সংগ্রহের হিসাব এক জায়গায় দেখুন।</p><button id="refreshButton" class="secondary" type="button">রিফ্রেশ</button></header>
+<section class="panel hidden" id="loginPanel"><h2>রাইডার লগইন</h2><label>ইমেইল অথবা আন্তর্জাতিক ফোন নম্বর</label><input id="identifier" autocomplete="username"><label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px"><input id="showRiderPassword" type="checkbox" style="width:17px"> Show Password</label><button id="loginButton">লগইন</button><p id="loginMessage" class="muted"></p><p><a href="signup.html">Sign Up</a></p></section>
+<section class="panel" id="registerPanel"><h2>নতুন রাইডার অ্যাকাউন্ট</h2>
+<form id="registerForm">
+<label>আপনার নাম</label><input name="name" required maxlength="100">
+<label>ইমেইল (ঐচ্ছিক)</label><input name="email" type="email">
+<label>ফোন নম্বর (ঐচ্ছিক, E.164)</label><input name="phone" id="regPhone" placeholder="+8801XXXXXXXXX" inputmode="tel">
+<div class="row"><button type="button" id="requestOtpButton" class="secondary">OTP নিন</button><input id="regOtp" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার OTP"></div>
+<button type="button" id="verifyOtpButton" class="secondary">OTP যাচাই</button><p id="otpMessage" class="muted"></p>
+<label>পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)</label><input name="password" type="password" minlength="10" required>
+<label style="display:flex;align-items:center;gap:8px"><input id="showRiderRegistrationPassword" type="checkbox" style="width:17px"> Show Password</label>
+<label>যানবাহনের ধরন</label><input name="vehicle_type" placeholder="যেমন মোটরসাইকেল / সাইকেল">
+<label>গাড়ির নম্বর</label><input name="vehicle_number">
+<label>ঠিকানা</label><input name="address">
+<button type="submit">রাইডার অ্যাকাউন্টের আবেদন করুন</button><p id="registerMessage" class="muted"></p>
+</form><p class="muted">Admin অনুমোদন না করা পর্যন্ত অর্ডার দেখা বা ডেলিভারি করা যাবে না।</p></section>
+<section id="dashboard" class="hidden ob-rider-dashboard"><div id="orders"></div>
+<div id="remainingOrdersPanel" hidden aria-live="polite">
+  <div class="row" style="align-items:center;justify-content:space-between">
+    <h3 id="remainingOrdersTitle" data-rider-i18n="remainingTitle">বাকি অর্ডারসমূহ</h3>
+    <button type="button" id="closeRemainingOrders" class="secondary" style="width:auto" data-rider-i18n="close">বন্ধ করুন</button>
+  </div>
+  <h3 data-rider-i18n="orderHistorySection" style="margin:12px 0">২. অর্ডার হিস্ট্রি</h3>
+  <div id="remainingOrdersList"></div>
+</div>
+<div id="riderAccountingPanel" class="panel" style="margin-top:18px">
+  <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+    <h2 style="margin:0" data-rider-i18n="title">রাইডার হিসাব ও ইতিহাস</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="riderHistoryRefresh" data-rider-i18n="refresh">হিসাব রিফ্রেশ</button>
+    </div>
+  </div>
+  <p id="riderHistoryMessage" role="status" style="margin:10px 0"></p>
+
+  <section style="margin-top:16px">
+    <h3 data-rider-i18n="history">১. রাইডার হিস্ট্রি</h3>
+    <div id="riderSummaryCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
+  </section>
+
+  <section style="margin-top:18px">
+    <h3 data-rider-i18n="earnings">৩. আয় ও পাওনা</h3>
+    <div id="riderEarningsCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
+  </section>
+
+  <section style="margin-top:18px">
+    <h3 data-rider-i18n="cod">৪. COD সংগ্রহের ইতিহাস</h3>
+    <div id="riderCodCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
+    <div class="rider-detail-table-wrap" style="margin-top:10px"><table style="min-width:760px;width:100%;border-collapse:collapse">
+        <thead><tr>
+          <th data-rider-i18n="date">তারিখ</th><th data-rider-i18n="order">অর্ডার</th>
+          <th data-rider-i18n="amount">পরিমাণ</th><th data-rider-i18n="codStatus">COD অবস্থা</th>
+          <th data-rider-i18n="address">ঠিকানা</th>
+        </tr></thead>
+        <tbody id="riderCodHistoryRows"><tr><td colspan="5">হিসাব লোড করতে রিফ্রেশ করুন</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div></section></main>
+<script>
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";let assignedOrders=[];let phoneVerified=false;let token=localStorage.getItem("onlinebazar_staging_token")||"";
+const $=id=>document.getElementById(id);
+$("showRiderPassword").addEventListener("change",e=>{$("password").type=e.target.checked?"text":"password";});
+$("showRiderRegistrationPassword").addEventListener("change",e=>{$("registerForm").querySelector('[name="password"]').type=e.target.checked?"text":"password";});
+function authHeaders(extra={}){return {...extra,Authorization:"Bearer "+token};}
+function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
+const money=n=>"৳"+Number(n||0).toLocaleString(localStorage.getItem("onlinebazar_language")==="en"?"en-BD":"bn-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+async function api(path,options={}){const r=await fetch(API+path,{...options,headers:authHeaders(options.headers||{})});const d=await r.json();if(r.status===401){clearRiderSession();window.location.replace("login.html");throw new Error("সেশন শেষ হয়েছে। আবার লগইন করুন।");}if(!r.ok||!d.success)throw new Error(d.message||(r.status===403?"এই কাজের জন্য Admin অনুমোদন প্রয়োজন।":"অনুরোধ ব্যর্থ"));return d;}
+async function loadOrders(){
+ const data=await api("/api/delivery/orders"),root=$("orders");root.innerHTML="";assignedOrders=Array.isArray(data.orders)?data.orders:[];
+ if(!assignedOrders.length){root.append(el("p","এখনো কোনো অর্ডার বরাদ্দ করা হয়নি।","muted"));return;}
+ assignedOrders.forEach(order=>{
+  const card=el("article","","card");card.dataset.orderId=String(order.id);card.append(el("h3","অর্ডার #"+order.id));card.append(el("p","ক্রেতা: "+(order.buyer_name||"-")+" | ফোন: "+order.phone));card.append(el("p","ঠিকানা: "+order.delivery_address));card.append(el("p","মোট: "+money(order.total_amount)+" | পেমেন্ট: "+order.payment_method+" / "+order.payment_status));card.append(el("p","বর্তমান অবস্থা: "+order.order_status,"status"));
+  const controls=el("div","");controls.className="row";
+  if(order.order_status==="shipped"&&order.delivery_acceptance_status!=="accepted"){
+   const accept=el("button","ডেলিভারি অর্ডার গ্রহণ করুন");accept.addEventListener("click",async()=>{accept.disabled=true;try{await api("/api/delivery/orders/"+order.id+"/accept",{method:"POST"});await loadOrders();}catch(e){alert(e.message);accept.disabled=false;}});controls.append(accept);
+  } else {
+   const next={shipped:order.delivery_acceptance_status==="accepted"?"picked_up":null,picked_up:"out_for_delivery",out_for_delivery:"delivered"}[order.order_status];
+   if(next){const btn=el("button",({picked_up:"পণ্য সংগ্রহ করেছি",out_for_delivery:"ডেলিভারির পথে",delivered:"ডেলিভারি সম্পন্ন"}[next]));btn.addEventListener("click",async()=>{btn.disabled=true;try{await api("/api/delivery/orders/"+order.id+"/status",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:next})});await loadOrders();}catch(e){alert(e.message);btn.disabled=false;}});controls.append(btn);}
+  }
+  if(String(order.order_status||"").toLowerCase()==="delivered"&&String(order.payment_method||"").toLowerCase()==="cod"&&String(order.payment_status||"").toLowerCase()!=="paid"){
+   const amount=document.createElement("input");amount.type="number";amount.min="0.01";amount.step="0.01";amount.value=Number(order.total_amount).toFixed(2);amount.setAttribute("aria-label","সংগ্রহ করা COD টাকা");
+   const collect=el("button","COD টাকা সংগ্রহ রেকর্ড করুন");collect.addEventListener("click",async()=>{collect.disabled=true;try{const data=await api("/api/delivery/collections",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order.id,amount:Number(amount.value)})});await api("/api/delivery/collections/"+data.collection.id+"/submit",{method:"PATCH"});alert("COD সংগ্রহ Admin-এর কাছে জমা দেওয়া হয়েছে।");await loadOrders();}catch(e){alert(e.message);collect.disabled=false;}});controls.append(amount,collect);
+  }
+  card.append(controls);root.append(card);
+ });
+}
+$("requestOtpButton").addEventListener("click",async()=>{
+ const phone=$("regPhone").value.trim();phoneVerified=false;
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)){$("otpMessage").textContent="E.164 ফরম্যাটে ফোন নম্বর দিন।";return;}
+ $("otpMessage").textContent="OTP তৈরি হচ্ছে...";
+ try{const r=await fetch(API+"/api/auth/otp/request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"OTP তৈরি হয়নি");$("otpMessage").textContent=d.message+(d.mode==="test"&&d.test_otp?" | পরীক্ষামূলক OTP: "+d.test_otp:"");}catch(e){$("otpMessage").textContent=e.message;}
+});
+$("verifyOtpButton").addEventListener("click",async()=>{
+ const phone=$("regPhone").value.trim(),otp=$("regOtp").value.trim();
+ try{const r=await fetch(API+"/api/auth/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,otp})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"OTP যাচাই হয়নি");phoneVerified=true;$("otpMessage").textContent="ফোন নম্বর যাচাই হয়েছে।";}catch(e){phoneVerified=false;$("otpMessage").textContent=e.message;}
+});
+$("regPhone").addEventListener("input",()=>{phoneVerified=false;$("otpMessage").textContent="ফোন নম্বর পরিবর্তন হলে আবার OTP যাচাই করতে হবে।";});
+$("registerForm").addEventListener("submit",async event=>{
+ event.preventDefault();const body=Object.fromEntries(new FormData(event.currentTarget).entries());
+ if(!body.email&&!body.phone){$("registerMessage").textContent="ইমেইল অথবা ফোন নম্বর দিন।";return;}
+ if(body.phone&&!phoneVerified){$("registerMessage").textContent="ফোন নম্বরের OTP যাচাই করুন।";return;}body.role="delivery_man";
+ $("registerMessage").textContent="আবেদন জমা হচ্ছে...";
+ try{const r=await fetch(API+"/api/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"আবেদন জমা হয়নি");$("registerMessage").textContent="Registration successful. Please log in to continue.";
+  window.location.assign("login.html?registered=1");}catch(e){$("registerMessage").textContent=e.message;token="";}
+});
+// Rider dashboard is a protected route: no token means no dashboard access.
+$("loginPanel").classList.add("hidden");$("logoutButton").hidden=true;
+$("registerPanel").classList.add("hidden");
+$("dashboard").classList.add("hidden");
+async function clearRiderSession(){const current=token;if(current)await fetch(API+"/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+current},keepalive:true}).catch(()=>{});token="";localStorage.removeItem("onlinebazar_staging_token");localStorage.removeItem("onlinebazar_staging_user");}
+$("refreshButton").addEventListener("click",()=>loadOrders().catch(e=>{$("orders").innerHTML="";$("orders").append(el("p",e.message||"অর্ডার লোড করা যায়নি।","form-message error"));}));
+$("logoutButton").addEventListener("click",async()=>{await clearRiderSession();window.location.replace("login.html");});
+if(!token){window.location.replace("login.html");}
+else{
+ api("/api/auth/me").then(async data=>{
+  if(!data.user||data.user.role!=="delivery_man"){clearRiderSession();window.location.replace("login.html");return;}
+  $("riderWelcomeTitle").textContent="স্বাগতম, "+(data.user.name||"রাইডার");$("welcomeIntro").textContent="এখানে আপনার ডেলিভারি, অর্ডার হিস্ট্রি, কমিশন, আয় ও COD সংগ্রহের হিসাব দেখুন।";
+  $("logoutButton").hidden=false;
+  try{await loadOrders();}
+  catch(error){
+   $("orders").innerHTML="";
+   $("orders").append(el("p",error.message||"অর্ডার লোড করা যায়নি।","form-message error"));
+   if(/approved|অনুমোদন/i.test(error.message||"")){
+    $("welcomeIntro").textContent="আপনার রাইডার অ্যাকাউন্ট তৈরি হয়েছে। অর্ডার ও ডেলিভারি সুবিধা চালু করতে Admin অনুমোদনের অপেক্ষায় রয়েছে।";
+   }
+  }
+  $("dashboard").classList.remove("hidden");
+ }).catch(error=>{
+  $("welcomeIntro").textContent=error.message||"লগইন যাচাই করা যায়নি। আবার চেষ্টা করুন।";
+  $("dashboard").classList.add("hidden");
+  $("logoutButton").hidden=true;
+  clearRiderSession();
+  window.location.replace("login.html");
+ });
+}
+
+(function () {
+  "use strict";
+  const riderLangKey = "onlinebazar_language";
+  const riderLanguageDefaultVersion = "bn-default-2026-12";
+  if (localStorage.getItem("onlinebazar_language_default_version") !== riderLanguageDefaultVersion) {
+    localStorage.setItem(riderLangKey, "bn");
+    localStorage.setItem("onlinebazar_language_default_version", riderLanguageDefaultVersion);
+  }
+  let riderLang = localStorage.getItem(riderLangKey) === "en" ? "en" : "bn";
+  const words = {
+    bn: {
+      title:"রাইডার হিসাব ও ইতিহাস", refresh:"হিসাব রিফ্রেশ", history:"১. রাইডার হিস্ট্রি",
+      earnings:"৩. আয় ও পাওনা", orderHistorySection:"২. অর্ডার হিস্ট্রি", cod:"৪. COD সংগ্রহের ইতিহাস",
+      date:"তারিখ", order:"অর্ডার", buyer:"ক্রেতা", phone:"ফোন", address:"ঠিকানা",
+      status:"স্ট্যাটাস", commission:"কমিশন", amount:"পরিমাণ", codStatus:"COD অবস্থা",
+      accepted:"মোট ডেলিভারি গ্রহণ", completed:"সম্পন্ন ডেলিভারি", remaining:"বাকি ডেলিভারি", cancelled:"বাতিল ডেলিভারি", viewHistory:"হিস্ট্রি দেখুন", remainingTitle:"অর্ডার হিস্ট্রি", pendingTab:"বাকি অর্ডার", completedTab:"সম্পন্ন অর্ডার", cancelledTab:"বাতিল অর্ডার", noRemaining:"এই তালিকায় কোনো অর্ডার নেই।", close:"বন্ধ করুন", orderDate:"অর্ডারের তারিখ", total:"মোট টাকা", payment:"পেমেন্ট",
+      totalCommission:"মোট কমিশন", totalEarnings:"মোট আয়", daily:"দৈনিক আয়", weekly:"সাপ্তাহিক আয়",
+      monthly:"মাসিক আয়", undated:"তারিখ অজানা (পুরোনো ডেলিভারি)", paid:"পরিশোধ হয়েছে", outstanding:"পাওনা আছে",
+      collected:"ক্রেতার কাছ থেকে সংগ্রহ", submitted:"Admin-এর কাছে জমা", verified:"Admin যাচাই করেছে",
+      notSubmitted:"এখনো জমা হয়নি", awaiting:"যাচাইয়ের অপেক্ষায়", unknownDate:"তারিখ অজানা (পুরোনো ডেলিভারি)",
+      loading:"হিসাব লোড হচ্ছে…", loaded:"হিসাব আপডেট হয়েছে।", failed:"হিসাব লোড করা যায়নি: ",
+      login:"রাইডার হিসেবে লগইন করুন।", noRows:"কোনো রেকর্ড পাওয়া যায়নি।",
+      delivered:"সম্পন্ন", collectedStatus:"সংগ্রহ করা হয়েছে", submittedStatus:"জমা দেওয়া হয়েছে",
+      verifiedStatus:"যাচাই সম্পন্ন", money:"৳"
+    },
+    en: {
+      title:"Rider Dashboard — Accounts & History", refresh:"Refresh accounts", history:"1. Rider History",
+      earnings:"3. Earnings", orderHistorySection:"2. Order History", cod:"4. COD Collection History",
+      date:"Date", order:"Order", buyer:"Buyer", phone:"Phone", address:"Address",
+      status:"Status", commission:"Commission", amount:"Amount", codStatus:"COD Status",
+      accepted:"Deliveries accepted", completed:"Completed deliveries", remaining:"Remaining deliveries", cancelled:"Cancelled deliveries", viewHistory:"View history", remainingTitle:"Order history", pendingTab:"Pending orders", completedTab:"Completed orders", cancelledTab:"Cancelled orders", noRemaining:"No orders in this list.", close:"Close", orderDate:"Order date", total:"Total", payment:"Payment",
+      totalCommission:"Total commission", totalEarnings:"Total earnings", daily:"Daily earnings",
+      weekly:"Weekly earnings", monthly:"Monthly earnings", undated:"Undated legacy earnings", paid:"Amount paid", outstanding:"Outstanding",
+      collected:"Collected from customers", submitted:"Handed to Admin", verified:"Verified by Admin",
+      notSubmitted:"Not yet submitted", awaiting:"Awaiting verification", unknownDate:"Date unknown (legacy delivery)",
+      loading:"Loading account history…", loaded:"Account history updated.", failed:"Could not load history: ",
+      login:"Please log in to your Rider Dashboard.", noRows:"No records found.",
+      delivered:"Delivered", collectedStatus:"Collected", submittedStatus:"Submitted",
+      verifiedStatus:"Verified", money:"৳"
+    }
+  };
+  const tr = key => (words[riderLang] && words[riderLang][key]) || key;
+  const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+  const number = value => new Intl.NumberFormat(riderLang === "bn" ? "bn-BD" : "en-BD", {
+    maximumFractionDigits:2
+  }).format(Number(value || 0));
+  const money = value => tr("money") + number(value);
+  const dateText = value => {
+    if (!value) return tr("unknownDate");
+    const d = new Date(String(value).replace(" ", "T") + (String(value).includes("Z") ? "" : "Z"));
+    if (Number.isNaN(d.getTime())) return esc(value);
+    return new Intl.DateTimeFormat(riderLang === "bn" ? "bn-BD" : "en-GB", {
+      year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",
+      timeZone:"Asia/Dhaka"
+    }).format(d);
+  };
+  let riderDeliveryHistory = [];
+  let riderCancelledHistory = [];
+
+  function applyRiderLanguage() {
+    document.querySelectorAll("[data-rider-i18n]").forEach(el => {
+      const key = el.getAttribute("data-rider-i18n");
+      el.textContent = tr(key);
+    });
+    const panel = document.getElementById("riderAccountingPanel");
+    if (panel) {
+      panel.querySelectorAll("tbody").forEach(body => {
+        if (!body.dataset.loaded) body.querySelectorAll("td").forEach(td => {
+          if (td.colSpan) td.textContent = tr("noRows");
+        });
+      });
+    }
+  }
+
+  async function loadRiderHistory() {
+    const message = document.getElementById("riderHistoryMessage");
+    if (!message) return;
+    const token = localStorage.getItem("onlinebazar_staging_token") || "";
+    if (!token) { message.textContent = tr("login"); return; }
+    message.textContent = tr("loading");
+    try {
+      const response = await fetch("https://royal-cloud-1518.mhasanshafi700.workers.dev/api/delivery/history", {
+        method:"GET",
+        headers:{ "Authorization":"Bearer " + token, "Content-Type":"application/json" }
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || ("HTTP " + response.status));
+
+      const s = data.rider_summary || {};
+      const e = data.earnings || {};
+      const c = data.cod_summary || {};
+      const metricTable = (items, interactive=false) => {
+        const rows = items.map(item => {
+          const label = esc(tr(item.key));
+          const value = esc(item.value);
+          const valueCell = item.action
+            ? '<button type="button" class="metric-history-link" data-open-order-history="'+esc(item.action)+'" aria-controls="remainingOrdersPanel">'+value+' <span aria-hidden="true">↗</span><small>'+esc(tr("viewHistory"))+'</small></button>'
+            : '<strong>'+value+'</strong>';
+          return '<tr><th scope="row">'+label+'</th><td>'+valueCell+'</td></tr>';
+        }).join("");
+        return '<div class="metric-table-wrap"><table class="metric-table"><tbody>'+rows+'</tbody></table></div>';
+      };
+      document.getElementById("riderSummaryCards").innerHTML = metricTable([
+        {key:"accepted",value:number(s.total_accepted)},
+        {key:"completed",value:number(s.completed),action:"completed"},
+        {key:"remaining",value:number(s.remaining),action:"remaining"},
+        {key:"cancelled",value:number(s.cancelled),action:"cancelled"},
+        {key:"totalCommission",value:money(s.total_commission)},
+        {key:"totalEarnings",value:money(s.total_earnings)}
+      ]);
+      document.getElementById("riderEarningsCards").innerHTML = metricTable([
+        {key:"daily",value:money(e.daily)},{key:"weekly",value:money(e.weekly)},
+        {key:"monthly",value:money(e.monthly)},{key:"undated",value:money(e.undated)},{key:"totalEarnings",value:money(e.total_earned)},
+        {key:"paid",value:money(e.amount_paid)},{key:"outstanding",value:money(e.amount_outstanding)}
+      ]);
+      document.getElementById("riderCodCards").innerHTML = metricTable([
+        {key:"collected",value:money(c.collected)},{key:"submitted",value:money(c.submitted)},
+        {key:"verified",value:money(c.verified)},{key:"notSubmitted",value:money(c.not_yet_submitted)},
+        {key:"awaiting",value:money(c.awaiting_verification)}
+      ]);
+
+      riderDeliveryHistory = Array.isArray(data.delivery_history) ? data.delivery_history : [];
+      riderCancelledHistory = Array.isArray(data.cancelled_orders) ? data.cancelled_orders : [];
+
+      const codRows = Array.isArray(data.cod_collection_history) ? data.cod_collection_history : [];
+      const codBody = document.getElementById("riderCodHistoryRows");
+      codBody.dataset.loaded = "1";
+      codBody.innerHTML = codRows.length ? codRows.map(row => {
+        const statusKey = row.collection_status === "verified" ? "verifiedStatus" :
+          row.collection_status === "submitted" ? "submittedStatus" : "collectedStatus";
+        return `<tr><td>${esc(dateText(row.collected_at))}</td><td>#${esc(row.order_id)}</td>
+          <td>${esc(money(row.amount))}</td><td>${esc(tr(statusKey))}</td>
+          <td>${esc(row.delivery_address)}</td></tr>`;
+      }).join("") : `<tr><td colspan="5">${esc(tr("noRows"))}</td></tr>`;
+      // Click handling is delegated from the stable parent so refreshed cards remain interactive.
+      message.textContent = tr("loaded");
+    } catch (error) {
+      message.textContent = tr("failed") + (error && error.message ? error.message : "Error");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("riderHistoryRefresh")?.addEventListener("click", loadRiderHistory);
+    const summaryCards = document.getElementById("riderSummaryCards");
+    summaryCards?.addEventListener("click", (event) => {
+      const historyButton = event.target.closest("button[data-open-order-history]");
+      if (!historyButton || !summaryCards.contains(historyButton)) return;
+      const key = historyButton.getAttribute("data-open-order-history");
+      const getStatus = order => String(order.order_status || "").toLowerCase();
+      let rows;
+      if (key === "completed") {
+        const byId = new Map(assignedOrders.filter(o => getStatus(o) === "delivered").map(o => [String(o.id), o]));
+        rows = riderDeliveryHistory.map(history => {
+          const order = byId.get(String(history.order_id)) || {};
+          return {
+            id: history.order_id,
+            created_at: order.created_at || null,
+            delivered_at: history.delivered_at || null,
+            buyer_name: history.buyer_name || order.buyer_name || "-",
+            phone: history.phone || order.phone || "-",
+            delivery_address: history.delivery_address || order.delivery_address || "-",
+            total_amount: order.total_amount,
+            payment_method: order.payment_method,
+            payment_status: order.payment_status,
+            order_status: "delivered",
+            commission_amount: history.commission_amount
+          };
+        });
+        for (const order of byId.values()) {
+          if (!rows.some(row => String(row.id) === String(order.id))) rows.push({...order, delivered_at:order.delivered_at || null});
+        }
+      } else {
+        rows = key === "cancelled"
+          ? riderCancelledHistory.map(history => ({
+              id: history.order_id,
+              created_at: history.cancelled_at || null,
+              buyer_name: history.buyer_name || "-",
+              phone: history.phone || "-",
+              delivery_address: history.delivery_address || "-",
+              total_amount: null,
+              payment_method: "-",
+              payment_status: "-",
+              order_status: "cancelled"
+            }))
+          : assignedOrders.filter(order => !["delivered", "cancelled"].includes(getStatus(order)));
+      }
+      const list = document.getElementById("remainingOrdersList");
+      if (!list) return;
+      list.innerHTML = "";
+      const table = document.createElement("table");
+      table.style.cssText = "width:100%;min-width:760px;border-collapse:collapse";
+      const completed = key === "completed";
+      const headers = completed
+        ? [tr("order"),tr("date"),tr("buyer"),tr("phone"),tr("address"),tr("status"),tr("commission")]
+        : [tr("order"),tr("orderDate"),tr("buyer"),tr("phone"),tr("address"),tr("total"),tr("payment"),tr("status")];
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      headers.forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        th.style.cssText = "text-align:left;padding:10px;background:#edf5ef;border-bottom:1px solid #dce9df";
+        headRow.append(th);
+      });
+      thead.append(headRow);
+      table.append(thead);
+      const tbody = document.createElement("tbody");
+      if (!rows.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = headers.length;
+        cell.textContent = tr("noRemaining");
+        cell.style.padding = "14px";
+        row.append(cell);
+        tbody.append(row);
+      }
+      rows.forEach(order => {
+        const row = document.createElement("tr");
+        const values = completed
+          ? ["#"+order.id,order.delivered_at ? dateText(order.delivered_at) : tr("unknownDate"),order.buyer_name||"-",order.phone||"-",order.delivery_address||"-",tr("delivered"),money(order.commission_amount)]
+          : ["#"+order.id,dateText(order.created_at),order.buyer_name||"-",order.phone||"-",order.delivery_address||"-",money(order.total_amount),(order.payment_method||"-")+" / "+(order.payment_status||"-"),String(order.order_status||"-").replaceAll("_"," ")];
+        values.forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          cell.style.cssText = "padding:10px;border-bottom:1px solid #e3eae5;vertical-align:top";
+          row.append(cell);
+        });
+        tbody.append(row);
+      });
+      table.append(tbody);
+      const scroller = document.createElement("div");
+      scroller.className = "rider-detail-table-wrap";
+      scroller.append(table);
+      list.append(scroller);
+      const titles = {remaining:tr("pendingTab"),completed:tr("completedTab"),cancelled:tr("cancelledTab")};
+      document.getElementById("remainingOrdersTitle").textContent = titles[key] + " (" + number(rows.length) + ")";
+      const panel = document.getElementById("remainingOrdersPanel");
+      panel.hidden = false;
+      panel.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+
+    document.getElementById("closeRemainingOrders")?.addEventListener("click",()=>{document.getElementById("remainingOrdersPanel").hidden=true;});
+    document.getElementById("refreshButton")?.addEventListener("click", () => {
+      window.setTimeout(loadRiderHistory, 300);
+    });
+    const dashboard = document.getElementById("dashboard");
+    if (dashboard) {
+      const observer = new MutationObserver(() => {
+        if (!dashboard.classList.contains("hidden")) loadRiderHistory();
+      });
+      observer.observe(dashboard,{attributes:true,attributeFilter:["class"]});
+      if (!dashboard.classList.contains("hidden")) loadRiderHistory();
+    }
+  });
+})();
+</script> <script src="assets/my-profile.js"></script> <script src="assets/language-switch.js"></script>
+</body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<script src="assets/session-timeout.js"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnlineBazar — Daily Delivery Overview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:0 16px 24px;background:#f3f7f4;color:#17251d;font:15px system-ui,-apple-system,"Noto Sans Bengali",sans-serif}.ob-subpage-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(100%,1180px);margin:14px auto 18px}.ob-subpage-logo{display:flex;align-items:center;flex:0 0 auto}.ob-subpage-logo img{display:block;width:165px;height:62px;object-fit:contain;object-position:left center}.ob-subpage-logout{width:auto;margin:0;padding:10px 18px;background:#a83232;color:#fff;border:0;border-radius:8px;font:inherit;font-weight:800;cursor:pointer}
+nav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#102d22;color:#fff}
+nav img{height:38px;max-width:145px;width:auto;object-fit:contain;display:block}nav a{color:#fff;text-decoration:none;padding:8px 10px;border:1px solid #ffffff45;border-radius:9px;font-size:13px;font-weight:650}
+nav .brand{margin-right:auto;border:0;padding:3px}
+main{max-width:1180px;margin:22px auto;padding:0 16px}header,.panel,.metric{background:#fff;border:1px solid #dce8df;border-radius:16px;box-shadow:0 5px 18px #173b240b}
+header{padding:22px;background:#fff;color:#172554;border:3px solid #172554;border-radius:22px;box-shadow:none}header h1{margin:0;font-size:clamp(22px,4vw,30px);color:#172554}header p{display:none}
+.toolbar{display:flex;gap:9px;align-items:end;flex-wrap:wrap;margin:16px 0}.toolbar label{display:grid;gap:5px;font-weight:650}.toolbar input{min-height:42px;padding:8px 10px;border:1px solid #cbd9d0;border-radius:9px;font:inherit}
+button{border:0;border-radius:9px;padding:10px 14px;background:#087d46;color:#fff;font:inherit;font-weight:700;cursor:pointer}button.secondary{background:#e7eee9;color:#173d2a}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:14px 0}.metric{padding:16px}.metric small{display:block;color:#637168;font-weight:650}.metric strong{display:block;margin-top:8px;font-size:clamp(20px,3vw,26px);color:#087d46}
+.panel{padding:16px;margin:14px 0}.panel h2{margin:0 0 12px;font-size:20px}.table-wrap{overflow-x:auto}table{width:100%;min-width:780px;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e3eae5;vertical-align:top}th{background:#edf5ef;color:#173d2a;white-space:nowrap}.muted{color:#637168}.status{font-weight:700;color:#087d46}
+#message{padding:10px 0;font-weight:650}
+.dashboard-back{display:inline-flex;align-items:center;margin:12px 0 4px;padding:10px 16px;border:1px solid #b8d6c4;border-radius:10px;background:#fff;color:#075b38;text-decoration:none;font-weight:800}.dashboard-back-top{margin:0;padding:10px 18px;box-shadow:none}.dashboard-back:hover{background:#e7f5ec}
+@media(max-width:600px){body{padding:0 10px 18px}.ob-subpage-logo img{width:135px;height:52px}.ob-subpage-logout{padding:9px 13px;font-size:13px}main{padding:0}.panel{padding:12px}.toolbar label{flex:1 1 170px}.toolbar button{flex:1}}
+/* Shared Admin subpage header standard */
+.ob-subpage-topbar{width:min(100%,1180px);margin:14px auto 18px;gap:16px}.ob-subpage-logo img{width:165px;height:62px}.ob-subpage-heading{width:min(100%,900px);margin:0 auto 14px!important;padding:24px 20px!important;border:3px solid #172554!important;border-radius:22px!important;background:#fff!important;color:#172554!important;box-shadow:none!important}.ob-subpage-heading h1{margin:0!important;font-size:clamp(22px,3vw,30px)!important;color:#172554!important}.dashboard-back{margin:0 0 20px auto!important;justify-self:end}.ob-subpage-topbar{justify-content:space-between!important}.dashboard-back-top{margin-left:auto!important;margin-right:0!important}
+</style><style id="ob-admin-subpage-surfaces">
+/* Shared Admin subpage header and information-panel theme. */
+.ob-subpage-topbar{padding:10px 16px!important;min-height:82px;background:linear-gradient(115deg,#e6f2eb 0%,#f1f7f3 55%,#e9f0f8 100%)!important;border:1px solid #d2e1d8!important;border-radius:18px!important;box-shadow:0 8px 22px #173b2410!important}
+.dashboard-back-top{background:linear-gradient(135deg,#087d46,#075b38)!important;color:#fff!important;border:1px solid #075b38!important;box-shadow:0 4px 12px #075b3824!important}
+.dashboard-back-top:hover{background:#064b30!important;color:#fff!important}
+main>.metrics .metric,main>.panel{background:linear-gradient(145deg,#edf5f0 0%,#f5f8fc 100%)!important;border:1px solid #d7e4dc!important;box-shadow:0 8px 24px #173b240c!important}
+main>.panel h2{color:#173d2a}
+</style>
+<style id="ob-admin-subpage-layout-v2">
+/* Same full-width admin subpage shell as Rider Management and storefront. */
+html,body{min-height:100%;margin:0!important}
+body{padding:0!important;background:linear-gradient(180deg,#fff4ec 0,#f7f8fa 250px,#f7f8fa 100%)!important;color:#202735!important;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif!important}
+.ob-subpage-topbar{width:100%!important;max-width:none!important;min-height:92px!important;margin:0 0 28px!important;padding:12px max(18px,calc((100% - 1180px)/2))!important;border:0!important;border-radius:0!important;background:linear-gradient(105deg,#f85606 0%,#f36b20 55%,#e94b00 100%)!important;box-shadow:0 4px 18px #9c3b171f!important}
+.ob-subpage-logo img{width:175px!important;height:66px!important;object-position:left center!important}
+.dashboard-back-top{margin:0!important;background:#fff!important;color:#b63a00!important;border:1px solid #fff!important;border-radius:9px!important;box-shadow:0 4px 12px #7d2b151c!important}
+.dashboard-back-top:hover{background:#fff0e8!important;color:#a93600!important}
+main{width:100%!important;max-width:1180px!important;margin:0 auto!important;padding:0 20px 36px!important}
+main>.ob-subpage-heading{width:min(100%,900px)!important;max-width:900px!important;margin:0 auto 24px!important;padding:28px 22px!important;text-align:center!important;border:1px solid #f5c9b5!important;border-radius:20px!important;background:linear-gradient(120deg,#fff0e8,#ffe0cc)!important;color:#272727!important;box-shadow:0 10px 28px #1725540c!important}
+main>.ob-subpage-heading h1{margin:0!important;text-align:center!important;color:#272727!important;font-size:clamp(24px,3.5vw,34px)!important}
+main>.toolbar,main>#message,main>.metrics,main>.panel{width:100%!important;max-width:1180px!important;margin-left:auto!important;margin-right:auto!important}
+main>.metrics .metric,main>.panel{background:linear-gradient(145deg,#fff 0%,#f4f8f5 100%)!important;border:1px solid #dce8e0!important;box-shadow:0 10px 28px #1725540d!important}
+@media(max-width:600px){.ob-subpage-topbar{min-height:76px!important;padding:10px 14px!important;gap:8px!important}.ob-subpage-logo img{width:135px!important;height:54px!important}.dashboard-back-top{font-size:12px!important;padding:9px 11px!important}main{padding:0 12px 24px!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/responsive.css"></head>
+<body>
+<div class="ob-subpage-topbar"><a class="ob-subpage-logo" href="admin.html" aria-label="Admin Dashboard"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><a id="returnToAdminDashboard" class="dashboard-back dashboard-back-top" href="admin.html">← ড্যাশবোর্ডে ফিরে যান</a></div>
+<main>
+<header class="ob-subpage-heading"><h1 data-i18n="title">Daily Delivery Report</h1></header>
+
+<div class="toolbar"><label><span data-i18n="date">তারিখ</span><input type="date" id="reportDate"></label><button id="loadReport" type="button" data-i18n="load">রিপোর্ট দেখুন</button></div>
+<div id="message" role="status" class="muted"></div>
+<section class="metrics" aria-label="Daily totals">
+<div class="metric"><small data-i18n="completed">সম্পন্ন ডেলিভারি</small><strong id="completed">—</strong></div>
+<div class="metric"><small data-i18n="assignments">রাইডার বরাদ্দ</small><strong id="assignments">—</strong></div>
+<div class="metric"><small data-i18n="commission">দৈনিক কমিশন</small><strong id="commission">—</strong></div>
+<div class="metric"><small data-i18n="collected">COD সংগ্রহ</small><strong id="collected">—</strong></div>
+<div class="metric"><small data-i18n="submitted">COD জমা</small><strong id="submitted">—</strong></div>
+<div class="metric"><small data-i18n="verified">COD যাচাইকৃত</small><strong id="verified">—</strong></div>
+</section>
+<section class="panel"><h2 data-i18n="riders">রাইডারভিত্তিক দৈনিক হিসাব</h2><div class="table-wrap"><table><thead><tr>
+<th data-i18n="rider">রাইডার</th><th data-i18n="phone">ফোন</th><th data-i18n="completed">সম্পন্ন ডেলিভারি</th><th data-i18n="assignments">বরাদ্দ</th><th data-i18n="commission">কমিশন</th><th data-i18n="collected">COD সংগ্রহ</th><th data-i18n="submitted">COD জমা</th><th data-i18n="verified">COD যাচাইকৃত</th>
+</tr></thead><tbody id="riderRows"><tr><td colspan="8" class="muted">রিপোর্ট লোড করুন।</td></tr></tbody></table></div></section>
+</main>
+<script>
+(function(){
+"use strict";
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";
+const token=()=>sessionStorage.getItem("onlinebazar_staging_token")||localStorage.getItem("onlinebazar_staging_token")||"";
+const $=id=>document.getElementById(id);
+const words={
+bn:{title:"দৈনিক ডেলিভারি রিপোর্ট",subtitle:"নির্বাচিত দিনের ডেলিভারি, রাইডার কমিশন ও COD হিসাব",date:"তারিখ",load:"রিপোর্ট দেখুন",completed:"সম্পন্ন ডেলিভারি",assignments:"রাইডার বরাদ্দ",commission:"দৈনিক কমিশন",collected:"COD সংগ্রহ",submitted:"COD জমা",verified:"COD যাচাইকৃত",riders:"রাইডারভিত্তিক দৈনিক হিসাব",rider:"রাইডার",phone:"ফোন",loading:"রিপোর্ট লোড হচ্ছে…",empty:"এই তারিখে কোনো অনুমোদিত রাইডারের কার্যক্রম নেই।",failed:"রিপোর্ট লোড করা যায়নি: ",loginRequired:"অ্যাডমিন হিসেবে লগইন করুন।"},
+en:{title:"Daily Delivery Report",subtitle:"Deliveries, rider commissions and COD reconciliation for the selected day",date:"Date",load:"Load report",completed:"Completed deliveries",assignments:"Rider assignments",commission:"Daily commission",collected:"COD collected",submitted:"COD submitted",verified:"COD verified",riders:"Daily rider breakdown",rider:"Rider",phone:"Phone",loading:"Loading report…",empty:"No approved rider activity for this date.",failed:"Could not load report: ",loginRequired:"Please sign in as Admin."}
+};
+let lang=localStorage.getItem("onlinebazar_language")==="en"?"en":"bn";
+function tr(k){return words[lang][k]||words.bn[k]||k}
+function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=tr(el.dataset.i18n));}
+function money(v){return "৳"+Number(v||0).toLocaleString(lang==="bn"?"bn-BD":"en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function cell(row,value){const td=document.createElement("td");td.textContent=String(value??"—");row.append(td);}
+function localDate(){const parts=new Intl.DateTimeFormat("en",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
+async function loadReport(){
+ if(!token()){$("message").textContent=tr("loginRequired");return;}
+ const day=$("reportDate").value||localDate();$("message").textContent=tr("loading");
+ try{
+  const response=await fetch(API+"/api/admin/delivery-daily-overview?date="+encodeURIComponent(day),{headers:{Authorization:"Bearer "+token()}});
+  const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||("HTTP "+response.status));
+  const x=data.summary||{};$("completed").textContent=Number(x.completed_deliveries||0).toLocaleString(lang==="bn"?"bn-BD":"en-BD");$("assignments").textContent=Number(x.rider_assignments||0).toLocaleString(lang==="bn"?"bn-BD":"en-BD");
+  $("commission").textContent=money(x.commission_earned);$("collected").textContent=money(x.cod_collected);$("submitted").textContent=money(x.cod_submitted);$("verified").textContent=money(x.cod_verified);
+  const body=$("riderRows");body.replaceChildren();
+  (data.riders||[]).forEach(r=>{const trEl=document.createElement("tr");cell(trEl,r.name+" (#"+r.delivery_man_id+")");cell(trEl,r.phone||"—");cell(trEl,r.completed_deliveries);cell(trEl,r.assignments);cell(trEl,money(r.commission_earned));cell(trEl,money(r.cod_collected));cell(trEl,money(r.cod_submitted));cell(trEl,money(r.cod_verified));body.append(trEl);});
+  if(!body.children.length){const row=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent=tr("empty");row.append(td);body.append(row);}
+  $("message").textContent=day+" · "+(lang==="bn"?"রিপোর্ট আপডেট হয়েছে।":"Report updated.");
+ }catch(e){$("message").textContent=tr("failed")+(e.message||"Error");}
+}
+
+$("reportDate").value=localDate();$("loadReport").addEventListener("click",loadReport);
+$("langBn").addEventListener("click",()=>{lang="bn";localStorage.setItem("onlinebazar_language",lang);applyLanguage();});
+$("langEn").addEventListener("click",()=>{lang="en";localStorage.setItem("onlinebazar_language",lang);applyLanguage();});
+applyLanguage();
+// Fetch the selected day as soon as the report page opens; do not wait for a manual click.
+loadReport();
+})();
+</script>
+
+<script>
+(function(){
+ const back=document.getElementById("returnToAdminDashboard");
+ if(!back)return;
+ // Always load a fresh dashboard document. It restores the verified admin
+ // token from sessionStorage, with the staging localStorage token as fallback.
+ back.addEventListener("click",function(event){
+  event.preventDefault();
+  window.location.assign("admin.html");
+ });
+})();
+</script>
+<script src="assets/language-switch.js"></script>
+</body></html>

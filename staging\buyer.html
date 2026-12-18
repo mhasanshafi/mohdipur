@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="bn"><head><script src="assets/session-timeout.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ক্রেতা ড্যাশবোর্ড — OnlineBazar.com</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f5f7fb;color:#202b3c;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}header{width:min(100%,1120px);margin:0 auto 18px;background:linear-gradient(110deg,#075b43,#087b59);color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid #064b39;border-radius:16px;box-shadow:0 5px 18px #064b3926}header .dashboard-title{flex:1;text-align:center;color:#fff;font-size:clamp(18px,2.5vw,25px);font-weight:800;margin:0}header .btn.secondary{background:#fff;color:#075b43}header a{color:inherit;text-decoration:none;font-weight:700}.brand{display:flex;align-items:center}.brand img{display:block;width:158px;height:64px;object-fit:contain;object-position:left center}.nav{display:flex;gap:16px;align-items:center}.back-link{display:none}.wrap{max-width:1120px;margin:24px auto;padding:0 18px}.welcome{background:linear-gradient(135deg,#e8f6ef,#f2f8ff);padding:24px;border:1px solid #c9e5d6;border-radius:16px;margin-bottom:20px;box-shadow:0 5px 18px #174d3512;text-align:center;color:#172033}.welcome h1{margin:0 0 7px;font-size:27px;color:#123d2d}.welcome p{margin:0;color:#344b43}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 24px}.stat,.panel{background:#fff;border:1px solid #e9edf3;border-radius:13px;padding:18px;box-shadow:0 3px 12px #17255408}.stat small{color:#687386}.stat strong{display:block;font-size:25px;margin-top:6px}.panel h2{font-size:20px;margin:0 0 14px}.orders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.orders .empty{grid-column:1/-1}.order{border:1px solid #e8edf2;border-radius:10px;padding:14px}.order-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.muted{color:#687386;font-size:13px}.items{margin:10px 0 0;padding-left:20px;color:#495466;font-size:14px}.status{display:inline-block;padding:4px 9px;border-radius:20px;background:#fff1df;color:#9b4b00;font-size:12px;font-weight:750}.progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.progress span{padding:7px 8px;border-radius:7px;background:#f1f3f6;color:#7b8492;font-size:12px;text-align:center}.progress span.done{background:#e7f7ed;color:#176b3a;font-weight:750}.progress-cancel{margin:12px 0;padding:10px;background:#fff0f0;color:#a12626;border-radius:8px;font-weight:700;font-size:13px}.profile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.profile-field{padding:14px;background:#fff;border:1px solid #e9edf3;border-radius:12px;min-width:0;box-shadow:0 3px 12px #17255408}.profile-field small{display:block;color:#687386;margin-bottom:4px}.profile-field strong{overflow-wrap:anywhere}.rider-box{margin-top:13px;padding:12px;border:1px solid #dce8f5;background:#f5f9ff;border-radius:9px}.rider-box h3{font-size:15px;margin:0 0 8px}.rider-box p{margin:5px 0;font-size:14px}.rider-pending{color:#687386;font-size:13px;margin-top:12px}.address-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}.address-card{min-width:0;padding:13px;border:1px solid #e5ebf1;border-radius:11px;background:#fbfcfe}.address-card p{margin:7px 0}.address-form-panel{margin-top:14px;padding:14px;border:1px solid #e5ebf1;border-radius:11px;background:#f9fbfd}.address-form-panel[hidden]{display:none!important}@media(max-width:500px){.progress{grid-template-columns:repeat(2,minmax(0,1fr))}}.empty{text-align:center;color:#687386;padding:30px 12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-block;background:#f85606;color:#fff;padding:10px 15px;border-radius:8px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}.btn.secondary{background:#26364b}.error{color:#b42318;padding:12px 0}@media(max-width:760px){.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.orders{grid-template-columns:1fr}header{padding:12px 12px;gap:8px;border-radius:14px}header .brand img{width:105px;height:52px}header .dashboard-title{font-size:16px}.stats{grid-template-columns:1fr}.welcome h1{font-size:23px}.wrap{margin:18px auto}}@media(max-width:420px){.profile-grid{grid-template-columns:1fr}.back-link{display:none}}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style id="ob-dashboard-page-background">
+/* Consistent soft background across all OnlineBazar dashboards. */
+html{min-height:100%;background:#f2f6f8}
+body{
+ min-height:100vh!important;
+ background:
+  radial-gradient(ellipse at 8% 5%,rgba(214,239,228,.78) 0%,transparent 38%),
+  radial-gradient(ellipse at 94% 10%,rgba(220,232,251,.82) 0%,transparent 42%),
+  linear-gradient(135deg,#f5f8fb 0%,#edf3f7 52%,#f7f9fc 100%)!important;
+ background-attachment:fixed!important;
+}
+</style>
+<link rel="stylesheet" href="assets/responsive.css"></head><body>
+<header><a class="brand" href="index.html" aria-label="OnlineBazar হোম"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a><h1 class="dashboard-title">ক্রেতা ড্যাশবোর্ড</h1><nav class="nav"><a href="#" id="logout" class="btn secondary">লগআউট</a></nav></header>
+<main class="wrap"><section class="welcome"><h1 id="buyerWelcomeTitle">স্বাগতম</h1><p id="greeting">আপনার কেনাকাটা, অর্ডার ও ব্যক্তিগত তথ্য এক জায়গা থেকে সহজে পরিচালনা করুন।</p><div class="actions"><a class="btn" href="index.html">কেনাকাটা চালিয়ে যান</a></div></section>
+<section class="stats"><div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">—</strong></div><div class="stat"><small>চলমান অর্ডার</small><strong id="activeOrders">—</strong></div><div class="stat"><small>সম্পন্ন অর্ডার</small><strong id="completedOrders">—</strong></div></section>
+<section class="panel" style="margin-bottom:22px"><div class="order-head"><h2>আমার প্রোফাইল</h2><button class="btn secondary" type="button" id="editProfileToggle">প্রোফাইল সম্পাদনা</button></div><div class="profile-grid"><div class="profile-field"><small>নাম</small><strong id="profileName">—</strong></div><div class="profile-field"><small>ফোন নম্বর</small><strong id="profilePhone">—</strong></div><div class="profile-field"><small>ইমেইল</small><strong id="profileEmail">—</strong></div><div class="profile-field"><small>সর্বশেষ ব্যবহৃত ডেলিভারি ঠিকানা</small><strong id="profileAddress">—</strong></div></div><form id="profileEditForm" hidden style="margin-top:16px"><label for="editBuyerName">পূর্ণ নাম</label><input id="editBuyerName" required maxlength="100" style="width:100%;padding:11px;margin:6px 0 12px"><label for="editBuyerPhone">ফোন নম্বর</label><input id="editBuyerPhone" type="tel" placeholder="+8801XXXXXXXXX" style="width:100%;padding:11px;margin:6px 0 8px"><p class="muted">ফোন নম্বর পরিবর্তন করলে OTP যাচাই করতে হবে।</p><div class="actions"><button type="button" class="btn secondary" id="requestProfilePhoneOtp">ফোন OTP পাঠান</button><button type="button" class="btn secondary" id="verifyProfilePhoneOtp">OTP যাচাই</button></div><input id="profilePhoneOtp" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার OTP" style="width:100%;padding:11px;margin:10px 0"><p id="profileEditMessage" role="status" class="muted"></p><div class="actions"><button class="btn" type="submit">পরিবর্তন সংরক্ষণ</button><button class="btn secondary" type="button" id="cancelProfileEdit">বাতিল</button></div></form><p class="muted" style="margin:12px 0 0">প্রতিটি অর্ডারের নিজস্ব ডেলিভারি ঠিকানা অর্ডারের বিস্তারিত অংশে দেখানো হবে।</p></section>
+<section class="panel" style="margin-bottom:22px"><div class="order-head"><h2>আমার ডেলিভারি ঠিকানা</h2><button class="btn" type="button" id="addAddressToggle" aria-expanded="false">＋ নতুন ঠিকানা যুক্ত করুন</button></div><div id="buyerAddressList" class="address-grid"><p class="muted">ঠিকানা লোড হচ্ছে...</p></div><div id="buyerAddressFormPanel" class="address-form-panel" hidden><h3 id="buyerAddressFormTitle" style="margin:0 0 12px">নতুন ঠিকানা যোগ করুন</h3><form id="buyerAddressForm"><input id="buyerAddressId" type="hidden"><div class="profile-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>ঠিকানার নাম<input id="addressLabel" value="বাড়ি" maxlength="40" required style="width:100%;padding:11px;margin:6px 0 12px"></label><label>প্রাপকের নাম<input id="addressRecipient" maxlength="100" required style="width:100%;padding:11px;margin:6px 0 12px"></label><label>ফোন নম্বর<input id="addressPhone" type="tel" placeholder="+8801XXXXXXXXX" required style="width:100%;padding:11px;margin:6px 0 12px"></label><label>বাড়ি/রোড/সম্পূর্ণ ঠিকানা<input id="addressLine" maxlength="300" required style="width:100%;padding:11px;margin:6px 0 12px"></label><label>এলাকা/থানা<input id="addressArea" maxlength="120" required style="width:100%;padding:11px;margin:6px 0 12px"></label><label>শহর/জেলা<input id="addressCity" maxlength="120" required style="width:100%;padding:11px;margin:6px 0 12px"></label><label>পোস্টকোড (ঐচ্ছিক)<input id="addressPostal" maxlength="20" style="width:100%;padding:11px;margin:6px 0 12px"></label><label>ডেলিভারি নির্দেশনা (ঐচ্ছিক)<input id="addressInstructions" maxlength="300" style="width:100%;padding:11px;margin:6px 0 12px"></label></div><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="addressIsDefault" type="checkbox"> প্রধান ডেলিভারি ঠিকানা হিসেবে রাখুন</label><p id="addressFormMessage" role="status" class="muted"></p><div class="actions"><button class="btn" type="submit">ঠিকানা সংরক্ষণ</button><button class="btn secondary" type="button" id="cancelAddressEdit" hidden>সম্পাদনা বাতিল</button></div></form></div></section>
+<section class="panel"><h2>আমার অর্ডারসমূহ</h2><div id="orders" class="orders"><p class="muted">অর্ডারের তথ্য লোড হচ্ছে...</p></div><p id="error" class="error" role="alert"></p></section></main>
+<script>
+"use strict";
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev",TOKEN_KEY="onlinebazar_staging_token",USER_KEY="onlinebazar_staging_user";
+const token=localStorage.getItem(TOKEN_KEY);if(!token){location.replace("login.html");}
+const headers={Authorization:"Bearer "+token};
+async function logout(){const current=localStorage.getItem(TOKEN_KEY);if(current)await fetch(API+"/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+current},keepalive:true}).catch(()=>{});localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);location.replace("login.html");}
+document.getElementById("logout").addEventListener("click",e=>{e.preventDefault();logout();});
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(v){return "৳"+Number(v||0).toLocaleString("bn-BD",{maximumFractionDigits:2});}
+function date(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?esc(v):d.toLocaleString("bn-BD");}
+const orderSteps=["অর্ডার নিশ্চিত","প্রস্তুত / প্যাকিং","ডেলিভারির জন্য পাঠানো","রাইডার সংগ্রহ করেছে","On the Way","পৌঁছে গেছে"];
+function orderStatusLabel(status){
+ const key=String(status||"pending").toLowerCase();
+ return ({pending:"অর্ডার নিশ্চিত",confirmed:"অর্ডার নিশ্চিত",processing:"প্রস্তুত / প্যাকিং",packed:"প্রস্তুত / প্যাকিং",shipped:"ডেলিভারির জন্য পাঠানো",picked_up:"রাইডার সংগ্রহ করেছে",out_for_delivery:"On the Way",delivered:"পৌঁছে গেছে",arrived:"পৌঁছে গেছে",cancelled:"অর্ডার বাতিল"})[key]||key;
+}
+function renderOrderProgress(status){
+ const key=String(status||"pending").toLowerCase();
+ if(key==="cancelled")return '<div class="progress-cancel">এই অর্ডারটি বাতিল করা হয়েছে।</div>';
+ const index=({pending:0,confirmed:0,processing:1,packed:1,shipped:2,picked_up:3,out_for_delivery:4,delivered:5,arrived:5})[key]??0;
+ return '<div class="progress" aria-label="ডেলিভারি অগ্রগতি">'+orderSteps.map((label,i)=>'<span class="'+(i<=index?'done':'')+'">'+label+'</span>').join("")+'</div>';
+}
+const buyerApi=API;
+let buyerUser=null, buyerAddresses=[];
+async function buyerRequest(path,options={}){
+ const response=await fetch(buyerApi+path,{...options,headers:{...headers,...(options.headers||{}),"Content-Type":"application/json"}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.success)throw new Error(data.message||"অনুরোধটি সম্পন্ন হয়নি");
+ return data;
+}
+function normalizeBuyerPhone(value){let p=String(value||"").replace(/[\s()-]/g,"");if(/^01[3-9]\d{8}$/.test(p))p="+88"+p;else if(/^8801[3-9]\d{8}$/.test(p))p="+"+p;return p;}
+document.getElementById("editProfileToggle").addEventListener("click",()=>{
+ const form=document.getElementById("profileEditForm");form.hidden=!form.hidden;
+ if(!form.hidden){document.getElementById("editBuyerName").value=buyerUser?.name||"";document.getElementById("editBuyerPhone").value=buyerUser?.phone||"";document.getElementById("profileEditMessage").textContent="";}
+});
+document.getElementById("cancelProfileEdit").addEventListener("click",()=>document.getElementById("profileEditForm").hidden=true);
+document.getElementById("requestProfilePhoneOtp").addEventListener("click",async()=>{
+ const phone=normalizeBuyerPhone(document.getElementById("editBuyerPhone").value);
+ try{const d=await buyerRequest("/api/auth/otp/request",{method:"POST",body:JSON.stringify({phone})});document.getElementById("editBuyerPhone").value=phone;document.getElementById("profileEditMessage").textContent="Staging Test OTP: "+(d.test_otp||"SMS gateway configured হলে OTP পাবেন");}
+ catch(e){document.getElementById("profileEditMessage").textContent=e.message;}
+});
+document.getElementById("verifyProfilePhoneOtp").addEventListener("click",async()=>{
+ const phone=normalizeBuyerPhone(document.getElementById("editBuyerPhone").value),otp=document.getElementById("profilePhoneOtp").value.trim();
+ try{const d=await buyerRequest("/api/auth/otp/verify",{method:"POST",body:JSON.stringify({phone,otp})});document.getElementById("profileEditMessage").textContent=d.message||"ফোন যাচাই সফল";}
+ catch(e){document.getElementById("profileEditMessage").textContent=e.message;}
+});
+document.getElementById("profileEditForm").addEventListener("submit",async e=>{
+ e.preventDefault();const name=document.getElementById("editBuyerName").value.trim(),phone=normalizeBuyerPhone(document.getElementById("editBuyerPhone").value);
+ const currentPhone=String(buyerUser?.phone||"");
+ if(phone&&phone!==currentPhone&&!/^\+[1-9]\d{7,14}$/.test(phone)){document.getElementById("profileEditMessage").textContent="সঠিক ফোন নম্বর দিন";return;}
+ try{
+  const d=await buyerRequest("/api/buyer/profile",{method:"PATCH",body:JSON.stringify({name,phone})});
+  buyerUser=d.user;document.getElementById("profileName").textContent=d.user.name||"—";document.getElementById("profilePhone").textContent=d.user.phone||"—";document.getElementById("buyerWelcomeTitle").textContent="স্বাগতম, "+(d.user.name||"ক্রেতা");
+  localStorage.setItem(USER_KEY,JSON.stringify(d.user));document.getElementById("profileEditMessage").textContent="প্রোফাইল সংরক্ষণ হয়েছে";document.getElementById("profileEditForm").hidden=true;
+ }catch(err){document.getElementById("profileEditMessage").textContent=err.message;}
+});
+function setAddressFormOpen(open){const panel=document.getElementById("buyerAddressFormPanel"),button=document.getElementById("addAddressToggle");panel.hidden=!open;button.setAttribute("aria-expanded",String(open));button.textContent=open?"× ঠিকানা ফর্ম বন্ধ করুন":"＋ নতুন ঠিকানা যুক্ত করুন";}
+function resetAddressForm(){document.getElementById("buyerAddressForm").reset();document.getElementById("buyerAddressId").value="";document.getElementById("addressLabel").value="বাড়ি";document.getElementById("buyerAddressFormTitle").textContent="নতুন ঠিকানা যোগ করুন";document.getElementById("cancelAddressEdit").hidden=true;setAddressFormOpen(false);}
+document.getElementById("addAddressToggle").addEventListener("click",()=>{const panel=document.getElementById("buyerAddressFormPanel");if(panel.hidden){resetAddressForm();setAddressFormOpen(true);}else setAddressFormOpen(false);});
+function renderBuyerAddresses(){
+ const host=document.getElementById("buyerAddressList");
+ if(!buyerAddresses.length){host.innerHTML='<p class="empty">এখনো কোনো ডেলিভারি ঠিকানা সংরক্ষণ করা হয়নি।</p>';return;}
+ host.innerHTML=buyerAddresses.map(a=>'<article class="address-card"><div class="order-head"><strong>'+esc(a.address_label)+'</strong>'+(Number(a.is_default)===1?'<span class="status">প্রধান ঠিকানা</span>':'')+'</div><p>'+esc(a.recipient_name)+' · '+esc(a.phone)+'</p><p class="muted">'+esc(a.address_line)+', '+esc(a.area)+', '+esc(a.city)+(a.postal_code?', '+esc(a.postal_code):'')+'</p>'+(a.delivery_instructions?'<p class="muted">নির্দেশনা: '+esc(a.delivery_instructions)+'</p>':'')+'<div class="actions"><button class="btn secondary" type="button" data-address-edit="'+a.id+'">সম্পাদনা</button>'+(Number(a.is_default)!==1?'<button class="btn secondary" type="button" data-address-default="'+a.id+'">প্রধান ঠিকানা করুন</button>':'')+'<button class="btn secondary" type="button" data-address-delete="'+a.id+'">মুছুন</button></div></article>').join("");
+}
+async function loadBuyerAddresses(){
+ try{const d=await buyerRequest("/api/buyer/addresses");buyerAddresses=d.addresses||[];renderBuyerAddresses();
+  const preferred=buyerAddresses.find(x=>Number(x.is_default)===1)||buyerAddresses[0];
+  if(preferred)document.getElementById("profileAddress").textContent=[preferred.address_line,preferred.area,preferred.city].filter(Boolean).join(", ");
+ }catch(error){document.getElementById("buyerAddressList").innerHTML="<p class=\"error\">"+esc(error.message)+"</p>";}
+}
+document.getElementById("buyerAddressList").addEventListener("click",async e=>{
+ const edit=e.target.closest("[data-address-edit]"),del=e.target.closest("[data-address-delete]"),def=e.target.closest("[data-address-default]");
+ try{
+  if(edit){const a=buyerAddresses.find(x=>Number(x.id)===Number(edit.dataset.addressEdit));if(!a)return;
+   document.getElementById("buyerAddressId").value=a.id;document.getElementById("addressLabel").value=a.address_label||"বাড়ি";document.getElementById("addressRecipient").value=a.recipient_name||"";document.getElementById("addressPhone").value=a.phone||"";document.getElementById("addressLine").value=a.address_line||"";document.getElementById("addressArea").value=a.area||"";document.getElementById("addressCity").value=a.city||"";document.getElementById("addressPostal").value=a.postal_code||"";document.getElementById("addressInstructions").value=a.delivery_instructions||"";document.getElementById("addressIsDefault").checked=Number(a.is_default)===1;document.getElementById("buyerAddressFormTitle").textContent="ডেলিভারি ঠিকানা সম্পাদনা";document.getElementById("cancelAddressEdit").hidden=false;setAddressFormOpen(true);document.getElementById("buyerAddressForm").scrollIntoView({behavior:"smooth"});return;
+  }
+  if(del){if(!confirm("এই ডেলিভারি ঠিকানাটি মুছে ফেলবেন?"))return;await buyerRequest("/api/buyer/addresses/"+del.dataset.addressDelete,{method:"DELETE"});}
+  if(def)await buyerRequest("/api/buyer/addresses/default",{method:"PATCH",body:JSON.stringify({id:Number(def.dataset.addressDefault)})});
+  await loadBuyerAddresses();
+ }catch(err){document.getElementById("addressFormMessage").textContent=err.message;}
+});
+document.getElementById("cancelAddressEdit").addEventListener("click",resetAddressForm);
+document.getElementById("buyerAddressForm").addEventListener("submit",async e=>{
+ e.preventDefault();const id=document.getElementById("buyerAddressId").value;
+ const payload={address_label:document.getElementById("addressLabel").value.trim(),recipient_name:document.getElementById("addressRecipient").value.trim(),phone:normalizeBuyerPhone(document.getElementById("addressPhone").value),address_line:document.getElementById("addressLine").value.trim(),area:document.getElementById("addressArea").value.trim(),city:document.getElementById("addressCity").value.trim(),postal_code:document.getElementById("addressPostal").value.trim(),delivery_instructions:document.getElementById("addressInstructions").value.trim(),is_default:document.getElementById("addressIsDefault").checked};
+ try{await buyerRequest(id?"/api/buyer/addresses/"+id:"/api/buyer/addresses",{method:id?"PATCH":"POST",body:JSON.stringify(payload)});document.getElementById("addressFormMessage").textContent="ঠিকানা সংরক্ষণ হয়েছে";resetAddressForm();await loadBuyerAddresses();}
+ catch(err){document.getElementById("addressFormMessage").textContent=err.message;}
+});
+async function load(){try{
+ const [mr,or]=await Promise.all([fetch(API+"/api/auth/me",{headers}),fetch(API+"/api/my-orders",{headers})]);
+ const me=await mr.json(),od=await or.json();
+ if(mr.status===401||or.status===401||!me.success||!me.user||me.user.role!=="buyer"){logout();return;}
+ if(!or.ok||!od.success)throw new Error(od.message||"অর্ডারের তথ্য আনা যায়নি।");
+ document.getElementById("buyerWelcomeTitle").textContent="স্বাগতম, "+(me.user.name||"ক্রেতা");
+ document.getElementById("greeting").textContent="আপনার কেনাকাটা, অর্ডার ও ব্যক্তিগত তথ্য এক জায়গা থেকে সহজে পরিচালনা করুন।";
+ const list=od.orders||od.data||[];
+ const profile=me.user||od.profile||{}; buyerUser=profile;
+ document.getElementById("profileName").textContent=profile.name||me.user.name||"—";
+ document.getElementById("profilePhone").textContent=profile.phone||me.user.phone||"—";
+ document.getElementById("profileEmail").textContent=profile.email||me.user.email||"—";
+ document.getElementById("profileAddress").textContent=profile.latest_delivery_address||"এখনো কোনো ডেলিভারি ঠিকানা নেই";
+  await loadBuyerAddresses();
+ document.getElementById("totalOrders").textContent=list.length.toLocaleString("bn-BD");
+ document.getElementById("activeOrders").textContent=list.filter(x=>!["delivered","cancelled"].includes(String(x.order_status).toLowerCase())).length.toLocaleString("bn-BD");
+ document.getElementById("completedOrders").textContent=list.filter(x=>String(x.order_status).toLowerCase()==="delivered").length.toLocaleString("bn-BD");
+ const host=document.getElementById("orders");
+ if(!list.length){host.innerHTML='<div class="empty">এখনো কোনো অর্ডার করা হয়নি।</div>';return;}
+ host.innerHTML=list.map(o=>'<article class="order"><div class="order-head"><strong>অর্ডার #'+esc(o.id)+'</strong><span class="status">'+esc(orderStatusLabel(o.order_status))+'</span></div><p class="muted">তারিখ: '+date(o.created_at)+' · পেমেন্ট: '+esc(o.payment_status||"unpaid")+' · পদ্ধতি: '+esc(o.payment_method||"—")+'</p><p class="muted">ডেলিভারি ঠিকানা: '+esc(o.delivery_address||"—")+' · যোগাযোগ: '+esc(o.phone||profile.phone||"—")+'</p>'+renderOrderProgress(o.order_status)+'<strong>মোট: '+money(o.total_amount)+'</strong>'+(o.items&&o.items.length?'<ul class="items">'+o.items.map(i=>'<li>'+esc(i.product_name||("পণ্য #"+i.product_id))+' × '+esc(i.quantity)+' — '+money(i.unit_price)+'</li>').join("")+'</ul>':"")+(o.rider_assigned&&o.rider_name?'<div class="rider-box"><h3>আপনার ডেলিভারি রাইডার</h3><p><strong>রাইডারের নাম:</strong> '+esc(o.rider_name)+'</p><p><strong>ফোন নম্বর:</strong> '+esc(o.rider_phone||"তথ্য পাওয়া যায়নি")+'</p><p><strong>ডেলিভারির অবস্থা:</strong> '+esc(orderStatusLabel(o.order_status))+'</p></div>':'<p class="rider-pending">রাইডার এখনো বরাদ্দ করা হয়নি। রাইডার বরাদ্দ হলে তার তথ্য এখানে দেখা যাবে।</p>')+'</article>').join("");
+ }catch(e){document.getElementById("error").textContent=e.message||"ড্যাশবোর্ড লোড করা যায়নি।";}}
+load();
+</script> <script src="assets/my-profile.js"></script> <script src="assets/language-switch.js"></script>
+</body></html>
