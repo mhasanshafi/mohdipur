@@ -3130,7 +3130,7 @@ const hasRiderWorkspaceAccess = async () => {
             FROM orders o JOIN order_items oi ON oi.order_id=o.id
             LEFT JOIN users buyer ON buyer.id=o.buyer_id
             WHERE oi.vendor_id=? ORDER BY o.created_at DESC,o.id DESC
-          `).bind(vendorId).all(),
+          `).bind(vendorId,vendorId).all(),
           env.DB.prepare(`
             SELECT l.id,l.order_id,l.product_id,p.name AS product_name,l.quantity,l.gross_amount,l.commission_rate,l.commission_amount,l.net_amount,l.earning_date
             FROM vendor_earnings_ledger l LEFT JOIN products p ON p.id=l.product_id
