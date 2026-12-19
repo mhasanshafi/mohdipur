@@ -1,6 +1,7 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname;
     const origin = request.headers.get("Origin") || "";
     const allowedOrigins = String(env.STAGING_ALLOWED_ORIGINS || "")
       .split(",")
