@@ -868,8 +868,11 @@ const ADMIN_PERMISSION_DEPENDENCIES={"accounts.create":["accounts.manage"],"acco
   if(event.target.closest(".ob-language-float"))setTimeout(apply,0);
  },true);
  window.addEventListener("storage",event=>{if(event.key==="onlinebazar_language")apply();});
- const observer=new MutationObserver(()=>apply());
- observer.observe(document.documentElement,{childList:true,subtree:true});
+ // This heading is static. Avoid observing the entire document because
+ // Google Translate itself performs extensive DOM mutations.
+ window.addEventListener("ob-language-updated",event=>{
+  if(event.detail?.language)apply();
+ });
 })();
 
 function adminDashboardLabel(profile=adminProfile){
