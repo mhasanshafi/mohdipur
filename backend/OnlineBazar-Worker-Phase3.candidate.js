@@ -100,7 +100,7 @@ const ADMIN_PERMISSION_KEYS = [
   "riders.payout","cod.view","cod.verify","payments.view",
   "orders.all.view","orders.pending.view","orders.update",
   "products.view","products.approve","products.manage",
-  "pages.earnings.view", "pages.orders.view", "pages.products.view", "pages.bank.view", "pages.buyers.view", "pages.cod.view", "pages.delivery_report.view", "pages.hr.view", "pages.marketing.view", "pages.sales.view", "pages.staff.view", "pages.transport.view", "pages.payment_history.view", "pages.product_approval.view", "pages.rider_approval.view", "pages.rider_assign.view", "pages.riders.view", "pages.rider_earnings.view", "pages.staff_assign.view", "pages.vendors.view"
+  "pages.company_profit.view", "pages.earnings.view", "pages.orders.view", "pages.products.view", "pages.bank.view", "pages.buyers.view", "pages.cod.view", "pages.delivery_report.view", "pages.hr.view", "pages.marketing.view", "pages.sales.view", "pages.staff.view", "pages.transport.view", "pages.payment_history.view", "pages.product_approval.view", "pages.rider_approval.view", "pages.rider_assign.view", "pages.riders.view", "pages.rider_earnings.view", "pages.staff_assign.view", "pages.vendors.view"
 ];
 
 const requiredAdminPermission = () => {
