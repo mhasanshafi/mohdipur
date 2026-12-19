@@ -596,7 +596,7 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
           <div class="ob-super-card-head"><div><h2>Business performance & trend</h2><p>সাম্প্রতিক অর্ডার থেকে পরিচালনাগত পারফরম্যান্স ও অর্ডার ভ্যালুর ওঠানামা</p></div><span class="ob-super-chip">ORDER DATA</span></div>
           <div class="ob-super-performance-rings">
             <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superProductivityRing"><div><strong id="superProductivityValue">—</strong><small>PRODUCTIVITY</small></div></div><span>ডেলিভারি সম্পন্নের হার</span></div>
-            
+            <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superCancellationRing"><div><strong id="superCancellationValue">—</strong><small>CANCELLATION</small></div></div><span>অর্ডার বাতিলের হার</span></div>
           </div>
           
           <div class="ob-super-trend-head"><div><h3>গত ৭ দিনের অর্ডার ভ্যালু ফ্লো</h3><p>API-তে পাওয়া সর্বশেষ ১০০টি অর্ডারের ভিত্তিতে</p></div><strong id="superTrendTotal">৳ —</strong></div>
@@ -1327,6 +1327,12 @@ async function loadSuperAdminOverview(){
  const productivityRing=document.getElementById("superProductivityRing");
  if(productivityValue)productivityValue.textContent=productivity===null?"—":productivity+"%";
  if(productivityRing)productivityRing.style.setProperty("--ring-fill",productivity===null?"0%":productivity+"%");
+ const cancelledOrders=orderRows.filter(order=>String(order.order_status||"").toLowerCase()==="cancelled").length;
+ const cancellationRate=orderRows.length?Math.round(cancelledOrders/orderRows.length*100):null;
+ const cancellationValue=document.getElementById("superCancellationValue");
+ const cancellationRing=document.getElementById("superCancellationRing");
+ if(cancellationValue)cancellationValue.textContent=cancellationRate===null?"—":cancellationRate+"%";
+ if(cancellationRing)cancellationRing.style.setProperty("--ring-fill",cancellationRate===null?"0%":cancellationRate+"%");
  const profitValue=document.getElementById("superProfitValue");
  const profitRing=document.getElementById("superProfitRing");
  if(profitValue)profitValue.textContent="N/A";
