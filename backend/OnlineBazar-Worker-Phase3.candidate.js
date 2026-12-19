@@ -4359,6 +4359,14 @@ const hasRiderWorkspaceAccess = async () => {
         const result=await env.DB.prepare("SELECT i.*,e.employee_code,e.full_name,e.job_title,e.phone,e.email,COALESCE((SELECT SUM(p.amount) FROM payroll_payments p WHERE p.payroll_item_id=i.id),0) AS paid_amount,(SELECT COUNT(*) FROM payroll_payments p WHERE p.payroll_item_id=i.id) AS payment_count FROM payroll_items i JOIN payroll_employees e ON e.id=i.employee_id WHERE i.run_id=? ORDER BY e.full_name COLLATE NOCASE").bind(id).all();
         return json({success:true,run,items:(result.results||[]).map(x=>({...x,balance_amount:Math.max(0,Math.round((Number(x.net_salary)-Number(x.paid_amount))*100)/100),payment_status:Number(x.paid_amount)<=0?"unpaid":Number(x.paid_amount)+0.005>=Number(x.net_salary)?"paid":"partial"}))});
       }
+      const payrollItemDetailMatch=path.match(/^\/api\/admin\/payroll\/items\/([0-9]+)$/);
+      if(payrollItemDetailMatch && request.method==="GET"){
+        if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
+        const id=Number(payrollItemDetailMatch[1]),item=await env.DB.prepare("SELECT i.*,r.period_month,e.employee_code,e.full_name,e.job_title,e.phone,e.email,COALESCE((SELECT SUM(p.amount) FROM payroll_payments p WHERE p.payroll_item_id=i.id),0) AS paid_amount FROM payroll_items i JOIN payroll_runs r ON r.id=i.run_id JOIN payroll_employees e ON e.id=i.employee_id WHERE i.id=?").bind(id).first();
+        if(!item)return json({success:false,message:"Payroll item not found"},404);
+        const payments=await env.DB.prepare("SELECT id,amount,payment_method,transaction_reference,paid_at,notes FROM payroll_payments WHERE payroll_item_id=? ORDER BY paid_at,id").bind(id).all();
+        return json({success:true,item,payments:payments.results||[]});
+      }
       const payrollItemMatch=path.match(/^\/api\/admin\/payroll\/items\/([0-9]+)$/);
       if(payrollItemMatch && request.method==="PATCH"){
         if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
