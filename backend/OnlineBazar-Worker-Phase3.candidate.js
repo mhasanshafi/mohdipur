@@ -109,7 +109,6 @@ const requiredAdminPermission = () => {
   if (/^\/api\/admin\/products\/\d+$/.test(path) && method === "PATCH") return "products.manage";
   if (path === "/api/admin/products" && method === "GET") return "products.view";
   if (/^\/api\/admin\/products\/\d+\/status$/.test(path) && method === "PATCH") return "products.approve";
-  if (/^\\/api\\/admin\\/products\\/\\d+$/.test(path) && method === "PATCH") return "products.manage";
   if (path === "/api/admin/orders" && method === "GET") return url.searchParams.get("scope")==="pending" ? "orders.pending.view" : "orders.all.view";
   if (/^\/api\/admin\/orders\/\d+\/status$/.test(path) && method === "PATCH") return "orders.update";
   if (path === "/api/admin/buyer-profiles" && method === "GET") return "buyers.view";
