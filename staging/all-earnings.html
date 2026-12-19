@@ -76,7 +76,7 @@ const n=v=>(Number(v)||0).toLocaleString(lang==="bn"?"bn-BD":"en-BD");
 const sum=(a,k)=>a.reduce((s,x)=>s+(Number(x[k])||0),0);
 async function api(path){const r=await fetch(API+path,{headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"}});let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.message||("HTTP "+r.status));e.status=r.status;throw e}return d}
 function setLang(v){lang=v;localStorage.setItem("onlinebazar_language",v);document.documentElement.lang=v;document.getElementById("name").textContent=v==="bn"?"সকল আয়":"All Earnings";document.getElementById("title").textContent=t("title");document.getElementById("back").textContent=t("back");document.getElementById("logout").textContent=t("logout");document.getElementById("bn").setAttribute("aria-pressed",v==="bn");document.getElementById("en").setAttribute("aria-pressed",v==="en");if(snapshots.vendor||snapshots.rider)render()}
-function metric(label,value,hint,cls){return '<article class="metric '+cls+'"><div class="label">'+esc(label)+'</div><div class="value">'+money(value)+'</div><div class="hint">'+esc(hint||"")+'</div></article>'}
+function metric(label,value,hint,cls){const shown=value===null||value===undefined?"—":money(value);return '<article class="metric '+cls+'"><div class="label">'+esc(label)+'</div><div class="value">'+shown+'</div><div class="hint">'+esc(hint||"")+"</div></article>"}
 function table(headers,rows){if(!rows.length)return '<div class="notice">'+t("empty")+'</div>';return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>'}
 function render(){
 const v=snapshots.vendor?.vendors||[],r=snapshots.rider?.riders||[];
