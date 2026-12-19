@@ -595,12 +595,12 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
         <article class="ob-super-card ob-super-chart-card">
           <div class="ob-super-card-head"><div><h2>Business performance & trend</h2><p>সাম্প্রতিক অর্ডার থেকে পরিচালনাগত পারফরম্যান্স ও অর্ডার ভ্যালুর ওঠানামা</p></div><span class="ob-super-chip">ORDER DATA</span></div>
           <div class="ob-super-performance-rings">
-            <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superProductivityRing"><div><strong id="superProductivityValue">—</strong><small>PRODUCTIVITY</small></div></div><span>ডেলিভারি সম্পন্নের হার</span></div>
-            <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superCancellationRing"><div><strong id="superCancellationValue">—</strong><small>CANCELLATION</small></div></div><span>অর্ডার বাতিলের হার</span></div>
+            <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superProductivityRing"><div><strong id="superProductivityValue">—</strong><small>PRODUCTIVITY</small></div></div><span>উৎপাদনশীলতা</span></div>
+            <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superDeliveryCompletionRing"><div><strong id="superDeliveryCompletionValue">—</strong><small>DELIVERY RATE</small></div></div><span>ডেলিভারি সম্পন্নের হার</span></div>
           </div>
           
-          <div class="ob-super-trend-head"><div><h3>গত ৭ দিনের অর্ডার ভ্যালু ফ্লো</h3><p>API-তে পাওয়া সর্বশেষ ১০০টি অর্ডারের ভিত্তিতে</p></div><strong id="superTrendTotal">৳ —</strong></div>
-          <div id="superAdminTrendChart" class="ob-super-trend-chart" role="img" aria-label="গত সাত দিনের অর্ডার ভ্যালু চার্ট"><div class="ob-super-loading">চার্ট লোড হচ্ছে…</div></div>
+          <div class="ob-super-trend-head"><div><h3>গত ৩০ দিনের অর্ডার ভ্যালু ট্রেন্ড</h3><p>লাইভ API ডেটা · প্রতি ৬০ সেকেন্ডে স্বয়ংক্রিয় আপডেট</p></div><strong id="superTrendTotal">৳ —</strong></div>
+          <div id="superAdminTrendChart" class="ob-super-trend-chart" role="img" aria-label="গত ত্রিশ দিনের অর্ডার ভ্যালু আপ-ডাউন চার্ট"><div class="ob-super-loading">চার্ট লোড হচ্ছে…</div></div>
           <div class="ob-super-card-foot" id="superTrendFoot">চার্টটি অর্ডারের মোট মূল্য দেখায়; এটি নিট আয় বা কোম্পানির লাভ নয়।</div>
         </article>
         <aside class="ob-super-card ob-super-shortcuts ob-super-workspace-side">
@@ -1300,6 +1300,7 @@ async function loadAdminAuditLog(){
  root.innerHTML=(d.audit_log||[]).map(x=>{const row=document.createElement("p");row.textContent="#"+x.id+" · "+x.action+" · "+(x.performed_by_name||x.performed_by)+" → "+(x.target_name||x.target_user_id||"-")+" · "+x.created_at;return row.outerHTML;}).join("")||"এখনো কোনো Admin পরিবর্তন হয়নি।";
  }catch(e){root.textContent=e.message;}
 }
+let superAdminOverviewRefreshTimer=null;
 async function loadSuperAdminOverview(){
  const ids=["superMetricOrders","superMetricProducts","superMetricVendors","superMetricRiders","superMetricBuyers","superMetricAdmins"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent="—";});
@@ -1327,12 +1328,11 @@ async function loadSuperAdminOverview(){
  const productivityRing=document.getElementById("superProductivityRing");
  if(productivityValue)productivityValue.textContent=productivity===null?"—":productivity+"%";
  if(productivityRing)productivityRing.style.setProperty("--ring-fill",productivity===null?"0%":productivity+"%");
- const cancelledOrders=orderRows.filter(order=>String(order.order_status||"").toLowerCase()==="cancelled").length;
- const cancellationRate=orderRows.length?Math.round(cancelledOrders/orderRows.length*100):null;
- const cancellationValue=document.getElementById("superCancellationValue");
- const cancellationRing=document.getElementById("superCancellationRing");
- if(cancellationValue)cancellationValue.textContent=cancellationRate===null?"—":cancellationRate+"%";
- if(cancellationRing)cancellationRing.style.setProperty("--ring-fill",cancellationRate===null?"0%":cancellationRate+"%");
+ const deliveryCompletionRate=orderRows.length?Math.round(delivered/orderRows.length*100):null;
+ const deliveryCompletionValue=document.getElementById("superDeliveryCompletionValue");
+ const deliveryCompletionRing=document.getElementById("superDeliveryCompletionRing");
+ if(deliveryCompletionValue)deliveryCompletionValue.textContent=deliveryCompletionRate===null?"—":deliveryCompletionRate+"%";
+ if(deliveryCompletionRing)deliveryCompletionRing.style.setProperty("--ring-fill",deliveryCompletionRate===null?"0%":deliveryCompletionRate+"%");
  const profitValue=document.getElementById("superProfitValue");
  const profitRing=document.getElementById("superProfitRing");
  if(profitValue)profitValue.textContent="N/A";
@@ -1348,7 +1348,7 @@ async function loadSuperAdminOverview(){
    if(trendTotal)trendTotal.textContent="৳ —";
   }else{
    const dayKeys=[];const dayLabels=[];const now=new Date();
-   for(let offset=6;offset>=0;offset--){const date=new Date(now);date.setDate(now.getDate()-offset);const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");dayKeys.push(key);dayLabels.push(date.toLocaleDateString("bn-BD",{day:"numeric",month:"short"}));}
+   for(let offset=29;offset>=0;offset--){const date=new Date(now);date.setDate(now.getDate()-offset);const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");dayKeys.push(key);dayLabels.push(date.toLocaleDateString("bn-BD",{day:"numeric",month:"short"}));}
    const totals=dayKeys.map(()=>0);
    orderRows.forEach(order=>{
     if(String(order.order_status||"").toLowerCase()==="cancelled"||!order.created_at)return;
@@ -1358,13 +1358,20 @@ async function loadSuperAdminOverview(){
    });
    const max=Math.max(1,...totals),sum=totals.reduce((a,b)=>a+b,0);
    if(trendTotal)trendTotal.textContent="৳ "+sum.toLocaleString("en-BD",{maximumFractionDigits:0});
-   const points=totals.map((v,i)=>({x:34+i*102,y:164-(v/max)*126}));
-   const polyline=points.map(p=>p.x+","+p.y).join(" ");
-   const grid=[0,1,2,3].map(n=>{const y=38+n*42;return '<line x1="30" y1="'+y+'" x2="660" y2="'+y+'" stroke="#e9eef4" stroke-width="1"/>';}).join("");
-   const dots=points.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4.5" fill="#fff" stroke="#2b9d94" stroke-width="3"><title>'+dayLabels[i]+': ৳ '+totals[i].toLocaleString("en-BD")+'</title></circle>').join("");
-   const labels=dayLabels.map((label,i)=>'<text x="'+points[i].x+'" y="190" text-anchor="middle" font-size="10" fill="#8190a5">'+label+'</text>').join("");
-   trend.innerHTML='<svg viewBox="0 0 690 205" role="img" aria-label="সাত দিনের মোট অর্ডার মূল্য"><defs><linearGradient id="obTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3da99f" stop-opacity=".22"/><stop offset="100%" stop-color="#3da99f" stop-opacity="0"/></linearGradient></defs>'+grid+'<polygon points="34,164 '+polyline+' 646,164" fill="url(#obTrendFill)"/><polyline points="'+polyline+'" fill="none" stroke="#2b9d94" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
-   if(trendFoot)trendFoot.textContent="সাম্প্রতিক ১০০টি অর্ডারের মধ্যে গত ৭ দিনে পাওয়া বাতিল নয় এমন অর্ডারের মোট মূল্য; এটি কোম্পানির নিট আয় বা লাভ নয়।";
+   const chartWidth=900,chartHeight=230,left=24,right=18,top=24,bottom=42,plotWidth=chartWidth-left-right,plotHeight=chartHeight-top-bottom;
+   const slot=plotWidth/totals.length,barWidth=Math.max(8,Math.min(17,slot*.62));
+   const grid=[0,1,2,3].map(n=>{const y=top+n*(plotHeight/3);return '<line x1="'+left+'" y1="'+y+'" x2="'+(chartWidth-right)+'" y2="'+y+'" stroke="#e9eef4" stroke-width="1"/>';}).join("");
+   const bars=totals.map((value,i)=>{
+    const h=value>0?Math.max(3,(value/max)*(plotHeight-24)):2;
+    const x=left+i*slot+(slot-barWidth)/2,y=top+plotHeight-h;
+    const previous=i?totals[i-1]:null;
+    const trendIcon=previous===null?"•":value>previous?"▲":value<previous?"▼":"→";
+    const trendColor=previous===null?"#8290a3":value>previous?"#15945b":value<previous?"#d34b4b":"#8290a3";
+    const label=i===0||i===29||i%5===0?'<text x="'+(x+barWidth/2)+'" y="'+(top+plotHeight+18)+'" text-anchor="middle" font-size="10" fill="#718096">'+dayLabels[i]+'</text>':"";
+    return '<g><rect x="'+x+'" y="'+y+'" width="'+barWidth+'" height="'+h+'" rx="3" fill="#329b91"><title>'+dayLabels[i]+': ৳ '+value.toLocaleString("en-BD")+'</title></rect><text x="'+(x+barWidth/2)+'" y="'+Math.max(13,y-7)+'" text-anchor="middle" font-size="10" font-weight="800" fill="'+trendColor+'">'+trendIcon+'</text>'+label+'</g>';
+   }).join("");
+   trend.innerHTML='<svg viewBox="0 0 '+chartWidth+' '+chartHeight+'" role="img" aria-label="গত ৩০ দিনের দৈনিক অর্ডার ভ্যালু বার চার্ট">'+grid+bars+'</svg>';
+   if(trendFoot)trendFoot.textContent="লাইভ API-র সর্বশেষ ১০০টি অর্ডারের মধ্যে গত ৩০ দিনে পাওয়া বাতিল নয় এমন অর্ডারের মোট মূল্য। অর্ডার বেশি হলে ১০০টির বাইরের রেকর্ড এই চার্টে থাকবে না; এটি কোম্পানির নিট আয় বা লাভ নয়।";
   }
  }
  const bars=document.getElementById("superAdminActivityBars");
@@ -1506,6 +1513,7 @@ async function loadAdminWorkspace(){
 
  await Promise.all(jobs);
  if(adminProfile?.admin_type==="super_admin") await loadSuperAdminOverview();
+ if(adminProfile?.admin_type==="super_admin"&&!superAdminOverviewRefreshTimer){superAdminOverviewRefreshTimer=setInterval(()=>{if(document.visibilityState==="visible"&&adminProfile?.admin_type==="super_admin")loadSuperAdminOverview().catch(error=>console.warn("Super Admin live refresh failed",error));},60000);}
 }
 const statusNames = {
   pending: "অপেক্ষমাণ",
