@@ -92,7 +92,7 @@ export default {
       
       // ADMIN AUTHENTICATION
       
-const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view","pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view","pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view","pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view","pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view","pages.staff_assign.view","pages.vendors.view"];
+const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["pages.company_profit.view","pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view","pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view","pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view","pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view","pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view","pages.staff_assign.view","pages.vendors.view"];
 
 const ADMIN_PERMISSION_KEYS = [
   "riders.manage","riders.earnings.view","riders.audit.view","buyers.view","accounts.manage","accounts.create","accounts.delete","history.delivery.view","history.vendor.view","history.buyer.view",
@@ -4270,6 +4270,47 @@ const hasRiderWorkspaceAccess = async () => {
         return json({success:true,collection});
       }
 
+      // ADMIN: COMPANY PROFIT & LOSS AND MANUAL EXPENSES
+      if(url.pathname==="/api/admin/company-profit" && request.method==="GET"){
+        if(!(await isAdmin("pages.company_profit.view"))) return json({success:false,message:"Company finance access required"},403);
+        await env.DB.prepare("INSERT OR IGNORE INTO vendor_earnings_ledger (vendor_id,order_id,product_id,quantity,gross_amount,commission_rate,commission_amount,net_amount,earning_date) SELECT oi.vendor_id,o.id,oi.product_id,oi.quantity,ROUND(oi.quantity*oi.unit_price,2),v.commission_rate,ROUND(oi.quantity*oi.unit_price*v.commission_rate/100,2),ROUND(oi.quantity*oi.unit_price*(100-v.commission_rate)/100,2),COALESCE((SELECT dc.collected_at FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified' ORDER BY dc.id DESC LIMIT 1),NULLIF(o.delivered_at,''),o.created_at) FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN vendor_profiles v ON v.user_id=oi.vendor_id WHERE LOWER(o.payment_status)='paid' AND LOWER(o.order_status)!='cancelled' AND (LOWER(o.payment_method)!='cod' OR EXISTS(SELECT 1 FROM delivery_collections dc WHERE dc.order_id=o.id AND dc.collection_status='verified'))").run();
+        const [revenue,rider,expenses,rows]=await Promise.all([
+          env.DB.prepare("SELECT COALESCE(SUM(commission_amount),0) AS platform_commission_revenue,COALESCE(SUM(gross_amount),0) AS eligible_vendor_sales,COUNT(*) AS ledger_rows FROM vendor_earnings_ledger").first(),
+          env.DB.prepare("SELECT COALESCE((SELECT SUM(commission_amount) FROM delivery_commissions),0) AS rider_commissions,COALESCE((SELECT SUM(bonus_amount) FROM rider_weekly_bonuses WHERE status!='rejected'),0) AS rider_bonuses,COALESCE((SELECT SUM(bonus_amount) FROM rider_weekly_bonuses WHERE status='pending'),0) AS pending_rider_bonuses,COALESCE((SELECT SUM(bonus_amount) FROM rider_weekly_bonuses WHERE status='approved'),0) AS approved_unpaid_bonuses").first(),
+          env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS operating_expenses,COUNT(*) AS expense_count FROM company_expenses WHERE deleted_at IS NULL").first(),
+          env.DB.prepare("SELECT id,expense_date,category,amount,description,reference,created_by,updated_by,created_at,updated_at FROM company_expenses WHERE deleted_at IS NULL ORDER BY expense_date DESC,id DESC LIMIT 500").all()
+        ]);
+        const commission=Number(revenue?.platform_commission_revenue||0), riderCommission=Number(rider?.rider_commissions||0), riderBonus=Number(rider?.rider_bonuses||0), riderCost=Math.round((riderCommission+riderBonus)*100)/100, operating=Number(expenses?.operating_expenses||0), gross=Math.round((commission-riderCost)*100)/100, net=Math.round((gross-operating)*100)/100;
+        return json({success:true,summary:{platform_commission_revenue:commission,eligible_vendor_sales:Number(revenue?.eligible_vendor_sales||0),vendor_ledger_rows:Number(revenue?.ledger_rows||0),rider_commissions:riderCommission,rider_bonuses:riderBonus,pending_rider_bonuses:Number(rider?.pending_rider_bonuses||0),approved_unpaid_bonuses:Number(rider?.approved_unpaid_bonuses||0),rider_fulfilment_cost:riderCost,gross_profit:gross,operating_expenses:operating,expense_count:Number(expenses?.expense_count||0),net_profit:net,net_profit_margin:commission>0?Math.round(net/commission*10000)/100:null,period:"lifetime"},expenses:rows.results||[]});
+      }
+      if(url.pathname==="/api/admin/company-expenses" && request.method==="POST"){
+        if(!(await isAdmin("pages.company_profit.view"))) return json({success:false,message:"Company finance access required"},403);
+        const body=await readJson(request),amount=Number(body.amount),date=String(body.expense_date||"").trim(),category=String(body.category||"").trim(),description=String(body.description||"").trim(),reference=String(body.reference||"").trim();
+        const allowed=["hosting","marketing","salary","office_rent","software","bank_charges","transport","utilities","tax","refund_adjustment","other"];
+        if(!Number.isFinite(amount)||amount<=0||amount>100000000000||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||!allowed.includes(category)||!description||description.length>500||reference.length>150)return json({success:false,message:"Valid amount, date, category and description are required"},400);
+        const actor=await readAuthToken(),row=await env.DB.prepare("INSERT INTO company_expenses (expense_date,category,amount,description,reference,created_by,updated_by) VALUES(?,?,?,?,?,?,?) RETURNING *").bind(date,category,Math.round(amount*100)/100,description,reference||null,Number(actor.sub),Number(actor.sub)).first();
+        await env.DB.prepare("INSERT INTO company_expense_audit(expense_id,actor_user_id,action,after_json) VALUES(?,? ,'created',?)").bind(row.id,Number(actor.sub),JSON.stringify(row)).run();
+        return json({success:true,expense:row},201);
+      }
+      const companyExpenseMatch=url.pathname.match(/^\/api\/admin\/company-expenses\/([0-9]+)$/);
+      if(companyExpenseMatch && request.method==="PATCH"){
+        if(!(await isAdmin("pages.company_profit.view"))) return json({success:false,message:"Company finance access required"},403);
+        const id=Number(companyExpenseMatch[1]),body=await readJson(request),before=await env.DB.prepare("SELECT * FROM company_expenses WHERE id=? AND deleted_at IS NULL").bind(id).first();
+        if(!before)return json({success:false,message:"Expense not found"},404);
+        const amount=Number(body.amount),date=String(body.expense_date||"").trim(),category=String(body.category||"").trim(),description=String(body.description||"").trim(),reference=String(body.reference||"").trim(),allowed=["hosting","marketing","salary","office_rent","software","bank_charges","transport","utilities","tax","refund_adjustment","other"];
+        if(!Number.isFinite(amount)||amount<=0||amount>100000000000||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||!allowed.includes(category)||!description||description.length>500||reference.length>150)return json({success:false,message:"Valid amount, date, category and description are required"},400);
+        const actor=await readAuthToken(),row=await env.DB.prepare("UPDATE company_expenses SET expense_date=?,category=?,amount=?,description=?,reference=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deleted_at IS NULL RETURNING *").bind(date,category,Math.round(amount*100)/100,description,reference||null,Number(actor.sub),id).first();
+        if(!row)return json({success:false,message:"Expense update failed"},409);
+        await env.DB.prepare("INSERT INTO company_expense_audit(expense_id,actor_user_id,action,before_json,after_json) VALUES(?,? ,'updated',?,?)").bind(id,Number(actor.sub),JSON.stringify(before),JSON.stringify(row)).run();
+        return json({success:true,expense:row});
+      }
+      if(companyExpenseMatch && request.method==="DELETE"){
+        if(!(await isAdmin("pages.company_profit.view"))) return json({success:false,message:"Company finance access required"},403);
+        const id=Number(companyExpenseMatch[1]),actor=await readAuthToken(),before=await env.DB.prepare("SELECT * FROM company_expenses WHERE id=? AND deleted_at IS NULL").bind(id).first();
+        if(!before)return json({success:false,message:"Expense not found"},404);
+        await env.DB.batch([env.DB.prepare("UPDATE company_expenses SET deleted_at=CURRENT_TIMESTAMP,deleted_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deleted_at IS NULL").bind(Number(actor.sub),id),env.DB.prepare("INSERT INTO company_expense_audit(expense_id,actor_user_id,action,before_json) VALUES(?,? ,'deleted',?)").bind(id,Number(actor.sub),JSON.stringify(before))]);
+        return json({success:true,message:"Expense removed from active profit calculation"});
+      }
       // UNKNOWN ROUTE
       return json({
         success: false,
