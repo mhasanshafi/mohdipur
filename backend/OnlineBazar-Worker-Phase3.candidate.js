@@ -4320,7 +4320,7 @@ const hasRiderWorkspaceAccess = async () => {
         const month=String(url.searchParams.get("month")||new Date().toISOString().slice(0,7));
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return json({success:false,message:"Valid payroll month (YYYY-MM) required"},400);
         const [employees,runs,run]=await Promise.all([
-          env.DB.prepare("SELECT id,employee_code,full_name,job_title,phone,email,join_date,salary_type,monthly_salary,daily_rate,commission_rate,status,notes,created_at,updated_at FROM payroll_employees ORDER BY status DESC,full_name COLLATE NOCASE").all(),
+          env.DB.prepare("SELECT id,employee_code,full_name,job_title,phone,email,join_date,salary_type,monthly_salary,daily_rate,commission_rate,status,notes,created_at,updated_at FROM payroll_employees ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END,full_name COLLATE NOCASE").all(),
           env.DB.prepare("SELECT r.id,r.period_month,r.status,r.created_at,COUNT(i.id) AS employee_count,COALESCE(SUM(i.net_salary),0) AS net_payroll,COALESCE(SUM((SELECT COALESCE(SUM(p.amount),0) FROM payroll_payments p WHERE p.payroll_item_id=i.id)),0) AS paid_amount FROM payroll_runs r LEFT JOIN payroll_items i ON i.run_id=r.id GROUP BY r.id ORDER BY r.period_month DESC LIMIT 36").all(),
           env.DB.prepare("SELECT id,period_month,status,created_at FROM payroll_runs WHERE period_month=?").bind(month).first()
         ]);
