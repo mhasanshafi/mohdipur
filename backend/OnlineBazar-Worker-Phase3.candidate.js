@@ -1832,9 +1832,9 @@ const hasRiderWorkspaceAccess = async () => {
         const countRow=await env.DB.prepare(`SELECT COUNT(*) AS total FROM products p JOIN users u ON u.id=p.vendor_id LEFT JOIN vendor_profiles v ON v.user_id=u.id ${whereSql}`).bind(...binds).first();
         const rows=await env.DB.prepare(`
           SELECT p.*,u.name AS vendor_name,v.shop_name,
-            COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status!='cancelled'),0) AS units_sold,
-            COALESCE((SELECT COUNT(DISTINCT oi.order_id) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status!='cancelled'),0) AS order_count,
-            COALESCE((SELECT ROUND(SUM(oi.quantity*oi.unit_price),2) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status!='cancelled'),0) AS gross_sales
+            COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status='delivered'),0) AS units_sold,
+            COALESCE((SELECT COUNT(DISTINCT oi.order_id) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status='delivered'),0) AS order_count,
+            COALESCE((SELECT ROUND(SUM(oi.quantity*oi.unit_price),2) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status='delivered'),0) AS gross_sales
           FROM products p JOIN users u ON u.id=p.vendor_id LEFT JOIN vendor_profiles v ON v.user_id=u.id
           ${whereSql} ORDER BY p.id DESC LIMIT ? OFFSET ?
         `).bind(...binds,limit,offset).all();
@@ -1848,7 +1848,7 @@ const hasRiderWorkspaceAccess = async () => {
         `).first();
         const sales=await env.DB.prepare(`
           SELECT COALESCE(SUM(oi.quantity),0) AS units_sold,COALESCE(ROUND(SUM(oi.quantity*oi.unit_price),2),0) AS gross_sales
-          FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.order_status!='cancelled'
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.order_status='delivered'
         `).first();
         const categories=await env.DB.prepare("SELECT DISTINCT category FROM products WHERE category IS NOT NULL AND TRIM(category)!='' ORDER BY category").all();
         return json({success:true,products:rows.results||[],pagination:{page,limit,total:Number(countRow?.total||0),pages:Math.ceil(Number(countRow?.total||0)/limit)},summary:{...summary,units_sold:Number(sales?.units_sold||0),gross_sales:Number(sales?.gross_sales||0)},categories:(categories.results||[]).map(x=>x.category)});
