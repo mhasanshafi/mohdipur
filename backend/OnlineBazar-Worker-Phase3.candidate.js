@@ -1868,7 +1868,7 @@ const hasRiderWorkspaceAccess = async () => {
         if(Object.prototype.hasOwnProperty.call(body,"price")){const value=Number(body.price);if(!Number.isFinite(value)||value<=0)return json({success:false,message:"Price must be greater than zero"},400);updates.price=value;}
         if(Object.prototype.hasOwnProperty.call(body,"stock")){const value=Number(body.stock);if(!Number.isInteger(value)||value<0)return json({success:false,message:"Stock must be a non-negative whole number"},400);updates.stock=value;}
         if(Object.prototype.hasOwnProperty.call(body,"category")){const value=String(body.category??"").trim();if(value.length>100)return json({success:false,message:"Category is too long"},400);updates.category=value;}
-        if(Object.prototype.hasOwnProperty.call(body,"image_url")){const value=String(body.image_url??"").trim();if(value.length>2000)return json({success:false,message:"Image URL is too long"},400);if(value&&!/^https?:\\/\\//i.test(value))return json({success:false,message:"Image URL must use HTTP or HTTPS"},400);updates.image_url=value;}
+        if(Object.prototype.hasOwnProperty.call(body,"image_url")){const value=String(body.image_url??"").trim();if(value.length>2000)return json({success:false,message:"Image URL is too long"},400);if(value&&!/^https?:\/\//i.test(value))return json({success:false,message:"Image URL must use HTTP or HTTPS"},400);updates.image_url=value;}
         const stockChanged=Object.prototype.hasOwnProperty.call(updates,"stock")&&Number(updates.stock)!==Number(current.stock);
         const reason=String(body.stock_reason||"").trim();
         if(stockChanged&&(reason.length<3||reason.length>300))return json({success:false,message:"Stock adjustment reason is required (3–300 characters)"},400);
