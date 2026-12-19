@@ -109,6 +109,7 @@ const requiredAdminPermission = () => {
   if (path === "/api/products" && method === "POST") return "products.manage";
   if (path === "/api/admin/products" && method === "GET") return "products.view";
   if (/^\/api\/admin\/products\/\d+\/status$/.test(path) && method === "PATCH") return "products.approve";
+  if (/^\\/api\\/admin\\/products\\/\\d+$/.test(path) && method === "PATCH") return "products.manage";
   if (path === "/api/admin/orders" && method === "GET") return url.searchParams.get("scope")==="pending" ? "orders.pending.view" : "orders.all.view";
   if (/^\/api\/admin\/orders\/\d+\/status$/.test(path) && method === "PATCH") return "orders.update";
   if (path === "/api/admin/buyer-profiles" && method === "GET") return "buyers.view";
@@ -1805,44 +1806,85 @@ const hasRiderWorkspaceAccess = async () => {
         }, 201);
       }
 
-      // ADMIN: VIEW PRODUCTS BY STATUS
-      if (
-        url.pathname === "/api/admin/products" &&
-        request.method === "GET"
-      ) {
-        if (!(await isAdmin())) {
-          return json({
-            success: false,
-            message: "Unauthorized"
-          }, 401);
-        }
-
+      // ADMIN: PRODUCT OPERATIONS DIRECTORY — searchable, paginated and backed by live product/order data.
+      if (url.pathname === "/api/admin/products" && request.method === "GET") {
+        if (!(await isAdmin())) return json({success:false,message:"Unauthorized"},401);
         const status = url.searchParams.get("status") || "pending";
-
-        if (!["pending", "approved", "rejected"].includes(status)) {
-          return json({
-            success: false,
-            message: "Invalid product status"
-          }, 400);
-        }
-
-        const result = await env.DB.prepare(`
-          SELECT p.*, u.name AS vendor_name, v.shop_name
-          FROM products p
-          JOIN users u ON p.vendor_id = u.id
-          LEFT JOIN vendor_profiles v ON v.user_id = u.id
-          WHERE p.status = ?
-          ORDER BY p.id DESC
-          LIMIT 100
-        `).bind(status).all();
-
-        return json({
-          success: true,
-          products: result.results
-        });
+        if (!["all","pending","approved","rejected"].includes(status)) return json({success:false,message:"Invalid product status"},400);
+        const page = Math.max(1,Math.min(100000,Number.parseInt(url.searchParams.get("page")||"1",10)||1));
+        const limit = Math.max(10,Math.min(100,Number.parseInt(url.searchParams.get("limit")||"25",10)||25));
+        const offset = (page-1)*limit;
+        const q = String(url.searchParams.get("q")||"").trim().slice(0,120);
+        const category = String(url.searchParams.get("category")||"").trim().slice(0,100);
+        const vendorId = Number(url.searchParams.get("vendor_id")||0);
+        const stockFilter = url.searchParams.get("stock")||"all";
+        if (!["all","low","out","in"].includes(stockFilter)) return json({success:false,message:"Invalid stock filter"},400);
+        const where = [];
+        const binds = [];
+        if (status !== "all") { where.push("p.status=?"); binds.push(status); }
+        if (q) { where.push("(p.name LIKE ? OR CAST(p.id AS TEXT)=? OR u.name LIKE ? OR COALESCE(v.shop_name,'') LIKE ? OR COALESCE(p.category,'') LIKE ?)"); const like="%"+q+"%"; binds.push(like,q,like,like,like); }
+        if (category) { where.push("COALESCE(p.category,'')=?"); binds.push(category); }
+        if (Number.isInteger(vendorId)&&vendorId>0) { where.push("p.vendor_id=?"); binds.push(vendorId); }
+        if (stockFilter==="low") where.push("p.stock BETWEEN 1 AND 5");
+        if (stockFilter==="out") where.push("p.stock<=0");
+        if (stockFilter==="in") where.push("p.stock>0");
+        const whereSql=where.length?"WHERE "+where.join(" AND "):"";
+        const countRow=await env.DB.prepare(`SELECT COUNT(*) AS total FROM products p JOIN users u ON u.id=p.vendor_id LEFT JOIN vendor_profiles v ON v.user_id=u.id ${whereSql}`).bind(...binds).first();
+        const rows=await env.DB.prepare(`
+          SELECT p.*,u.name AS vendor_name,v.shop_name,
+            COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status!='cancelled'),0) AS units_sold,
+            COALESCE((SELECT COUNT(DISTINCT oi.order_id) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status!='cancelled'),0) AS order_count,
+            COALESCE((SELECT ROUND(SUM(oi.quantity*oi.unit_price),2) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.product_id=p.id AND o.order_status!='cancelled'),0) AS gross_sales
+          FROM products p JOIN users u ON u.id=p.vendor_id LEFT JOIN vendor_profiles v ON v.user_id=u.id
+          ${whereSql} ORDER BY p.id DESC LIMIT ? OFFSET ?
+        `).bind(...binds,limit,offset).all();
+        const summary=await env.DB.prepare(`
+          SELECT COUNT(*) AS total_products,SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending,
+            SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END) AS approved,
+            SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END) AS rejected,
+            SUM(CASE WHEN stock<=0 THEN 1 ELSE 0 END) AS out_of_stock,
+            SUM(CASE WHEN stock BETWEEN 1 AND 5 THEN 1 ELSE 0 END) AS low_stock,COALESCE(SUM(stock),0) AS units_in_stock
+          FROM products
+        `).first();
+        const sales=await env.DB.prepare(`
+          SELECT COALESCE(SUM(oi.quantity),0) AS units_sold,COALESCE(ROUND(SUM(oi.quantity*oi.unit_price),2),0) AS gross_sales
+          FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.order_status!='cancelled'
+        `).first();
+        const categories=await env.DB.prepare("SELECT DISTINCT category FROM products WHERE category IS NOT NULL AND TRIM(category)!='' ORDER BY category").all();
+        return json({success:true,products:rows.results||[],pagination:{page,limit,total:Number(countRow?.total||0),pages:Math.ceil(Number(countRow?.total||0)/limit)},summary:{...summary,units_sold:Number(sales?.units_sold||0),gross_sales:Number(sales?.gross_sales||0)},categories:(categories.results||[]).map(x=>x.category)});
       }
 
+      // ADMIN: UPDATE PRODUCT DETAILS / STOCK. Stock changes are recorded in the existing inventory ledger.
+      const adminProductEditMatch=url.pathname.match(/^\\/api\\/admin\\/products\\/(\\d+)$/);
+      if(adminProductEditMatch&&request.method==="PATCH"){
+        if(!(await isAdmin("products.manage"))) return json({success:false,message:"Product management permission required"},403);
+        const productId=Number(adminProductEditMatch[1]);
+        const body=await readJson(request);
+        const current=await env.DB.prepare("SELECT * FROM products WHERE id=?").bind(productId).first();
+        if(!current) return json({success:false,message:"Product not found"},404);
+        const updates={};
+        if(Object.prototype.hasOwnProperty.call(body,"name")){const value=String(body.name||"").trim();if(!value||value.length>200)return json({success:false,message:"Product name is required (maximum 200 characters)"},400);updates.name=value;}
+        if(Object.prototype.hasOwnProperty.call(body,"description")){const value=String(body.description??"");if(value.length>10000)return json({success:false,message:"Description is too long"},400);updates.description=value;}
+        if(Object.prototype.hasOwnProperty.call(body,"price")){const value=Number(body.price);if(!Number.isFinite(value)||value<=0)return json({success:false,message:"Price must be greater than zero"},400);updates.price=value;}
+        if(Object.prototype.hasOwnProperty.call(body,"stock")){const value=Number(body.stock);if(!Number.isInteger(value)||value<0)return json({success:false,message:"Stock must be a non-negative whole number"},400);updates.stock=value;}
+        if(Object.prototype.hasOwnProperty.call(body,"category")){const value=String(body.category??"").trim();if(value.length>100)return json({success:false,message:"Category is too long"},400);updates.category=value;}
+        if(Object.prototype.hasOwnProperty.call(body,"image_url")){const value=String(body.image_url??"").trim();if(value.length>2000)return json({success:false,message:"Image URL is too long"},400);if(value&&!/^https?:\\/\\//i.test(value))return json({success:false,message:"Image URL must use HTTP or HTTPS"},400);updates.image_url=value;}
+        const stockChanged=Object.prototype.hasOwnProperty.call(updates,"stock")&&Number(updates.stock)!==Number(current.stock);
+        const reason=String(body.stock_reason||"").trim();
+        if(stockChanged&&(reason.length<3||reason.length>300))return json({success:false,message:"Stock adjustment reason is required (3–300 characters)"},400);
+        const keys=Object.keys(updates);
+        if(!keys.length)return json({success:false,message:"No valid product changes were supplied"},400);
+        const setSql=keys.map(key=>key+"=?").join(",");
+        const updated=await env.DB.prepare("UPDATE products SET "+setSql+" WHERE id=? RETURNING *").bind(...keys.map(key=>updates[key]),productId).first();
+        if(!updated)return json({success:false,message:"Product update failed"},409);
+        if(stockChanged){
+          const delta=Number(updated.stock)-Number(current.stock);
+          await env.DB.prepare(`INSERT INTO vendor_inventory_movements(vendor_id,product_id,movement_type,quantity_delta,previous_stock,new_stock,reason) VALUES(?,?,?,?,?,?,?)`).bind(updated.vendor_id,productId,delta>0?"stock_in":delta<0?"stock_out":"adjustment",delta,Number(current.stock),Number(updated.stock),"Admin: "+reason).run();
+        }
+        return json({success:true,message:"Product updated",product:updated,stock_movement_recorded:stockChanged});
+      }
 
+      // ADMIN: VIEW ALL ORDERS
       // ADMIN: VIEW ALL ORDERS
       if (
         url.pathname === "/api/admin/orders" &&
