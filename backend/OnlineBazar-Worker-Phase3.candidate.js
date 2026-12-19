@@ -1855,7 +1855,7 @@ const hasRiderWorkspaceAccess = async () => {
       }
 
       // ADMIN: UPDATE PRODUCT DETAILS / STOCK. Stock changes are recorded in the existing inventory ledger.
-      const adminProductEditMatch=url.pathname.match(/^\\/api\\/admin\\/products\\/(\\d+)$/);
+      const adminProductEditMatch=url.pathname.match(/^\/api\/admin\/products\/(\d+)$/);
       if(adminProductEditMatch&&request.method==="PATCH"){
         if(!(await isAdmin("products.manage"))) return json({success:false,message:"Product management permission required"},403);
         const productId=Number(adminProductEditMatch[1]);
