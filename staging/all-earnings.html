@@ -1,3 +1,127 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OnlineBazar | All Earnings</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#182235;font-family:system-ui,"Noto Sans Bengali",sans-serif}.top{min-height:88px;padding:10px 22px;display:flex;align-items:center;gap:14px;background:#ffe0bd}.logo{width:155px;height:65px;object-fit:contain}.name{flex:1;text-align:center;font-weight:850;font-size:clamp(17px,2.5vw,25px)}.actions{display:flex;gap:7px}.actions a,.actions button,.lang button{padding:9px 12px;border:1px solid #d7e1ea;border-radius:9px;background:#fff;color:#18334f;text-decoration:none;font-weight:800;cursor:pointer}.actions button{background:#a83232;color:#fff}.lang{display:flex;justify-content:flex-end;width:min(1180px,calc(100% - 28px));margin:10px auto}.lang button[aria-pressed=true]{background:#f85606;color:#fff}main{width:min(1180px,calc(100% - 28px));margin:12px auto 40px}.title{margin:0 auto 16px;padding:16px;text-align:center;background:#eaf5ff;border:2px solid #8ab8dc;border-radius:14px;font-size:clamp(21px,3vw,30px)}#content{background:white;border:1px solid #e1e7ef;border-radius:14px;padding:16px;min-height:130px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #e8edf2;text-align:left}th{background:#f1f5f9}.notice{padding:12px;background:#f3f6fa;border-radius:9px;line-height:1.6}.error{background:#fff0f0;color:#982626}.action{border:0;border-radius:7px;padding:7px 10px;background:#087d46;color:white;cursor:pointer;margin:2px}.reject{background:#a83232}@media(max-width:620px){.top{padding:8px;gap:6px}.logo{width:90px;height:48px}.name{font-size:14px}.actions a,.actions button{font-size:10px;padding:7px}.title{padding:12px}#content{padding:8px}table{font-size:12px}}</style>
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnlineBazar | All Earnings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172338;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+.top{min-height:88px;padding:10px 22px;display:flex;align-items:center;gap:14px;background:#ffe0bd}
+.logo{width:155px;height:65px;object-fit:contain}.name{flex:1;text-align:center;font-weight:850;font-size:clamp(17px,2.5vw,25px)}
+.actions{display:flex;gap:7px}.actions a,.actions button,.lang button{padding:9px 12px;border:1px solid #d7e1ea;border-radius:9px;background:#fff;color:#18334f;text-decoration:none;font-weight:800;cursor:pointer}.actions button{background:#a83232;color:#fff}
+.lang{display:flex;justify-content:flex-end;width:min(1240px,calc(100% - 28px));margin:10px auto}.lang button[aria-pressed=true]{background:#f85606;color:#fff}
+main{width:min(1240px,calc(100% - 28px));margin:12px auto 40px}
+.title{margin:0 auto 16px;padding:16px;text-align:center;background:#eaf5ff;border:2px solid #8ab8dc;border-radius:14px;font-size:clamp(21px,3vw,30px)}
+#content{min-height:160px}.panel{background:#fff;border:1px solid #e2e9f1;border-radius:16px;padding:18px;box-shadow:0 5px 18px #18324b08;margin-bottom:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.panel h2{font-size:18px;margin:0;color:#173b5e}.sub{color:#68788d;font-size:12px;line-height:1.6}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #cbd8e6;border-radius:9px;background:#fff;color:#21405e;padding:9px 12px;font-weight:750;cursor:pointer}.btn.primary{background:#145c91;border-color:#145c91;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.metric{background:#fff;border:1px solid #e0e8f1;border-radius:14px;padding:15px;min-width:0}.metric .label{font-size:12px;color:#63758a;font-weight:700}.metric .value{font-size:clamp(19px,2.4vw,27px);font-weight:850;color:#183b5a;margin:7px 0 3px;overflow-wrap:anywhere}.metric .hint{font-size:11px;color:#78879a;line-height:1.45}
+.metric.blue{border-top:4px solid #2c78b8}.metric.green{border-top:4px solid #24966b}.metric.amber{border-top:4px solid #d69a27}.metric.purple{border-top:4px solid #8063bd}
+.notice{padding:13px 15px;background:#f0f5fa;border:1px solid #dce7f1;border-radius:11px;line-height:1.65;color:#43566d}.notice.warn{background:#fff8e9;border-color:#f0dfb8;color:#72531c}.notice.error{background:#fff0f0;border-color:#f0cccc;color:#982626}
+.table-wrap{overflow:auto;border:1px solid #e6ecf2;border-radius:11px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}td,th{padding:11px 12px;border-bottom:1px solid #e9eef4;text-align:left}th{background:#f1f5f9;color:#41566d;font-size:12px}tbody tr:last-child td{border-bottom:0}td.num{text-align:right;font-variant-numeric:tabular-nums}.positive{color:#147b50;font-weight:800}.negative{color:#a33b32;font-weight:800}.tag{display:inline-block;padding:4px 8px;border-radius:99px;background:#edf4fb;color:#315675;font-size:11px;font-weight:750}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.formula{font-size:12px;color:#65778b;line-height:1.65;margin-top:10px}
+.loading{padding:22px;background:#fff;border:1px solid #e2e9f1;border-radius:14px;color:#52677e}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.top{padding:8px;gap:6px}.logo{width:90px;height:48px}.name{font-size:14px}.actions a,.actions button{font-size:10px;padding:7px}.title{padding:12px}main{width:calc(100% - 18px)}.panel{padding:12px}.panel-head{align-items:flex-start;flex-direction:column}.split{grid-template-columns:1fr}.grid{gap:8px}.metric{padding:11px}.metric .value{font-size:19px}}
+</style>
 <style id="ob-super-admin-subpage-no-logout">#logout{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>
-</head><body data-page-permission="pages.earnings.view"><header class="top"><img class="logo" src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"><div class="name" id="name">All Earnings</div><nav class="actions"><a id="back" href="admin.html">Back to Dashboard</a><button id="logout">Logout</button></nav></header><div class="lang"><button id="bn">বাংলা</button><button id="en">English</button></div><main><h1 class="title" id="title">All Earnings</h1><section id="content"><div class="notice">তথ্য লোড হচ্ছে…</div></section></main><script>(()=>{const API="https://royal-cloud-1518.mhasanshafi700.workers.dev",EP="/api/admin/delivery-earnings",T="All Earnings",B="সকল আয়",C=document.getElementById("content");let lang=localStorage.getItem("onlinebazar_language")||"bn",rows=[];const tok=()=>sessionStorage.getItem("onlinebazar_staging_token")||localStorage.getItem("onlinebazar_staging_token")||"";const tr=s=>lang==="bn"?({"Back to Dashboard":"ড্যাশবোর্ডে ফিরে যান","Logout":"লগআউট","Refresh":"রিফ্রেশ","No records found.":"কোনো তথ্য পাওয়া যায়নি।","Not configured yet.":"এখনো কনফিগার করা হয়নি।"}[s]||s):s;async function api(p,opt={}){let r=await fetch(API+p,{...opt,headers:{Authorization:"Bearer "+tok(),"Content-Type":"application/json"}}),d=await r.json();if(!r.ok)throw Error(d.message||"HTTP "+r.status);return d}function langSet(v){lang=v;localStorage.setItem("onlinebazar_language",v);document.documentElement.lang=v;document.getElementById("name").textContent=v==="bn"?B:T;document.getElementById("title").textContent=v==="bn"?B:T;document.getElementById("back").textContent=tr("Back to Dashboard");document.getElementById("logout").textContent=tr("Logout");document.getElementById("bn").setAttribute("aria-pressed",v==="bn");document.getElementById("en").setAttribute("aria-pressed",v==="en");if(rows.length)render(rows)}document.getElementById("bn").onclick=()=>langSet("bn");document.getElementById("en").onclick=()=>langSet("en");document.getElementById("logout").onclick=()=>{fetch(API+"/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+tok()}}).catch(()=>{});["onlinebazar_staging_token","onlinebazar_staging_user"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)});location.replace("admin.html")};function render(data){rows=Array.isArray(data)?data:[];let html=rows.length?'<div style="overflow:auto"><table><thead><tr>'+Object.keys(rows[0]).filter(k=>!k.includes("password")).map(k=>'<th>'+k.replaceAll("_"," ")+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+Object.keys(rows[0]).filter(k=>!k.includes("password")).map(k=>'<td>'+String(r[k]??"—").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<div class="notice">'+tr("No records found.")+'</div>';C.innerHTML='<button class="action" id="refresh">'+tr("Refresh")+'</button>'+html;document.getElementById("refresh").onclick=load}async function load(){C.innerHTML='<div class="notice">Loading…</div>';try{let d;if(EP==="PRODUCTS_ALL"){let a=await Promise.all(["pending","approved","rejected"].map(s=>api("/api/admin/products?status="+s)));d=a.flatMap(x=>x.products||[])}else{d=await api(EP);d=d.orders||d.payment_transactions||d.riders||d.products||d.collections||d.earnings||d}render(Array.isArray(d)?d:[])}catch(e){C.innerHTML='<div class="notice error">'+e.message+'</div>'}}async function init(){try{if(!tok())throw Error("Admin login required");let m=await api("/api/auth/me");if(m.user?.role!=="admin"||!["super_admin","additional_admin"].includes(m.user?.admin_type))throw Error("Super Admin access required");langSet(lang);await load()}catch(e){C.innerHTML='<div class="notice error">'+e.message+' · <a href="admin.html">Login</a></div>'}}langSet(lang);init()})();</script><script src="assets/admin-page-access-guard.js" defer></script></body></html>
+</head>
+<body data-page-permission="pages.earnings.view">
+<header class="top">
+<img class="logo" src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com">
+<div class="name" id="name">All Earnings</div>
+<nav class="actions"><a id="back" href="admin.html">Back to Dashboard</a><button id="logout">Logout</button></nav>
+</header>
+<div class="lang"><button id="bn">বাংলা</button><button id="en">English</button></div>
+<main>
+<h1 class="title" id="title">All Earnings</h1>
+<section id="content"><div class="loading">আর্থিক তথ্য নিরাপদভাবে লোড হচ্ছে…</div></section>
+</main>
+<script>
+(()=>{
+"use strict";
+const API="https://royal-cloud-1518.mhasanshafi700.workers.dev";
+const C=document.getElementById("content");
+const T={bn:{
+back:"ড্যাশবোর্ডে ফিরে যান",logout:"লগআউট",title:"সকল আয় ও আর্থিক হিসাব",refresh:"রিফ্রেশ",loading:"আর্থিক তথ্য লোড হচ্ছে…",
+scope:"সর্বমোট হিসাব · API-তে বর্তমানে সংরক্ষিত সম্পূর্ণ লেজার অনুযায়ী; নির্দিষ্ট তারিখের ফিল্টার নয়",
+sales:"ভেন্ডার পণ্যের মোট বিক্রয় (লেজার)",commission:"প্ল্যাটফর্ম কমিশন আয় (লেজার)",vendorNet:"ভেন্ডারদের নিট পাওনা",vendorPaid:"ভেন্ডারদের পরিশোধিত",vendorDue:"ভেন্ডারদের অবশিষ্ট পাওনা",riderEarned:"রাইডারদের মোট অর্জিত",riderPaid:"রাইডারদের পরিশোধিত",riderDue:"রাইডারদের অবশিষ্ট পাওনা",
+vendors:"ভেন্ডার আয় ও পেআউট সারাংশ",riders:"রাইডার আয় ও পেআউট সারাংশ",cod:"COD সংগ্রহের মিল",codCollected:"রাইডারের রেকর্ড করা COD",codSubmitted:"অ্যাডমিনের কাছে জমা",codVerified:"অ্যাডমিন যাচাইকৃত COD",codNotSubmitted:"এখনো জমা হয়নি",codAwaiting:"যাচাইয়ের অপেক্ষায়",
+name:"নাম",id:"আইডি",gross:"মোট বিক্রয়",rate:"কমিশন %",fee:"কমিশন",net:"নিট আয়",paid:"পরিশোধিত",reserved:"পেআউট সংরক্ষিত",due:"বাকি",earned:"মোট অর্জিত",approval:"অনুমোদন",empty:"কোনো রেকর্ড নেই",vendorNote:"Vendor Earnings Ledger-এর gross, commission ও net_amount থেকে হিসাব। COD বিক্রয় ledger-এ আসে কেবল COD verified হওয়ার পর।",
+riderNote:"রাইডার কমিশন ও অনুমোদিত/প্রযোজ্য সাপ্তাহিক বোনাস থেকে মোট অর্জিত। পরিশোধিত অর্থ payout ledger থেকে।",
+codNote:"COD কোনো প্ল্যাটফর্ম আয় নয়। এটি গ্রাহকের কাছ থেকে সংগ্রহ করা অর্ডারের টাকা—রাইডার জমা ও অ্যাডমিন যাচাই আলাদা করে দেখানো হয়েছে।",
+caution:"গুরুত্বপূর্ণ: বিক্রয়, কমিশন, ভেন্ডার পাওনা, রাইডার কমিশন ও COD একে অপরের বিকল্প নয়। এগুলো যোগ করে একটি 'মোট আয়' দেখানো হয়নি, কারণ তাতে একই অর্ডারের অর্থ দ্বিগুণ গণনা হতে পারে।",
+restricted:"এই অংশ দেখার অনুমতি নেই। অনুমতি না থাকাকে ৳০ আয় হিসেবে দেখানো হয়নি।",partial:"কিছু আর্থিক অংশ আপনার অ্যাকাউন্টের অনুমতির কারণে লোড হয়নি। নিচে শুধু অনুমোদিত ডেটা দেখানো হয়েছে।",
+unavailable:"এই ডেটা উৎস পাওয়া যায়নি; শূন্য হিসেবে গণনা করা হয়নি।",notConfigured:"তথ্য পাওয়া যায়নি।",combined:"দুটি হিসাবের উৎসই সফলভাবে লোড হয়েছে",vendorSource:"Vendor Management API",riderSource:"Rider Earnings API"
+},en:{
+back:"Back to Dashboard",logout:"Logout",title:"All Earnings & Financial Overview",refresh:"Refresh",loading:"Loading financial records…",
+scope:"Lifetime totals · based on the complete ledger returned by the current APIs; no date-range filter",
+sales:"Vendor gross sales (ledger)",commission:"Platform commission earned (ledger)",vendorNet:"Vendor net earnings",vendorPaid:"Vendor payouts paid",vendorDue:"Vendor balance outstanding",riderEarned:"Rider earnings accrued",riderPaid:"Rider payouts paid",riderDue:"Rider balance outstanding",
+vendors:"Vendor earnings & payout summary",riders:"Rider earnings & payout summary",cod:"COD collection reconciliation",codCollected:"COD recorded by riders",codSubmitted:"Submitted to Admin",codVerified:"COD verified by Admin",codNotSubmitted:"Not yet submitted",codAwaiting:"Awaiting verification",
+name:"Name",id:"ID",gross:"Gross sales",rate:"Commission %",fee:"Commission",net:"Net earnings",paid:"Paid",reserved:"Payout reserved",due:"Outstanding",earned:"Total earned",approval:"Approval",empty:"No records found",vendorNote:"Calculated from Vendor Earnings Ledger gross, commission and net_amount. COD sales enter this ledger only after COD verification.",
+riderNote:"Accrued rider commissions and eligible weekly bonuses. Paid amounts come from payout ledgers.",
+codNote:"COD is not platform revenue. It is customer order money collected by riders; rider submission and admin verification are tracked separately.",
+caution:"Important: sales, platform commission, vendor payable, rider commission and COD are separate accounting categories. They are not added into one 'total income' figure because that could double-count the same order money.",
+restricted:"You do not have permission to view this section. Restricted data is not displayed as ৳0.",partial:"Some financial sources could not be loaded under your account permissions. Only authorized data is shown below.",
+unavailable:"This data source is unavailable and has not been treated as zero.",notConfigured:"No records available.",combined:"Both accounting sources loaded successfully",vendorSource:"Vendor Management API",riderSource:"Rider Earnings API"
+}};
+let lang=localStorage.getItem("onlinebazar_language")||"bn";
+let snapshots={vendor:null,rider:null};
+const t=k=>T[lang][k]||k;
+const token=()=>sessionStorage.getItem("onlinebazar_staging_token")||localStorage.getItem("onlinebazar_staging_token")||"";
+const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>"৳"+(Number(v)||0).toLocaleString(lang==="bn"?"bn-BD":"en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+const n=v=>(Number(v)||0).toLocaleString(lang==="bn"?"bn-BD":"en-BD");
+const sum=(a,k)=>a.reduce((s,x)=>s+(Number(x[k])||0),0);
+async function api(path){const r=await fetch(API+path,{headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"}});let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.message||("HTTP "+r.status));e.status=r.status;throw e}return d}
+function setLang(v){lang=v;localStorage.setItem("onlinebazar_language",v);document.documentElement.lang=v;document.getElementById("name").textContent=v==="bn"?"সকল আয়":"All Earnings";document.getElementById("title").textContent=t("title");document.getElementById("back").textContent=t("back");document.getElementById("logout").textContent=t("logout");document.getElementById("bn").setAttribute("aria-pressed",v==="bn");document.getElementById("en").setAttribute("aria-pressed",v==="en");if(snapshots.vendor||snapshots.rider)render()}
+function metric(label,value,hint,cls){return '<article class="metric '+cls+'"><div class="label">'+esc(label)+'</div><div class="value">'+money(value)+'</div><div class="hint">'+esc(hint||"")+'</div></article>'}
+function table(headers,rows){if(!rows.length)return '<div class="notice">'+t("empty")+'</div>';return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>'}
+function render(){
+const v=snapshots.vendor?.vendors||[],r=snapshots.rider?.riders||[];
+const vOk=!!snapshots.vendor,rOk=!!snapshots.rider;
+const gross=vOk?sum(v,"ledger_gross_sales"):null,comm=vOk?sum(v,"commission_amount"):null,net=vOk?sum(v,"net_earnings"):null,paidV=vOk?sum(v,"paid_out"):null,reserved=vOk?sum(v,"payout_reserved"):null,dueV=vOk?Math.max(0,Math.round((net-paidV-reserved)*100)/100):null;
+const earnedR=rOk?sum(r,"total_earned"):null,paidR=rOk?sum(r,"total_paid"):null,dueR=rOk?sum(r,"total_outstanding"):null;
+const codC=rOk?sum(r,"cod_collected"):null,codS=rOk?sum(r,"cod_submitted"):null,codV=rOk?sum(r,"cod_verified"):null,codN=rOk?sum(r,"cod_not_submitted"):null,codA=rOk?sum(r,"cod_awaiting_verification"):null;
+let html='<div class="panel"><div class="panel-head"><div><div class="sub">'+t("scope")+'</div><div class="toolbar"><button class="btn primary" id="refresh">'+t("refresh")+'</button></div></div><span class="tag">'+(vOk&&rOk?t("combined"):t("partial"))+'</span></div>';
+if(!vOk||!rOk)html+='<div class="notice warn">'+t("partial")+'</div>';
+html+='<div class="notice warn" style="margin-top:12px">'+t("caution")+'</div></div>';
+html+='<div class="grid">';
+html+=metric(t("sales"),gross,vOk?t("vendorNote"):t("restricted"),"blue");
+html+=metric(t("commission"),comm,vOk?t("vendorNote"):t("restricted"),"green");
+html+=metric(t("vendorNet"),net,vOk?t("vendorNote"):t("restricted"),"purple");
+html+=metric(t("vendorPaid"),paidV,vOk?t("vendorNote"):t("restricted"),"green");
+html+=metric(t("vendorDue"),dueV,vOk?t("vendorNote"):t("restricted"),"amber");
+html+=metric(t("riderEarned"),earnedR,rOk?t("riderNote"):t("restricted"),"blue");
+html+=metric(t("riderPaid"),paidR,rOk?t("riderNote"):t("restricted"),"green");
+html+=metric(t("riderDue"),dueR,rOk?t("riderNote"):t("restricted"),"amber");
+html+='</div>';
+html+='<div class="split"><section class="panel"><div class="panel-head"><h2>'+t("vendors")+'</h2><span class="tag">'+n(v.length)+'</span></div>';
+html+=vOk?table([t("name"),t("id"),t("gross"),t("fee"),t("net"),t("paid"),t("reserved"),t("due")],v.map(x=>'<tr><td>'+esc(x.shop_name||x.name)+'</td><td>'+n(x.user_id)+'</td><td class="num">'+money(x.ledger_gross_sales)+'</td><td class="num">'+money(x.commission_amount)+'</td><td class="num">'+money(x.net_earnings)+'</td><td class="num">'+money(x.paid_out)+'</td><td class="num">'+money(x.payout_reserved)+'</td><td class="num">'+money(Math.max(0,(Number(x.net_earnings)||0)-(Number(x.paid_out)||0)-(Number(x.payout_reserved)||0)))+'</td></tr>')):'<div class="notice warn">'+t("restricted")+'</div>';
+html+='<div class="formula">'+t("vendorNote")+' '+t("due")+' = net earnings − paid payouts − pending/approved payout reservations.</div></section>';
+html+='<section class="panel"><div class="panel-head"><h2>'+t("riders")+'</h2><span class="tag">'+n(r.length)+'</span></div>';
+html+=rOk?table([t("name"),t("id"),t("approval"),t("earned"),t("paid"),t("due")],r.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+n(x.delivery_man_id)+'</td><td>'+esc(x.approval_status)+'</td><td class="num">'+money(x.total_earned)+'</td><td class="num">'+money(x.total_paid)+'</td><td class="num">'+money(x.total_outstanding)+'</td></tr>')):'<div class="notice warn">'+t("restricted")+'</div>';
+html+='<div class="formula">'+t("riderNote")+'</div></section></div>';
+html+='<section class="panel"><div class="panel-head"><h2>'+t("cod")+'</h2><span class="tag">COD ≠ Revenue</span></div>';
+html+=rOk?'<div class="grid">'+metric(t("codCollected"),codC,t("codNote"),"blue")+metric(t("codSubmitted"),codS,t("codNote"),"purple")+metric(t("codVerified"),codV,t("codNote"),"green")+metric(t("codNotSubmitted"),codN,t("codNote"),"amber")+'</div><div class="notice">'+t("codAwaiting")+': <strong>'+money(codA)+'</strong>. '+t("codNote")+'</div>':'<div class="notice warn">'+t("restricted")+'</div>';
+html+='</section>';
+C.innerHTML=html;document.getElementById("refresh").onclick=load;
+}
+async function load(){
+C.innerHTML='<div class="loading">'+t("loading")+'</div>';
+const results=await Promise.allSettled([api("/api/admin/vendor-management"),api("/api/admin/delivery-earnings")]);
+snapshots.vendor=results[0].status==="fulfilled"?results[0].value:null;
+snapshots.rider=results[1].status==="fulfilled"?results[1].value:null;
+if(!snapshots.vendor&&!snapshots.rider){const e=results.find(x=>x.status==="rejected")?.reason;C.innerHTML='<div class="notice error">'+esc(e?.message||t("unavailable"))+'</div>';return}
+render();
+}
+document.getElementById("bn").onclick=()=>setLang("bn");document.getElementById("en").onclick=()=>setLang("en");
+document.getElementById("logout").onclick=()=>{fetch(API+"/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+token()}}).catch(()=>{});["onlinebazar_staging_token","onlinebazar_staging_user"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)});location.replace("admin.html")};
+async function init(){try{if(!token())throw new Error("Admin login required");const me=await api("/api/auth/me");if(me.user?.role!=="admin"||!["super_admin","additional_admin"].includes(me.user?.admin_type))throw new Error("Admin access required");setLang(lang);await load()}catch(e){C.innerHTML='<div class="notice error">'+esc(e.message)+' · <a href="admin.html">Login</a></div>'}}
+setLang(lang);init();
+})();
+</script>
+<script src="assets/admin-page-access-guard.js" defer></script>
+</body>
+</html>
