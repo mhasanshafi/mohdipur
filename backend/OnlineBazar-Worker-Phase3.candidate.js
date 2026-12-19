@@ -92,7 +92,7 @@ export default {
       
       // ADMIN AUTHENTICATION
       
-const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["pages.company_profit.view","pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view","pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view","pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view","pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view","pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view","pages.staff_assign.view","pages.vendors.view"];
+const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["pages.company_profit.view","pages.payroll.view","pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view","pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view","pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view","pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view","pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view","pages.staff_assign.view","pages.vendors.view"];
 
 const ADMIN_PERMISSION_KEYS = [
   "riders.manage","riders.earnings.view","riders.audit.view","buyers.view","accounts.manage","accounts.create","accounts.delete","history.delivery.view","history.vendor.view","history.buyer.view",
@@ -100,7 +100,7 @@ const ADMIN_PERMISSION_KEYS = [
   "riders.payout","cod.view","cod.verify","payments.view",
   "orders.all.view","orders.pending.view","orders.update",
   "products.view","products.approve","products.manage",
-  "pages.company_profit.view", "pages.earnings.view", "pages.orders.view", "pages.products.view", "pages.bank.view", "pages.buyers.view", "pages.cod.view", "pages.delivery_report.view", "pages.hr.view", "pages.marketing.view", "pages.sales.view", "pages.staff.view", "pages.transport.view", "pages.payment_history.view", "pages.product_approval.view", "pages.rider_approval.view", "pages.rider_assign.view", "pages.riders.view", "pages.rider_earnings.view", "pages.staff_assign.view", "pages.vendors.view"
+  "pages.company_profit.view", "pages.payroll.view", "pages.earnings.view", "pages.orders.view", "pages.products.view", "pages.bank.view", "pages.buyers.view", "pages.cod.view", "pages.delivery_report.view", "pages.hr.view", "pages.marketing.view", "pages.sales.view", "pages.staff.view", "pages.transport.view", "pages.payment_history.view", "pages.product_approval.view", "pages.rider_approval.view", "pages.rider_assign.view", "pages.riders.view", "pages.rider_earnings.view", "pages.staff_assign.view", "pages.vendors.view"
 ];
 
 const requiredAdminPermission = () => {
@@ -131,6 +131,7 @@ const requiredAdminPermission = () => {
     const section=url.searchParams.get("section")||"summary";
     return section==="audit" ? "riders.audit.view" : section==="commissions" ? "riders.earnings.view" : section==="payouts" ? "riders.payout" : section==="cod" ? "cod.view" : "riders.manage";
   }
+  if (path.startsWith("/api/admin/payroll") && ["GET","POST","PATCH"].includes(method)) return "pages.payroll.view";
   if (path === "/api/admin/delivery-daily-overview" && method === "GET") return "delivery.daily_report";
   if (path === "/api/admin/staff-access-requests" && method === "GET") return "accounts.manage";
   if (/^\/api\/admin\/staff-access-requests\/\d+$/.test(path) && method === "PATCH") return "accounts.manage";
@@ -4311,6 +4312,74 @@ const hasRiderWorkspaceAccess = async () => {
         if(!before)return json({success:false,message:"Expense not found"},404);
         await env.DB.batch([env.DB.prepare("UPDATE company_expenses SET deleted_at=CURRENT_TIMESTAMP,deleted_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND deleted_at IS NULL").bind(Number(actor.sub),id),env.DB.prepare("INSERT INTO company_expense_audit(expense_id,actor_user_id,action,before_json) VALUES(?,? ,'deleted',?)").bind(id,Number(actor.sub),JSON.stringify(before))]);
         return json({success:true,message:"Expense removed from active profit calculation"});
+      }
+      // ADMIN: PAYROLL EMPLOYEE, MONTHLY RUN, PAYSLIP AND PAYMENT HISTORY
+      if (path === "/api/admin/payroll" && request.method === "GET") {
+        if (!(await isAdmin("pages.payroll.view"))) return json({success:false,message:"Payroll access required"},403);
+        const month=String(url.searchParams.get("month")||new Date().toISOString().slice(0,7));
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return json({success:false,message:"Valid payroll month (YYYY-MM) required"},400);
+        const [employees,runs,run]=await Promise.all([
+          env.DB.prepare("SELECT id,employee_code,full_name,job_title,phone,email,join_date,salary_type,monthly_salary,daily_rate,commission_rate,status,notes,created_at,updated_at FROM payroll_employees ORDER BY status DESC,full_name COLLATE NOCASE").all(),
+          env.DB.prepare("SELECT r.id,r.period_month,r.status,r.created_at,COUNT(i.id) AS employee_count,COALESCE(SUM(i.net_salary),0) AS net_payroll,COALESCE(SUM((SELECT COALESCE(SUM(p.amount),0) FROM payroll_payments p WHERE p.payroll_item_id=i.id)),0) AS paid_amount FROM payroll_runs r LEFT JOIN payroll_items i ON i.run_id=r.id GROUP BY r.id ORDER BY r.period_month DESC LIMIT 36").all(),
+          env.DB.prepare("SELECT id,period_month,status,created_at FROM payroll_runs WHERE period_month=?").bind(month).first()
+        ]);
+        let items=[];
+        if(run){const result=await env.DB.prepare("SELECT i.*,e.employee_code,e.full_name,e.job_title,e.phone,e.email,COALESCE((SELECT SUM(p.amount) FROM payroll_payments p WHERE p.payroll_item_id=i.id),0) AS paid_amount,(SELECT COUNT(*) FROM payroll_payments p WHERE p.payroll_item_id=i.id) AS payment_count FROM payroll_items i JOIN payroll_employees e ON e.id=i.employee_id WHERE i.run_id=? ORDER BY e.full_name COLLATE NOCASE").bind(run.id).all();items=(result.results||[]).map(x=>({...x,balance_amount:Math.max(0,Math.round((Number(x.net_salary)-Number(x.paid_amount))*100)/100),payment_status:Number(x.paid_amount)<=0?"unpaid":Number(x.paid_amount)+0.005>=Number(x.net_salary)?"paid":"partial"}));}
+        return json({success:true,month,employees:employees.results||[],runs:runs.results||[],run:run||null,items});
+      }
+      if (path === "/api/admin/payroll/employees" && request.method === "POST") {
+        if (!(await isAdmin("pages.payroll.view"))) return json({success:false,message:"Payroll access required"},403);
+        const b=await readJson(request),code=String(b.employee_code||"").trim(),name=String(b.full_name||"").trim(),job=String(b.job_title||"").trim(),phone=String(b.phone||"").trim(),email=String(b.email||"").trim(),join=String(b.join_date||"").trim(),type=String(b.salary_type||"monthly"),monthly=Number(b.monthly_salary||0),daily=Number(b.daily_rate||0),rate=Number(b.commission_rate||0),status=String(b.status||"active"),notes=String(b.notes||"").trim();
+        if(!code||code.length>40||!name||name.length>120||!job||job.length>100||!/^\d{4}-\d{2}-\d{2}$/.test(join)||!["monthly","daily","commission"].includes(type)||![monthly,daily,rate].every(Number.isFinite)||monthly<0||daily<0||rate<0||rate>100||!["active","inactive"].includes(status)||notes.length>500)return json({success:false,message:"Valid employee identity and salary structure are required"},400);
+        const actor=await readAuthToken();
+        try{const row=await env.DB.prepare("INSERT INTO payroll_employees(employee_code,full_name,job_title,phone,email,join_date,salary_type,monthly_salary,daily_rate,commission_rate,status,notes,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *").bind(code,name,job,phone||null,email||null,join,type,Math.round(monthly*100)/100,Math.round(daily*100)/100,Math.round(rate*10000)/10000,status,notes||null,Number(actor.sub),Number(actor.sub)).first();
+          await env.DB.prepare("INSERT INTO payroll_audit(actor_user_id,entity_type,entity_id,action,after_json) VALUES(?,'employee',?,'created',?)").bind(Number(actor.sub),row.id,JSON.stringify(row)).run();return json({success:true,employee:row},201);
+        }catch(e){if(String(e.message||e).includes("UNIQUE"))return json({success:false,message:"Employee ID already exists"},409);throw e;}
+      }
+      const payrollEmployeeMatch=path.match(/^\/api\/admin\/payroll\/employees\/([0-9]+)$/);
+      if(payrollEmployeeMatch && request.method==="PATCH"){
+        if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
+        const id=Number(payrollEmployeeMatch[1]),before=await env.DB.prepare("SELECT * FROM payroll_employees WHERE id=?").bind(id).first();if(!before)return json({success:false,message:"Employee not found"},404);
+        const b=await readJson(request),code=String(b.employee_code||"").trim(),name=String(b.full_name||"").trim(),job=String(b.job_title||"").trim(),phone=String(b.phone||"").trim(),email=String(b.email||"").trim(),join=String(b.join_date||"").trim(),type=String(b.salary_type||"monthly"),monthly=Number(b.monthly_salary||0),daily=Number(b.daily_rate||0),rate=Number(b.commission_rate||0),status=String(b.status||"active"),notes=String(b.notes||"").trim();
+        if(!code||code.length>40||!name||name.length>120||!job||job.length>100||!/^\d{4}-\d{2}-\d{2}$/.test(join)||!["monthly","daily","commission"].includes(type)||![monthly,daily,rate].every(Number.isFinite)||monthly<0||daily<0||rate<0||rate>100||!["active","inactive"].includes(status)||notes.length>500)return json({success:false,message:"Valid employee identity and salary structure are required"},400);
+        const actor=await readAuthToken();try{const row=await env.DB.prepare("UPDATE payroll_employees SET employee_code=?,full_name=?,job_title=?,phone=?,email=?,join_date=?,salary_type=?,monthly_salary=?,daily_rate=?,commission_rate=?,status=?,notes=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? RETURNING *").bind(code,name,job,phone||null,email||null,join,type,Math.round(monthly*100)/100,Math.round(daily*100)/100,Math.round(rate*10000)/10000,status,notes||null,Number(actor.sub),id).first();await env.DB.prepare("INSERT INTO payroll_audit(actor_user_id,entity_type,entity_id,action,before_json,after_json) VALUES(?,'employee',?,'updated',?,?)").bind(Number(actor.sub),id,JSON.stringify(before),JSON.stringify(row)).run();return json({success:true,employee:row});}catch(e){if(String(e.message||e).includes("UNIQUE"))return json({success:false,message:"Employee ID already exists"},409);throw e;}
+      }
+      if(path==="/api/admin/payroll/runs" && request.method==="POST"){
+        if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
+        const b=await readJson(request),month=String(b.period_month||"").trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return json({success:false,message:"Valid payroll month required"},400);
+        const actor=await readAuthToken();try{const run=await env.DB.prepare("INSERT INTO payroll_runs(period_month,status,created_by) VALUES(?,'draft',?) RETURNING *").bind(month,Number(actor.sub)).first();
+          await env.DB.prepare("INSERT INTO payroll_items(run_id,employee_id,salary_type,monthly_salary,daily_rate,commission_rate,base_earning,gross_salary,net_salary) SELECT ?,id,salary_type,monthly_salary,daily_rate,commission_rate,CASE WHEN salary_type='monthly' THEN monthly_salary ELSE 0 END,CASE WHEN salary_type='monthly' THEN monthly_salary ELSE 0 END,CASE WHEN salary_type='monthly' THEN monthly_salary ELSE 0 END FROM payroll_employees WHERE status='active'").bind(run.id).run();
+          await env.DB.prepare("INSERT INTO payroll_audit(actor_user_id,entity_type,entity_id,action,after_json) VALUES(?,'run',?,'created',?)").bind(Number(actor.sub),run.id,JSON.stringify(run)).run();return json({success:true,run},201);
+        }catch(e){if(String(e.message||e).includes("UNIQUE"))return json({success:false,message:"Payroll run already exists for this month"},409);throw e;}
+      }
+      const payrollRunMatch=path.match(/^\/api\/admin\/payroll\/runs\/([0-9]+)$/);
+      if(payrollRunMatch && request.method==="GET"){
+        if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
+        const id=Number(payrollRunMatch[1]),run=await env.DB.prepare("SELECT * FROM payroll_runs WHERE id=?").bind(id).first();if(!run)return json({success:false,message:"Payroll run not found"},404);
+        const result=await env.DB.prepare("SELECT i.*,e.employee_code,e.full_name,e.job_title,e.phone,e.email,COALESCE((SELECT SUM(p.amount) FROM payroll_payments p WHERE p.payroll_item_id=i.id),0) AS paid_amount,(SELECT COUNT(*) FROM payroll_payments p WHERE p.payroll_item_id=i.id) AS payment_count FROM payroll_items i JOIN payroll_employees e ON e.id=i.employee_id WHERE i.run_id=? ORDER BY e.full_name COLLATE NOCASE").bind(id).all();
+        return json({success:true,run,items:(result.results||[]).map(x=>({...x,balance_amount:Math.max(0,Math.round((Number(x.net_salary)-Number(x.paid_amount))*100)/100),payment_status:Number(x.paid_amount)<=0?"unpaid":Number(x.paid_amount)+0.005>=Number(x.net_salary)?"paid":"partial"}))});
+      }
+      const payrollItemMatch=path.match(/^\/api\/admin\/payroll\/items\/([0-9]+)$/);
+      if(payrollItemMatch && request.method==="PATCH"){
+        if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
+        const id=Number(payrollItemMatch[1]),before=await env.DB.prepare("SELECT i.*,r.status AS run_status FROM payroll_items i JOIN payroll_runs r ON r.id=i.run_id WHERE i.id=?").bind(id).first();if(!before)return json({success:false,message:"Payroll item not found"},404);
+        const paid=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM payroll_payments WHERE payroll_item_id=?").bind(id).first();if(Number(paid?.total)>0)return json({success:false,message:"A paid payroll item cannot be edited"},409);if(before.run_status!=="draft")return json({success:false,message:"Only draft payroll can be edited"},409);
+        const b=await readJson(request),days=Number(b.days_worked||0),basis=Number(b.commission_basis||0),bonusType=String(b.bonus_type||""),bonus=Number(b.bonus_amount||0),hours=Number(b.overtime_hours||0),otRate=Number(b.overtime_rate||0),allowance=Number(b.allowance_amount||0),deduction=Number(b.deduction_amount||0),advance=Number(b.advance_deduction||0),notes=String(b.notes||"").trim();
+        const bonusTypes=["","annual","eid","festival","monthly","sales","commission","other"];
+        if(![days,basis,bonus,hours,otRate,allowance,deduction,advance].every(Number.isFinite)||days<0||days>31||basis<0||bonus<0||hours<0||otRate<0||allowance<0||deduction<0||advance<0||!bonusTypes.includes(bonusType)||notes.length>500)return json({success:false,message:"Invalid payroll values"},400);
+        const type=before.salary_type,base=type==="monthly"?Number(before.monthly_salary):type==="daily"?days*Number(before.daily_rate):basis*Number(before.commission_rate)/100,ot=hours*otRate,gross=Math.round((base+bonus+ot+allowance)*100)/100,net=Math.round((gross-deduction-advance)*100)/100;if(net<0)return json({success:false,message:"Deductions and advances cannot exceed gross salary"},400);
+        const actor=await readAuthToken(),row=await env.DB.prepare("UPDATE payroll_items SET days_worked=?,commission_basis=?,base_earning=?,bonus_type=?,bonus_amount=?,overtime_hours=?,overtime_rate=?,overtime_amount=?,allowance_amount=?,deduction_amount=?,advance_deduction=?,gross_salary=?,net_salary=?,notes=?,updated_at=CURRENT_TIMESTAMP WHERE id=? RETURNING *").bind(days,basis,Math.round(base*100)/100,bonusType||null,bonus,hours,otRate,Math.round(ot*100)/100,allowance,deduction,advance,gross,net,notes||null,id).first();
+        await env.DB.prepare("INSERT INTO payroll_audit(actor_user_id,entity_type,entity_id,action,before_json,after_json) VALUES(?,'item',?,'updated',?,?)").bind(Number(actor.sub),id,JSON.stringify(before),JSON.stringify(row)).run();return json({success:true,item:row});
+      }
+      const payrollPaymentMatch=path.match(/^\/api\/admin\/payroll\/items\/([0-9]+)\/payments$/);
+      if(payrollPaymentMatch && request.method==="POST"){
+        if(!(await isAdmin("pages.payroll.view")))return json({success:false,message:"Payroll access required"},403);
+        const id=Number(payrollPaymentMatch[1]),item=await env.DB.prepare("SELECT i.*,r.period_month,r.status AS run_status,e.full_name,e.employee_code FROM payroll_items i JOIN payroll_runs r ON r.id=i.run_id JOIN payroll_employees e ON e.id=i.employee_id WHERE i.id=?").bind(id).first();if(!item)return json({success:false,message:"Payroll item not found"},404);
+        const b=await readJson(request),amount=Number(b.amount),method=String(b.payment_method||""),reference=String(b.transaction_reference||"").trim(),notes=String(b.notes||"").trim();if(b.confirm_payment!==true||!Number.isFinite(amount)||amount<=0||!["cash","bank_transfer","bkash","nagad","rocket"].includes(method)||reference.length<2||reference.length>150||notes.length>300)return json({success:false,message:"Confirm actual payment and provide amount, method and reference"},400);
+        const paid=await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM payroll_payments WHERE payroll_item_id=?").bind(id).first(),balance=Math.round((Number(item.net_salary)-Number(paid?.total||0))*100)/100;if(amount>balance+0.005)return json({success:false,message:"Payment exceeds outstanding salary balance"},409);if(balance<=0)return json({success:false,message:"Salary is already fully paid"},409);
+        const actor=await readAuthToken(),payment=await env.DB.prepare("INSERT INTO payroll_payments(payroll_item_id,amount,payment_method,transaction_reference,paid_by,notes) VALUES(?,?,?,?,?,?) RETURNING *").bind(id,Math.round(amount*100)/100,method,reference,Number(actor.sub),notes||null).first();
+        await env.DB.prepare("INSERT INTO payroll_audit(actor_user_id,entity_type,entity_id,action,after_json) VALUES(?,'payment',?,'paid',?)").bind(Number(actor.sub),payment.id,JSON.stringify(payment)).run();
+        const total=Number(paid?.total||0)+Number(payment.amount);return json({success:true,payment,paid_amount:Math.round(total*100)/100,balance_amount:Math.round((Number(item.net_salary)-total)*100)/100,payment_status:total+0.005>=Number(item.net_salary)?"paid":"partial"},201);
       }
       // UNKNOWN ROUTE
       return json({
