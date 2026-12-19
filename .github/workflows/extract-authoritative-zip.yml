@@ -30,11 +30,11 @@ jobs:
           python3 - <<'PY'
           import hashlib, pathlib
           data = pathlib.Path("/tmp/Last-Updated-Project-26.zip").read_bytes()
-          git_blob_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
-          expected_sha = "f8d93128c6d1d4c03c438e6e07c6d32a28b07278"
-          if len(data) != 1392526 or git_blob_sha != expected_sha:
-              raise SystemExit(f"Authoritative ZIP mismatch: size={len(data)}, git_blob_sha={git_blob_sha}")
-          print(f"Verified authoritative ZIP: {len(data)} bytes, Git blob {git_blob_sha}")
+          actual = hashlib.sha256(data).hexdigest()
+          expected = "2fad724858bb24094af503bfc015abf03ac419662040cd4e2c390bc31dc56b9e"
+          if len(data) != 1392526 or actual != expected:
+              raise SystemExit(f"Authoritative ZIP mismatch: size={len(data)}, sha256={actual}")
+          print(f"Verified authoritative ZIP: {len(data)} bytes, SHA256 {actual}")
           PY
           unzip -t /tmp/Last-Updated-Project-26.zip
           unzip -q /tmp/Last-Updated-Project-26.zip -d extracted-project
