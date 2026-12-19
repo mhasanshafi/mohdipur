@@ -15,9 +15,9 @@ const declaredLanguage=String(document.documentElement.lang||"bn").toLowerCase()
 const isMixedAdminPage=/\/admin-dashboard(?:\.html)?$/i.test(location.pathname);
 const sourceLanguage=isMixedAdminPage?"en":(declaredLanguage==="en"?"en":"bn");
 let current=localStorage.getItem(KEY)==="en"?"en":"bn";
-let comboObservers=[];
 let applying=false;
 let translatorLoadTimer=null;
+let translatorInitialized=false;
 
 function cookie(lang){
   const value="/"+sourceLanguage+"/"+lang;
@@ -99,18 +99,8 @@ function applyLanguage(){
   }
   return true;
 }
-function watchTranslator(){
-  [uiDocument(),document].filter((target,index,array)=>target&&array.indexOf(target)===index).forEach(target=>{
-    if(!target.body||comboObservers.some(entry=>entry.target===target))return;
-    const observer=new MutationObserver(()=>{
-      hideGoogleOverlays();
-      applyLanguage();
-    });
-    observer.observe(target.body,{childList:true,subtree:true});
-    comboObservers.push({target,observer});
-  });
-  hideGoogleOverlays();
-}
+// No page-wide MutationObserver is installed. Google Translate performs
+// extensive DOM mutations; a global observer here can create a feedback loop.
 function selectLanguage(lang){
   current=lang==="en"?"en":"bn";
   localStorage.setItem(KEY,current);
@@ -129,24 +119,25 @@ function selectLanguage(lang){
 }
 window.googleTranslateElementInit=function(){
   if(translatorLoadTimer){clearTimeout(translatorLoadTimer);translatorLoadTimer=null;}
-  if(!window.google?.translate?.TranslateElement)return;
+  if(!window.google?.translate?.TranslateElement||translatorInitialized)return;
+  translatorInitialized=true;
   new google.translate.TranslateElement({
     pageLanguage:sourceLanguage,
     includedLanguages:"en,bn",
     autoDisplay:false,
     multilanguagePage:true
   },"ob-google-translate");
-  watchTranslator();
+  hideGoogleOverlays();
   applyLanguage();
 };
 function load(){
+  if(translatorInitialized)return;
   let host=document.getElementById("ob-google-translate");
   if(!host){
     host=document.createElement("div");
     host.id="ob-google-translate";
     document.body.appendChild(host);
   }
-  watchTranslator();
   if(window.google?.translate?.TranslateElement){
     window.googleTranslateElementInit();
     return;
@@ -191,10 +182,9 @@ function start(){
   controls();
   mark();
   cookie(current);
-  // Pages contain mixed Bengali and English source text. Initialize the
-  // translator on first load so the default/persisted Bengali locale is applied
-  // immediately instead of waiting for the user to toggle the language switch.
-  load();
+  // Google Translate is intentionally lazy-loaded only after an explicit
+  // language selection. Avoid automatic startup spinner and CPU churn.
+  hideGoogleOverlays();
 }
 if(document.readyState==="loading"){
   document.addEventListener("DOMContentLoaded",start,{once:true});
