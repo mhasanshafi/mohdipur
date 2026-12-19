@@ -106,7 +106,7 @@ const ADMIN_PERMISSION_KEYS = [
 const requiredAdminPermission = () => {
   const path = url.pathname;
   const method = request.method;
-  if (path === "/api/products" && method === "POST") return "products.manage";
+  if (/^\/api\/admin\/products\/\d+$/.test(path) && method === "PATCH") return "products.manage";
   if (path === "/api/admin/products" && method === "GET") return "products.view";
   if (/^\/api\/admin\/products\/\d+\/status$/.test(path) && method === "PATCH") return "products.approve";
   if (/^\\/api\\/admin\\/products\\/\\d+$/.test(path) && method === "PATCH") return "products.manage";
