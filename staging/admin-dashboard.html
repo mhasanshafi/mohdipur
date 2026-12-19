@@ -540,7 +540,7 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
       <div class="ob-super-profile"><div class="ob-super-avatar" id="superAdminAvatar">SA</div><div><strong id="superAdminSidebarName">Super Admin</strong><small>SUPER ADMIN</small></div></div>
       <!-- Removed duplicate WORKSPACE sidebar heading as requested. -->
       <div class="ob-super-side-label">CONTROL</div>
-      <button class="ob-super-side-link" type="button" data-page-target="superGroup-admin"><span>⚙</span> Admin Management</button>
+      <button class="ob-super-side-link" type="button" data-page-target="superGroup-admin"><span>⚙</span><span id="superAdminControlButtonTitle">প্রশাসনিক বিভাগ</span></button>
       <button class="ob-super-side-link" type="button" data-page-target="superGroup-staff"><span>♙</span> Employee Role & Account Management</button>
       <div class="ob-super-side-link ob-super-department-heading" aria-label="প্রশাসনিক ব্যবস্থাপনা"><span>▤</span><span class="ob-super-department-title" id="superAdminDepartmentTitle">প্রশাসনিক ব্যবস্থাপনা</span></div>
       <nav id="superAdminDepartmentSubmenu" class="ob-super-department-submenu" aria-label="Department pages">
@@ -860,6 +860,8 @@ const ADMIN_PERMISSION_DEPENDENCIES={"accounts.create":["accounts.manage"],"acco
   const next=language==="en"?"Administration":"প্রশাসনিক ব্যবস্থাপনা";
   if(title.textContent!==next)title.textContent=next;
   title.setAttribute("lang",language);
+  const controlButtonTitle=document.getElementById("superAdminControlButtonTitle");
+  if(controlButtonTitle){controlButtonTitle.textContent=language==="en"?"Admin Management":"প্রশাসনিক বিভাগ";controlButtonTitle.setAttribute("lang",language);}
  };
  apply();
  document.addEventListener("click",event=>{
