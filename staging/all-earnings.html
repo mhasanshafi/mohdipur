@@ -24,6 +24,14 @@ main{width:min(1240px,calc(100% - 28px));margin:12px auto 40px}
 .loading{padding:22px;background:#fff;border:1px solid #e2e9f1;border-radius:14px;color:#52677e}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.top{padding:8px;gap:6px}.logo{width:90px;height:48px}.name{font-size:14px}.actions a,.actions button{font-size:10px;padding:7px}.title{padding:12px}main{width:calc(100% - 18px)}.panel{padding:12px}.panel-head{align-items:flex-start;flex-direction:column}.split{grid-template-columns:1fr}.grid{gap:8px}.metric{padding:11px}.metric .value{font-size:19px}}
+
+/* Prevent page-level horizontal overflow; keep wide tables scrollable inside their own frame. */
+html,body{max-width:100%;overflow-x:hidden}
+main,#content,.panel,.split,.grid,.metric{min-width:0;max-width:100%}
+.split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.table-wrap table{width:max-content;min-width:100%}
+@media(max-width:620px){.split{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="ob-super-admin-subpage-no-logout">#logout{display:none!important;visibility:hidden!important;pointer-events:none!important}</style>
 </head>
