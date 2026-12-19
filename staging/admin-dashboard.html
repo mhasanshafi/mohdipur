@@ -386,6 +386,17 @@ body.super-admin-redesign-active #superAdminDepartmentSubmenu > a.ob-super-depar
  min-height:46px!important;padding:12px 14px!important;box-sizing:border-box!important
 }
 </style>
+
+<style id="ob-admin-department-menu-left-alignment">
+/* Align only the Administration department submenu links to a consistent left edge. */
+body.super-admin-redesign-active #superAdminDepartmentSubmenu > a.ob-super-department-link{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ text-align:left!important;padding-left:14px!important;gap:12px!important;
+}
+body.super-admin-redesign-active #superAdminDepartmentSubmenu > a.ob-super-department-link > .ob-department-nav-icon{
+ flex:0 0 18px!important;width:18px!important;text-align:center!important;
+}
+</style>
 </head>
 
 <body>
@@ -531,7 +542,7 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
       <div class="ob-super-side-label">CONTROL</div>
       <button class="ob-super-side-link" type="button" data-page-target="superGroup-admin"><span>⚙</span> Admin Management</button>
       <button class="ob-super-side-link" type="button" data-page-target="superGroup-staff"><span>♙</span> Employee Role & Account Management</button>
-      <div class="ob-super-side-link ob-super-department-heading" aria-label="Administration"><span>▤</span><span class="ob-super-department-title" id="superAdminDepartmentTitle">Administration</span></div>
+      <div class="ob-super-side-link ob-super-department-heading" aria-label="প্রশাসনিক ব্যবস্থাপনা"><span>▤</span><span class="ob-super-department-title" id="superAdminDepartmentTitle">প্রশাসনিক ব্যবস্থাপনা</span></div>
       <nav id="superAdminDepartmentSubmenu" class="ob-super-department-submenu" aria-label="Department pages">
         <a class="ob-super-department-link ob-super-rule-link employee-dashboard-button" href="buyer-management.html" target="_blank"><span class="ob-department-nav-icon" aria-hidden="true">♧</span>Buyer Management</a>
         <a class="ob-super-department-link ob-super-rule-link employee-dashboard-button" href="rider-management.html" target="_blank"><span class="ob-department-nav-icon" aria-hidden="true">⇄</span>Rider Management</a>
@@ -585,9 +596,9 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
           <div class="ob-super-card-head"><div><h2>Business performance & trend</h2><p>সাম্প্রতিক অর্ডার থেকে পরিচালনাগত পারফরম্যান্স ও অর্ডার ভ্যালুর ওঠানামা</p></div><span class="ob-super-chip">ORDER DATA</span></div>
           <div class="ob-super-performance-rings">
             <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superProductivityRing"><div><strong id="superProductivityValue">—</strong><small>PRODUCTIVITY</small></div></div><span>ডেলিভারি সম্পন্নের হার</span></div>
-            <div class="ob-super-performance-item"><div class="ob-super-performance-ring ob-super-profit-ring" id="superProfitRing"><div><strong id="superProfitValue">—</strong><small>PROFIT / LOSS</small></div></div><span>লাভ / ক্ষতির হার</span></div>
+            
           </div>
-          <div class="ob-super-profit-note" id="superProfitNote">লাভ-ক্ষতির শতাংশ দেখাতে পণ্যের প্রকৃত খরচ, ভেন্ডর কমিশন ও পরিচালন ব্যয়ের হিসাব প্রয়োজন।</div>
+          
           <div class="ob-super-trend-head"><div><h3>গত ৭ দিনের অর্ডার ভ্যালু ফ্লো</h3><p>API-তে পাওয়া সর্বশেষ ১০০টি অর্ডারের ভিত্তিতে</p></div><strong id="superTrendTotal">৳ —</strong></div>
           <div id="superAdminTrendChart" class="ob-super-trend-chart" role="img" aria-label="গত সাত দিনের অর্ডার ভ্যালু চার্ট"><div class="ob-super-loading">চার্ট লোড হচ্ছে…</div></div>
           <div class="ob-super-card-foot" id="superTrendFoot">চার্টটি অর্ডারের মোট মূল্য দেখায়; এটি নিট আয় বা কোম্পানির লাভ নয়।</div>
@@ -846,7 +857,7 @@ const ADMIN_PERMISSION_DEPENDENCIES={"accounts.create":["accounts.manage"],"acco
   if(!title)return;
   let language="bn";
   try{language=localStorage.getItem("onlinebazar_language")==="en"?"en":"bn";}catch(_){}
-  const next="Administration";
+  const next=language==="en"?"Administration":"প্রশাসনিক ব্যবস্থাপনা";
   if(title.textContent!==next)title.textContent=next;
   title.setAttribute("lang",language);
  };
