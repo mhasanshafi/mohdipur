@@ -1,0 +1,24 @@
+name: Build OnlineBazar Project 28
+on:
+  push:
+    branches:
+      - project-28-bank-permission
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect and build archive
+        run: |
+          set -euo pipefail
+          unzip -q 'OnlineBazar.com-Project-27(7).zip' -d source
+          echo '--- files ---'
+          find source -maxdepth 3 -type f | sort | head -250
+          echo '--- bank transaction candidates ---'
+          find source -type f | grep -Ei 'bank|transaction|admin-dashboard|worker' | head -100
+          echo '--- workflows ---'
+          find source -maxdepth 3 -type f -path '*/.github/workflows/*' -print
