@@ -92,12 +92,12 @@ export default {
       
       // ADMIN AUTHENTICATION
       
-const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view","pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view","pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view","pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view","pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view","pages.staff_assign.view","pages.vendors.view"];
+const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view","pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view","pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view","pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view","pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view","pages.staff_assign.view","pages.vendors.view","payments.manage"];
 
 const ADMIN_PERMISSION_KEYS = [
   "riders.manage","riders.earnings.view","riders.audit.view","buyers.view","accounts.manage","accounts.create","accounts.delete","history.delivery.view","history.vendor.view","history.buyer.view",
   "delivery.daily_report","vendors.view","vendors.manage","delivery.assign",
-  "riders.payout","cod.view","cod.verify","payments.view",
+  "riders.payout","cod.view","cod.verify","payments.view","payments.manage",
   "orders.all.view","orders.pending.view","orders.update",
   "products.view","products.approve","products.manage",
   "pages.earnings.view", "pages.orders.view", "pages.products.view", "pages.bank.view", "pages.buyers.view", "pages.cod.view", "pages.delivery_report.view", "pages.hr.view", "pages.marketing.view", "pages.sales.view", "pages.staff.view", "pages.transport.view", "pages.payment_history.view", "pages.product_approval.view", "pages.rider_approval.view", "pages.rider_assign.view", "pages.riders.view", "pages.rider_earnings.view", "pages.staff_assign.view", "pages.vendors.view"
@@ -156,6 +156,7 @@ const isKnownAdminType = value => value === "super_admin" || value === "addition
 // A granted write/operational permission includes the read access required to
 // complete that same module workflow. It never grants access to another module.
 const ADMIN_PERMISSION_DEPENDENCIES = {
+  "payments.manage": ["payments.view"],
   "accounts.create": ["accounts.manage"],
   "accounts.delete": ["accounts.manage"],
   "vendors.manage": ["vendors.view"],
@@ -593,16 +594,22 @@ const hasRiderWorkspaceAccess = async () => {
         const actor=await readAuthToken();if(!actor||actor.role!=="admin")return json({success:false,message:"Admin login required"},401);
         const profile=await getAdminAccess(actor.sub);if(!profile||profile.admin_type!=="additional_admin"||Number(profile.is_active)!==1)return json({success:false,message:"শুধু সক্রিয় Additional Admin অ্যাক্সেস চাইতে পারবেন"},403);
         const body=await readJson(request),requested=Array.isArray(body.permissions)?[...new Set(body.permissions.map(String))]:[];
-        if(!requested.length||requested.length>ADMIN_PAGE_ACCESS_REQUEST_KEYS.length||requested.some(key=>!ADMIN_PAGE_ACCESS_REQUEST_KEYS.includes(key)))return json({success:false,message:"শুধু ২০টি অনুমোদিত প্রশাসনিক পৃষ্ঠার মধ্য থেকে বিভাগ নির্বাচন করুন"},400);
-        const pending=await env.DB.prepare("SELECT id FROM admin_access_requests WHERE requester_admin_id=? AND status='pending' LIMIT 1").bind(Number(actor.sub)).first();
-        if(pending)return json({success:false,message:"আপনার একটি Access Request ইতিমধ্যে অপেক্ষমাণ আছে"},409);
+        if(!requested.length||requested.length>ADMIN_PAGE_ACCESS_REQUEST_KEYS.length||requested.some(key=>!ADMIN_PAGE_ACCESS_REQUEST_KEYS.includes(key)))return json({success:false,message:"বৈধ প্রশাসনিক পৃষ্ঠা বা payments.manage অনুমতি নির্বাচন করুন"},400);
+        const pending=await env.DB.prepare("SELECT id,requested_permissions_json FROM admin_access_requests WHERE requester_admin_id=? AND status='pending' LIMIT 1").bind(Number(actor.sub)).first();
+        if(pending){let prior=[];try{prior=JSON.parse(pending.requested_permissions_json||"[]")}catch(_){};const merged=[...new Set([...(Array.isArray(prior)?prior:[]),...requested])];const updated=await env.DB.prepare("UPDATE admin_access_requests SET requested_permissions_json=? WHERE id=? AND status='pending' RETURNING id,requested_permissions_json,status,created_at").bind(JSON.stringify(merged),Number(pending.id)).first();return json({success:true,message:"অপেক্ষমাণ Access Request-এ নতুন অনুমতি যোগ হয়েছে",request:updated});}
         const row=await env.DB.prepare("INSERT INTO admin_access_requests(requester_admin_id,parent_super_admin_id,requested_permissions_json,status) VALUES(?,?,?,'pending') RETURNING id,requested_permissions_json,status,created_at").bind(Number(actor.sub),Number(profile.parent_super_admin_id),JSON.stringify(requested)).first();
         return json({success:true,message:"Access Request Super Admin-এর কাছে পাঠানো হয়েছে",request:row},201);
       }
       if(url.pathname==="/api/admin/access-requests"&&request.method==="GET"){
-        const actor=await readAuthToken();if(!actor||!(await isSuperAdmin()))return json({success:false,message:"শুধু Super Admin Access Request দেখতে পারবেন"},403);
-        const rows=await env.DB.prepare("SELECT r.id,r.requester_admin_id,r.requested_permissions_json,r.status,r.created_at,u.name,u.email,aa.username FROM admin_access_requests r JOIN users u ON u.id=r.requester_admin_id LEFT JOIN admin_accounts aa ON aa.user_id=u.id WHERE r.parent_super_admin_id=? AND r.status='pending' ORDER BY r.created_at ASC LIMIT 100").bind(Number(actor.sub)).all();
-        return json({success:true,requests:rows.results||[]});
+        const actor=await readAuthToken();if(!actor||actor.role!=="admin")return json({success:false,message:"Admin login required"},401);
+        if(await isSuperAdmin()){
+          const rows=await env.DB.prepare("SELECT r.id,r.requester_admin_id,r.requested_permissions_json,r.status,r.created_at,u.name,u.email,aa.username FROM admin_access_requests r JOIN users u ON u.id=r.requester_admin_id LEFT JOIN admin_accounts aa ON aa.user_id=u.id WHERE r.parent_super_admin_id=? AND r.status='pending' ORDER BY r.created_at ASC LIMIT 100").bind(Number(actor.sub)).all();
+          return json({success:true,requests:rows.results||[]});
+        }
+        const profile=await getAdminAccess(actor.sub);if(!profile||profile.admin_type!=="additional_admin"||Number(profile.is_active)!==1)return json({success:false,message:"Access Request দেখার অনুমতি নেই"},403);
+        const own=await env.DB.prepare("SELECT id,requested_permissions_json,status,created_at,reviewed_at FROM admin_access_requests WHERE requester_admin_id=? ORDER BY id DESC LIMIT 1").bind(Number(actor.sub)).first();
+        const access=await env.DB.prepare("SELECT permissions_json FROM admin_access WHERE user_id=?").bind(Number(actor.sub)).first();
+        return json({success:true,requests:[],own_request:own||null,granted_permissions:access?.permissions_json||"[]"});
       }
       const adminAccessRequestMatch=url.pathname.match(/^\/api\/admin\/access-requests\/(\d+)$/);
       if(adminAccessRequestMatch&&request.method==="PATCH"){
