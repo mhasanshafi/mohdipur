@@ -2133,6 +2133,13 @@ if(adminToken){
   }
   adminProfile=data.user;
   if(!isKnownAdminType(adminProfile.admin_type)) adminProfile.admin_type="additional_admin";
+  // Route verified Additional Admin sessions to the dedicated redesigned dashboard.
+  if(adminProfile.admin_type==="additional_admin"){
+   sessionStorage.setItem("onlinebazar_staging_token",restoreToken);
+   sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+   window.location.replace("additional-admin-dashboard.html");
+   return;
+  }
   sessionStorage.setItem("onlinebazar_staging_token",restoreToken);
   sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
   // Authentication success must reveal the dashboard independently of data-panel
