@@ -42,6 +42,12 @@
 @media(max-width:780px){.dashboard{display:flex;flex-direction:column}.topbar{min-height:90px;grid-template-columns:1fr auto}.brand{display:none}.heading{padding:0 16px}.top-actions{padding:0 12px}.profile{display:none}.sidebar{padding:12px;min-height:0}.nav-item{padding:10px 13px}.requested-pages{min-height:95px;flex:none;margin:0 4px 7px}.sidebar-bottom{display:none}.main{padding:14px}.welcome{min-height:125px;padding:20px}.welcome-emblem{margin-right:0;width:65px;height:65px;font-size:34px}.history{grid-template-columns:repeat(2,minmax(0,1fr))}.panels{grid-template-columns:1fr}.footer{min-height:58px;gap:10px;flex-wrap:wrap;padding:12px 15px}}
 @media(max-width:480px){.heading{gap:8px}.heading h1{font-size:17px}.shield{width:32px;height:38px;font-size:18px}.language{font-size:11px;padding:8px}.logout{font-size:11px;padding:9px}.welcome h2{font-size:19px}.welcome p{font-size:12px;line-height:1.5}.welcome-emblem{display:none}.history button{min-height:74px;padding:11px;gap:9px}.history .ico{font-size:22px}.history strong{font-size:13px}.history small{font-size:10px}.panel-head{padding:12px}.panel-title h3{font-size:14px}.panel-action{padding:8px;font-size:10px}.panel-body{padding:17px;min-height:120px}.controls{grid-template-columns:1fr}.controls button{height:42px}.assigned-grid{grid-template-columns:1fr}.footer .motto{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.requested-pages a{display:block;color:#fff;text-decoration:none;margin:7px 0;padding:11px 13px;border-radius:9px;background:rgba(255,255,255,.11);font-size:13px;font-weight:700}
+.requested-pages a:hover{background:#0878f9}
+#staffRequestsBody{display:block;max-height:360px;overflow:auto}
+#staffRequestsBody button{cursor:pointer}
+@media(max-width:780px){#staffRequestsBody{max-height:450px}}
 </style>
 </head>
 <body>
@@ -49,7 +55,7 @@
 <header class="topbar">
   <div class="brand"><div class="brand-mark">▣</div><div><div class="brand-name">Online<span>Bazar</span></div><small>SHOP SMART, LIVE BETTER</small></div></div>
   <div class="heading"><div class="shield">★</div><h1>Additional Admin Dashboard</h1></div>
-  <div class="top-actions"><button class="language" type="button">◎ &nbsp; বাংলা⌄</button><div class="profile"><div class="avatar">A</div><div><small>Welcome,</small><strong>Additional Admin⌄</strong></div></div><button class="logout" type="button">⇥ &nbsp; Logout</button></div>
+  <div class="top-actions"><button class="language" id="languageToggle" type="button">◎ &nbsp; বাংলা⌄</button><div class="profile"><div class="avatar" id="adminAvatar">A</div><div><small>Welcome,</small><strong id="adminDisplayName">Additional Admin</strong></div></div><button class="logout" id="logoutButton" type="button">⇥ &nbsp; Logout</button></div>
 </header>
 <aside class="sidebar" aria-label="Management navigation">
   <button class="nav-item active" type="button"><span class="nav-icon">⌂</span>Dashboard</button>
@@ -60,15 +66,15 @@
 <main class="main">
   <section class="welcome"><div class="welcome-copy"><h2>Welcome to Additional Admin Dashboard!</h2><p>Manage your permissions, view requests and oversee team activities.</p></div><div class="welcome-emblem">★</div></section>
   <section class="history" aria-label="History shortcuts">
-    <button class="staff" type="button"><span class="ico">♟</span><span><strong>Staff History</strong><small>View Staff Records</small></span></button>
-    <button class="rider" type="button"><span class="ico">♧</span><span><strong>Rider History</strong><small>View Rider Records</small></span></button>
-    <button class="buyer" type="button"><span class="ico">▣</span><span><strong>Buyer History</strong><small>View Buyer Records</small></span></button>
-    <button class="vendor" type="button"><span class="ico">▤</span><span><strong>Vendor History</strong><small>View Vendor Records</small></span></button>
+    <button class="staff" data-history="staff" type="button"><span class="ico">♟</span><span><strong>Staff History</strong><small>View Staff Records</small></span></button>
+    <button class="rider" data-history="delivery" type="button"><span class="ico">♧</span><span><strong>Rider History</strong><small>View Rider Records</small></span></button>
+    <button class="buyer" data-history="buyers" type="button"><span class="ico">▣</span><span><strong>Buyer History</strong><small>View Buyer Records</small></span></button>
+    <button class="vendor" data-history="vendors" type="button"><span class="ico">▤</span><span><strong>Vendor History</strong><small>View Vendor Records</small></span></button>
   </section>
   <section class="panels">
     <article class="panel">
-      <div class="panel-head"><div class="panel-title"><div class="panel-icon">⚑</div><h3>Staff Access Requests</h3></div><button class="panel-action" type="button">View All &nbsp; →</button></div>
-      <div class="panel-body"><div class="empty-icon">♧</div><div class="empty-copy"><strong>Access requests will appear here</strong><p>Review staff requests when they are submitted.</p></div></div>
+      <div class="panel-head"><div class="panel-title"><div class="panel-icon">⚑</div><h3>Staff Access Requests</h3></div><button class="panel-action" id="refreshStaffRequests" type="button">Refresh ↻</button></div>
+      <div class="panel-body" id="staffRequestsBody"><div class="empty-icon">♧</div><div class="empty-copy"><strong>Loading access requests…</strong><p>Staff access requests will appear here.</p></div></div>
     </article>
     <article class="panel assignment">
       <div class="panel-head"><div class="panel-title"><div class="panel-icon">♟+</div><h3>Manager &amp; Personnel Assignment</h3></div><button class="panel-action" type="button">Manage &nbsp; →</button></div>
@@ -77,10 +83,87 @@
   </section>
   <section class="assigned">
     <div class="assigned-head"><h3><span>♟</span> Assigned Staffs</h3><button class="panel-action" type="button">View All &nbsp; →</button></div>
-    <div class="assigned-grid"><div class="assigned-box"><h4>Assigned Staffs Names</h4><p>Assigned team members will appear here.</p></div><div class="assigned-box"><h4>Assigned Staffs Names</h4><p>Assigned team members will appear here.</p></div></div>
+    <div class="assigned-grid" id="assignedGrid"><div class="assigned-box"><h4>Assigned Staffs</h4><p>Loading team assignments…</p></div></div>
   </section>
 </main>
 <footer class="footer"><span>© 2026 <b>OnlineBazar</b>. All rights reserved.</span><span class="motto">Smart Management &nbsp;•&nbsp; Better Control &nbsp;•&nbsp; Greater Success</span><span>◆ &nbsp; Super Admin Panel | Version 1.0</span></footer>
 </div>
+
+<script>
+(()=> {
+"use strict";
+const API_URL="https://royal-cloud-1518.mhasanshafi700.workers.dev";
+let token=sessionStorage.getItem("onlinebazar_staging_token")||"", profile=null, staffCache=[];
+const $=id=>document.getElementById(id);
+const PAGE_ACCESS=[
+["pages.earnings.view","All Earnings","all-earnings.html"],["pages.orders.view","Orders","orders.html"],["pages.products.view","Products","products.html"],["pages.bank.view","Bank Transactions","bank-transactions.html"],["pages.buyers.view","Buyers","buyers.html"],["pages.cod.view","COD Accounts","cod-history.html"],["pages.delivery_report.view","Daily Delivery Report","daily-delivery-report.html"],["pages.hr.view","HR & Admin","department-hr-admin.html"],["pages.marketing.view","Marketing","department-marketing.html"],["pages.sales.view","Sales","department-sales.html"],["pages.staff.view","Staff","department-staff.html"],["pages.transport.view","Transport","department-transport.html"],["pages.payment_history.view","Payment History","payment-history.html"],["pages.product_approval.view","Product Approval","product-approval.html"],["pages.rider_approval.view","Rider Approval","rider-approval.html"],["pages.rider_assign.view","Rider Assign","rider-assign.html"],["pages.riders.view","Riders","riders.html"],["pages.rider_earnings.view","Rider Earnings","rider-earnings.html"],["pages.staff_assign.view","Staff Assign","staff-assign.html"],["pages.vendors.view","Vendors","vendors.html"]
+];
+const pageLabels=Object.fromEntries(PAGE_ACCESS.map(x=>[x[0],x[1]]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,options={}){const res=await fetch(API_URL+path,{...options,headers:{...(options.body?{"Content-Type":"application/json"}:{}),Authorization:"Bearer "+token,...options.headers}});let data={};try{data=await res.json()}catch{}if(!res.ok||data.success===false)throw Error(data.message||("Request failed ("+res.status+")"));return data}
+function status(el,msg){if(el)el.textContent=msg}
+function renderGranted(){const host=$("requestedPageButtons");host.replaceChildren();const granted=new Set(profile.permissions||[]);PAGE_ACCESS.filter(([key])=>granted.has(key)).forEach(([key,label,url])=>{const a=document.createElement("a");a.className="nav-item";a.href=url;a.textContent=label;a.style.textDecoration="none";host.append(a)});}
+async function loadStaff(){const data=await api("/api/admin/staff-accounts");staffCache=data.staff||[];return staffCache}
+async function loadRequests(){
+ const host=$("staffRequestsBody");host.innerHTML='<div class="empty-copy">Loading…</div>';
+ try{
+  const data=await api("/api/admin/staff-access-requests");host.replaceChildren();
+  if(!data.requests?.length){host.innerHTML='<div class="empty-copy"><strong>No pending requests</strong><p>There are currently no staff access requests awaiting review.</p></div>';return}
+  data.requests.forEach(req=>{
+   const card=document.createElement("div");card.className="request-card";card.style.cssText="width:100%;border:1px solid #e1e7f1;border-radius:10px;padding:13px;margin:6px 0";
+   const title=document.createElement("strong");title.textContent=(req.full_name||"Staff")+" · "+(req.job_role||"");const meta=document.createElement("p");meta.textContent=(req.email||"")+" · @"+(req.username||"");
+   const choices=document.createElement("div");choices.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0";
+   let keys=[];try{keys=JSON.parse(req.requested_permissions_json||"[]")}catch{}
+   keys.forEach(key=>{const lab=document.createElement("label");lab.style.cssText="font-size:12px;background:#f2f6fd;padding:6px;border-radius:6px";const cb=document.createElement("input");cb.type="checkbox";cb.value=key;cb.checked=true;lab.append(cb,document.createTextNode(" "+(data.permissions?.[key]||key)));choices.append(lab)});
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px";
+   const approve=document.createElement("button");approve.textContent="Approve selected";approve.style.cssText="background:#079e64;color:white;border:0;border-radius:7px;padding:9px";
+   const reject=document.createElement("button");reject.textContent="Reject";reject.style.cssText="background:#a83232;color:white;border:0;border-radius:7px;padding:9px";
+   approve.onclick=async()=>{const selected=[...choices.querySelectorAll("input:checked")].map(x=>x.value);if(!selected.length){alert("Select at least one permission.");return}approve.disabled=true;try{await api("/api/admin/staff-access-requests/"+req.id,{method:"PATCH",body:JSON.stringify({status:"approved",grant_permissions:selected})});await loadRequests()}catch(e){alert(e.message)}finally{approve.disabled=false}};
+   reject.onclick=async()=>{if(!confirm("Reject this staff access request?"))return;try{await api("/api/admin/staff-access-requests/"+req.id,{method:"PATCH",body:JSON.stringify({status:"rejected",grant_permissions:[]})});await loadRequests()}catch(e){alert(e.message)}};
+   actions.append(approve,reject);card.append(title,meta,choices,actions);host.append(card);
+  });
+ }catch(e){host.textContent=e.message}
+}
+const MANAGER_ROLES=["manager","assistant_manager","marketing_manager","assistant_marketing_manager","hr_manager","operations_manager","accounts_manager","staff_supervisor","transport_manager","sales_manager","sales_supervisor"];
+async function loadAssignments(){
+ const message=$("assignmentMessage");status(message,"Loading assignments…");
+ try{
+  const [data,staff]=await Promise.all([api("/api/admin/staff-assignments"),loadStaff()]);
+  const managers=staff.filter(x=>MANAGER_ROLES.includes(x.job_role)&&x.account_status==="active"),members=staff.filter(x=>x.account_status==="active");
+  const fill=(el,items,placeholder)=>{el.replaceChildren(new Option(placeholder,""));items.forEach(x=>el.add(new Option(x.full_name+" · "+x.job_role,x.id)))};
+  fill($("managerSelect"),managers,"Manager Selection");fill($("personnelSelect"),members,"Personnel Selection");
+  const grid=$("assignedGrid");grid.replaceChildren();
+  if(!data.assignments?.length){grid.innerHTML='<div class="assigned-box"><h4>No assignments yet</h4><p>Assigned personnel will appear here.</p></div>'}
+  else data.assignments.forEach(x=>{const box=document.createElement("div");box.className="assigned-box";box.innerHTML='<h4>'+esc(x.manager_name)+'</h4><p>'+esc(x.member_name)+' · '+esc(x.job_role)+'</p>';const remove=document.createElement("button");remove.textContent="Remove";remove.style.cssText="margin-top:8px;border:0;border-radius:6px;padding:6px 10px;background:#fff0f0;color:#a22";remove.onclick=async()=>{if(!confirm("Remove this team assignment?"))return;try{await api("/api/admin/staff-assignments",{method:"DELETE",body:JSON.stringify({manager_staff_id:x.manager_staff_id,member_staff_id:x.member_staff_id})});await loadAssignments()}catch(e){status(message,e.message)}};box.append(remove);grid.append(box)});
+  status(message,"Assignments loaded.");
+ }catch(e){status(message,e.message);$("assignedGrid").textContent=e.message}
+}
+async function assign(){const manager=Number($("managerSelect").value),member=Number($("personnelSelect").value);if(!manager||!member){status($("assignmentMessage"),"Choose both a manager and a staff member.");return}try{const d=await api("/api/admin/staff-assignments",{method:"POST",body:JSON.stringify({manager_staff_id:manager,member_staff_id:member})});status($("assignmentMessage"),d.message||"Assigned.");await loadAssignments()}catch(e){status($("assignmentMessage"),e.message)}}
+function staffHistory(){const host=document.createElement("section");host.className="panel";host.style.cssText="padding:18px;margin-top:12px";host.innerHTML='<h3>Staff History · কর্মী অ্যাকাউন্ট রেকর্ড</h3><p>শুধু নিরাপদ প্রোফাইল তথ্য দেখানো হচ্ছে; Password, OTP বা Token কখনো দেখানো হবে না।</p><div id="staffHistoryRecords">Loading…</div>';document.querySelector(".main").append(host);api("/api/admin/staff-accounts").then(d=>{const root=$("staffHistoryRecords");root.replaceChildren();(d.staff||[]).forEach(p=>{const row=document.createElement("p");row.textContent=[p.full_name,p.username,p.email,p.mobile_number,p.job_role,p.account_status,p.created_at].filter(Boolean).join(" · ");root.append(row)});if(!d.staff?.length)root.textContent="কোনো Staff record পাওয়া যায়নি।"}).catch(e=>{$("staffHistoryRecords").textContent=e.message})}
+async function requestAccess(){
+ const existing=document.getElementById("accessRequestDialog");if(existing){existing.remove();return}
+ const dialog=document.createElement("div");dialog.id="accessRequestDialog";dialog.style.cssText="position:fixed;inset:0;background:#10264c99;z-index:50;display:grid;place-items:center;padding:16px";
+ const panel=document.createElement("div");panel.style.cssText="background:white;border-radius:14px;padding:22px;max-width:620px;width:100%;max-height:85vh;overflow:auto";
+ panel.innerHTML='<h2>Request Management Page Access</h2><p>Select the pages you need. The Super Admin must approve your request before they appear in the sidebar.</p><div id="accessChoices" style="display:grid;grid-template-columns:1fr 1fr;gap:9px"></div><p id="accessMessage" role="status"></p><div style="display:flex;gap:10px"><button id="sendAccessRequest" style="background:#0878f9;color:white;border:0;padding:10px;border-radius:8px">Send Request</button><button id="closeAccessRequest" style="padding:10px;border:1px solid #ccd5e5;border-radius:8px;background:white">Close</button></div>';
+ const choices=panel.querySelector("#accessChoices");PAGE_ACCESS.forEach(([key,label])=>{const l=document.createElement("label");l.style.cssText="font-size:13px;padding:8px;background:#f4f7fc;border-radius:7px";const c=document.createElement("input");c.type="checkbox";c.value=key;l.append(c,document.createTextNode(" "+label));choices.append(l)});
+ dialog.append(panel);document.body.append(dialog);panel.querySelector("#closeAccessRequest").onclick=()=>dialog.remove();panel.querySelector("#sendAccessRequest").onclick=async()=>{const permissions=[...choices.querySelectorAll("input:checked")].map(x=>x.value);if(!permissions.length){status($("accessMessage"),"Select at least one page.");return}try{const d=await api("/api/admin/access-requests",{method:"POST",body:JSON.stringify({permissions})});status($("accessMessage"),d.message||"Request sent.")}catch(e){status($("accessMessage"),e.message)}};
+}
+async function logout(){try{if(token)await fetch(API_URL+"/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+token}})}catch{}sessionStorage.removeItem("onlinebazar_staging_token");sessionStorage.removeItem("onlinebazar_staging_user");location.replace("login.html")}
+document.querySelectorAll("[data-history]").forEach(btn=>btn.addEventListener("click",()=>{const kind=btn.dataset.history;if(kind==="staff"){staffHistory();return}location.href="super-admin-history-center.html?kind="+encodeURIComponent(kind)}));
+$("refreshStaffRequests").onclick=loadRequests;$("refreshAssignments").onclick=loadAssignments;$("assignButton").onclick=assign;$("logoutButton").onclick=logout;
+const accessBtn=document.createElement("button");accessBtn.className="panel-action";accessBtn.textContent="Request Page Access";accessBtn.style.cssText="position:fixed;right:24px;bottom:20px;z-index:4";accessBtn.onclick=requestAccess;document.body.append(accessBtn);
+(async()=>{
+ if(!token){location.replace("login.html");return}
+ try{
+  const data=await api("/api/auth/me");profile=data.user;
+  if(profile?.role!=="admin"||profile.admin_type!=="additional_admin"){location.replace("admin-dashboard.html");return}
+  $("adminDisplayName").textContent=profile.name||"Additional Admin";$("adminAvatar").textContent=(profile.name||"A").trim().charAt(0).toUpperCase();
+  sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(profile));renderGranted();
+  if((profile.permissions||[]).includes("accounts.manage")){await Promise.allSettled([loadRequests(),loadAssignments()])}
+  else{$("staffRequestsBody").textContent="Staff management access has not been granted to this account.";$("assignmentMessage").textContent="Staff management access has not been granted.";$("assignButton").disabled=true}
+ }catch(e){sessionStorage.removeItem("onlinebazar_staging_token");sessionStorage.removeItem("onlinebazar_staging_user");location.replace("login.html")}
+})();
+})();
+</script>
 </body>
 </html>
