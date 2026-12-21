@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard Panel | OnlineBazar</title>
+<style>
+:root{--ink:#080808;--line:4px solid #080808;--thin:2px solid #080808;--paper:#fff;--muted:#555}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+button,select{font:inherit;color:inherit}
+button{background:#fff;border:var(--line);border-radius:15px;font-weight:700;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #4b83d1;outline-offset:3px}
+.dashboard{min-height:100vh;display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-rows:96px minmax(calc(100vh - 158px),1fr) 62px}
+.topbar{grid-column:1/-1;display:grid;grid-template-columns:190px minmax(0,1fr) 270px;align-items:center;border-bottom:var(--line);padding:8px 20px}
+.logo-wrap{display:flex;align-items:center;justify-content:center}
+.logo{width:100px;height:78px;display:grid;place-items:center;clip-path:polygon(50% 0,96% 36%,78% 100%,22% 100%,4% 36%);background:#000;color:#fff;font-weight:700}
+.logo:after{content:"";position:absolute}
+.topbar h1{font-size:27px;text-align:center;margin:0;font-weight:800}
+.top-actions{display:flex;justify-content:flex-end;gap:24px}
+.top-actions button{min-width:105px;padding:7px 15px}
+.sidebar{grid-row:2/4;border-right:var(--line);padding:15px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.side-heading{border:var(--line);padding:7px 8px;text-align:center;font-weight:800;margin:0 4px 1px}
+.side-link{min-height:39px;border:var(--line);border-radius:14px;padding:7px 9px;text-align:center;font-size:13px}
+.main{min-width:0;display:flex;flex-direction:column}
+.welcome-row{display:grid;grid-template-columns:minmax(220px,1fr) 210px 190px;min-height:98px;border-bottom:var(--line)}
+.welcome-copy{padding:20px 30px;display:flex;flex-direction:column;justify-content:center}
+.welcome-copy strong{font-size:18px}.welcome-copy small{font-size:14px;font-weight:700;margin-top:5px}
+.access-cell,.workspace-cell{border-left:var(--line);display:grid;place-items:center;padding:12px}
+.access-cell button{padding:7px 12px}
+.workspace-cell{text-align:center;font-size:14px;font-weight:800}
+.workspace{padding:48px 30px 24px;flex:1}
+.history-row{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:24px;margin:0 0 62px}
+.history-row button{min-height:82px;font-size:14px}
+.section-title{font-size:16px;font-weight:800;margin:0 0 3px}
+.section-copy{font-size:13px;line-height:1.35;max-width:650px;margin:0 0 30px}
+.assignment-title{font-size:18px;margin:0 0 12px 4px}
+.assignment-controls{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) 130px;gap:24px;padding:0 4px}
+.assignment-controls select{width:100%;height:40px;border:var(--thin);border-radius:0;background:#fff;padding:0 12px}
+.assignment-controls button{border:var(--thin);border-radius:0;min-height:40px;padding:5px 10px}
+.assigned-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:50px 25px 0}
+.assigned-grid h3{text-align:center;font-size:14px;margin:0 0 12px}
+.assigned-list{min-height:85px;text-align:center;font-size:13px}
+.footer{grid-column:2;text-align:center;border-top:var(--line);display:grid;place-items:center;font-weight:700}
+.notice{font-size:12px;color:var(--muted);margin:14px 4px 0}
+@media(max-width:850px){.dashboard{grid-template-columns:150px minmax(0,1fr);grid-template-rows:82px auto 52px}.topbar{grid-template-columns:150px 1fr 190px;padding:6px 10px}.logo{width:78px;height:65px}.topbar h1{font-size:20px}.top-actions{gap:8px}.top-actions button{min-width:80px;padding:6px}.welcome-row{grid-template-columns:1fr 155px 145px}.welcome-copy{padding:14px}.history-row{gap:10px;margin-bottom:42px}.workspace{padding:30px 18px}.assignment-controls{gap:10px}}
+@media(max-width:620px){.dashboard{display:flex;flex-direction:column}.topbar{min-height:80px;grid-template-columns:72px 1fr;gap:8px}.logo{width:65px;height:58px;font-size:12px}.topbar h1{font-size:18px}.top-actions{grid-column:1/-1;justify-content:center;padding-bottom:7px}.sidebar{border-right:0;border-bottom:var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.side-heading{grid-column:1/-1}.main{min-height:600px}.welcome-row{grid-template-columns:1fr 130px}.welcome-copy{min-height:82px}.workspace-cell{display:none}.history-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:38px}.history-row button{min-height:68px}.assignment-controls{grid-template-columns:1fr;gap:10px}.assigned-grid{margin:32px 0 0;gap:12px}.footer{min-height:52px}}
+</style>
+</head>
+<body>
+<div class="dashboard">
+<header class="topbar">
+  <div class="logo-wrap"><div class="logo" aria-label="OnlineBazar logo">Logo</div></div>
+  <h1>Admin Dashboard Panel</h1>
+  <div class="top-actions"><button type="button" id="profileButton">Profile</button><button type="button" id="logoutButton">Logout</button></div>
+</header>
+<aside class="sidebar" aria-label="Management navigation">
+  <div class="side-heading">Management</div>
+  <button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button><button class="side-link" type="button">Page Name</button>
+</aside>
+<main class="main">
+  <section class="welcome-row">
+    <div class="welcome-copy"><strong>Welcome to&nbsp; <span id="adminName">admin name</span></strong><small>Admin OnlineBazar</small></div>
+    <div class="access-cell"><button type="button" id="accessRequestButton">Access Request</button></div>
+    <div class="workspace-cell">Additional Admin<br>Workspace</div>
+  </section>
+  <section class="workspace">
+    <div class="history-row">
+      <button type="button" id="staffHistoryButton">Staff History</button>
+      <button type="button" id="riderHistoryButton">Rider History</button>
+      <button type="button" id="buyerHistoryButton">Buyer History</button>
+      <button type="button" id="vendorHistoryButton">Vendor History</button>
+    </div>
+    <section aria-labelledby="staffAccessTitle">
+      <h2 class="section-title" id="staffAccessTitle">Staff Access Requests &amp; Team Assignment</h2>
+      <p class="section-copy">Super Admin and Additional Admin can review general employee access requests and assign employees under authorized managers.<br><span id="requestStatus">There are no pending access requests.</span></p>
+      <h2 class="assignment-title">Employee allocation under Manager</h2>
+      <div class="assignment-controls">
+        <select id="managerSelect" aria-label="Manager Selection"><option value="">Manager Selection</option></select>
+        <select id="staffSelect" aria-label="Personnel Selection"><option value="">Personnel Selection</option></select>
+        <button type="button" id="assignStaffButton">Assign Staffs</button>
+      </div>
+      <div class="assigned-grid">
+        <section><h3>Assigned Staffs Names</h3><div class="assigned-list" id="assignedStaffLeft"></div></section>
+        <section><h3>Assigned Staffs Names</h3><div class="assigned-list" id="assignedStaffRight"></div></section>
+      </div>
+      <p class="notice" id="dashboardNotice" aria-live="polite"></p>
+    </section>
+  </section>
+</main>
+<footer class="footer">Footer</footer>
+</div>
+<script>
+"use strict";
+document.getElementById("assignStaffButton").addEventListener("click",()=>{
+ const manager=document.getElementById("managerSelect");
+ const staff=document.getElementById("staffSelect");
+ const notice=document.getElementById("dashboardNotice");
+ if(!manager.value||!staff.value){notice.textContent="Select a manager and a staff member first.";return;}
+ notice.textContent="Assignment requires the approved staff and manager list from the OnlineBazar admin service.";
+});
+document.getElementById("accessRequestButton").addEventListener("click",()=>{
+ document.getElementById("dashboardNotice").textContent="Access requests will be loaded from the Super Admin permission service.";
+});
+for(const id of ["profileButton","logoutButton","staffHistoryButton","riderHistoryButton","buyerHistoryButton","vendorHistoryButton"]){
+ document.getElementById(id).addEventListener("click",()=>{document.getElementById("dashboardNotice").textContent="This control will be connected to its existing authorized OnlineBazar page/service.";});
+}
+</script>
+</body>
+</html>
