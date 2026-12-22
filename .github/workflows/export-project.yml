@@ -1,0 +1,31 @@
+name: Export OnlineBazar Project 30
+on:
+  push:
+    branches:
+      - onlinebazar-dept-redesign-work
+    paths:
+      - .github/workflows/export-project.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  extract-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+      - name: Extract authoritative project ZIP
+        run: |
+          test -f "Last Updated Project-30.zip"
+          mkdir -p extracted-project
+          unzip -q "Last Updated Project-30.zip" -d extracted-project
+          echo "Extracted files:"
+          find extracted-project -maxdepth 3 -type f | head -200
+      - name: Upload extracted project
+        uses: actions/upload-artifact@v4
+        with:
+          name: onlinebazar-project-30-extracted
+          path: extracted-project/
+          if-no-files-found: error
+          retention-days: 2
