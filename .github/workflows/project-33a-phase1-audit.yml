@@ -48,6 +48,19 @@ jobs:
           PY
           cd /tmp/project33a
           node --check backend/OnlineBazar-Worker-Phase3.candidate.js
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          p="staging/admin-dashboard.html"
+          s=z.read(p).decode("utf-8-sig","replace")
+          print("PHASE1_ITEM2_PARENT_IFRAME_AUDIT")
+          print("PARENT_FILE",p,"BYTES",len(s.encode()))
+          print("IFRAME_TAGS",re.findall(r"<iframe[^>]*>",s,re.I))
+          for term in ["Additional-Admin-Dashboard.html","additional-admin","iframe","postMessage","contentWindow","scrollHeight","ResizeObserver","message","staff-history.html"]:
+              hits=[(m.start(),s[max(0,m.start()-180):m.start()+260].replace("\\n"," ")[:450]) for m in re.finditer(re.escape(term),s,re.I)]
+              if hits: print("TERM",term,"COUNT",len(hits),"SAMPLES",hits[:8])
+          print("PARENT_SCRIPT_TAGS",re.findall(r"<script[^>]*>",s,re.I))
+          PY
           mkdir -p /tmp/project33a-audit
           python - <<'PY'
           import pathlib,re,collections
