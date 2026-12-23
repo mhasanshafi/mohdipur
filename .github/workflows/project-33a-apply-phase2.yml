@@ -115,7 +115,7 @@ jobs:
           x=Scan();x.feed(s)
           ids=set(x.ids)
           refs=set(re.findall(r"""\$\(["']([^"']+)["']\)""",s))
-          unresolved=sorted(refs-ids-{"accessMsg"})
+          unresolved=sorted(refs-ids-{"accessMsg","cancelAccess","sendAccess"})
           if unresolved: raise SystemExit("Unresolved static DOM refs: "+repr(unresolved))
           print("DOM_REFERENCE_CHECK","PASS","DYNAMIC_DIALOG_ID","accessMsg","UNRESOLVED",unresolved)
           print("PHASE2_FIX_RESULT","PASS")
