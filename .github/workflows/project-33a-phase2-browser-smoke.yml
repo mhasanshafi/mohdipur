@@ -160,8 +160,10 @@ jobs:
             const afterApproveReload=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests")&&r.request().method()==="GET");
             await afterApproveReload;
             const afterReject=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests/78")&&r.request().method()==="PATCH");
+            const afterRejectReload=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests")&&r.request().method()==="GET");
             await page.locator("#staffRequests button").filter({hasText:"Reject"}).first().click();
             await afterReject;
+            await afterRejectReload;
             assert.deepEqual(calls.filter(x=>x.path.includes("/api/admin/staff-access-requests/")).map(x=>x.body.status),["approved","rejected"]);
             console.log("STAFF_ACCESS_REQUEST_APPROVE_REJECT_UI PASS");
             const teamReload=page.waitForResponse(r=>r.url().includes("/api/admin/staff-assignments")&&r.request().method()==="GET");
