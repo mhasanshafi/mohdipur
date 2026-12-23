@@ -180,6 +180,31 @@ jobs:
                   if p<0:break
                   print("CSS_CONTEXT",term,html[max(0,p-120):p+240].replace("\n"," ")[:400]);p+=len(term);count+=1
                   if count>=5:break
+          print("PHASE3_5_6_7_9_BACKEND_ROUTES")
+          for term in [
+              'if(url.pathname==="/api/admin/staff-access-requests"',
+              'const staffAccessRequestMatch',
+              'if(url.pathname==="/api/admin/staff-assignments"',
+              'if(url.pathname==="/api/admin/admin-users"&&request.method==="PATCH"',
+              'if(url.pathname==="/api/auth/login"',
+              'if(url.pathname==="/api/auth/logout"',
+              'if(url.pathname==="/api/admin/profile-history/delivery"',
+              'if(url.pathname==="/api/admin/profile-history/vendors"',
+              'if(url.pathname==="/api/admin/profile-history/buyers"'
+          ]:
+              p=worker.find(term)
+              if p>=0: print("BACKEND_ROUTE_CONTEXT",term,worker[p:p+4200].replace("\n"," ")[:4400])
+          print("RELEVANT_MIGRATION_FILES")
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              for name in sorted(z.namelist()):
+                  if name.startswith("migrations/staging/") and any(k in name for k in ["staff","admin","account","history"]):
+                      print("MIGRATION_FILE",name)
+          print("HISTORY_PAGE_API_AND_KIND")
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              hp=z.read("staging/super-admin-history-center.html").decode("utf-8-sig","replace")
+          for term in ["URLSearchParams","kind","profile-history","history.delivery.view","history.vendor.view","history.buyer.view"]:
+              p=hp.find(term)
+              if p>=0: print("HISTORY_PAGE_CONTEXT",term,hp[max(0,p-220):p+1200].replace("\n"," ")[:1450])
           print("PHASE2_STATIC_LAYOUT_SIGNALS")
           for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
               print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
