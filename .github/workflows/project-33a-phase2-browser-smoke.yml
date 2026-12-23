@@ -61,6 +61,7 @@ jobs:
             const page=await context.newPage();
             const pageErrors=[];
             const calls=[];
+            let qaPermissions=["pages.earnings.view","pages.staff.view"];
             const pendingStaffRequests=[
               {id:77,full_name:"QA Staff Approve",job_role:"staff",username:"qa-approve",email:"approve@example.test",requested_permissions_json:"[\"team.members.view\"]"},
               {id:78,full_name:"QA Staff Reject",job_role:"staff",username:"qa-reject",email:"reject@example.test",requested_permissions_json:"[\"team.members.view\"]"}
@@ -75,7 +76,7 @@ jobs:
               if(method==="OPTIONS"){await route.fulfill({status:204,headers});return;}
               let data={success:true};
               if(p==="/api/auth/me"&&method==="GET"){
-                data={success:true,user:{id:901,name:"QA Additional Admin",email:"qa-additional@example.test",role:"admin",admin_type:"additional_admin",permissions:["pages.earnings.view","pages.staff.view"]}};
+                data={success:true,user:{id:901,name:"QA Additional Admin",email:"qa-additional@example.test",role:"admin",admin_type:"additional_admin",permissions:[...qaPermissions]}};
               }else if(p==="/api/admin/staff-assignments"&&method==="GET"){
                 data={success:true,staff:[{id:1,full_name:"QA Manager",job_role:"manager"},{id:2,full_name:"QA Staff",job_role:"staff"}],assignments:[{manager_staff_id:1,member_staff_id:2,manager_name:"QA Manager",member_name:"QA Staff",job_role:"staff"}]};
               }else if(p==="/api/admin/staff-access-requests"&&method==="GET"){
@@ -109,6 +110,15 @@ jobs:
             assert.ok(!(await page.locator("body").innerText()).includes("স্বতন্ত্র ডিজাইন প্রোটোটাইপ"));
             console.log("PROTOTYPE_DISCLAIMER_ABSENT PASS");
             console.log("CHILD_VALID_SESSION_AND_SUMMARY_CARDS PASS");
+            const [permissionPopup]=await Promise.all([
+              page.waitForEvent("popup"),
+              page.locator("#permissionPages a").first().click()
+            ]);
+            await permissionPopup.waitForLoadState("domcontentloaded");
+            assert.equal(await permissionPopup.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),"QA-ONLY-TOKEN");
+            assert.match(new URL(permissionPopup.url()).pathname,/all-earnings\.html$/);
+            await permissionPopup.close();
+            console.log("NEW_TAB_PERMISSION_LINK_SESSION_TRANSFER PASS");
             let profileDialog="";
             page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
             await page.locator("#profileButton").click();
@@ -181,6 +191,18 @@ jobs:
             assert.deepEqual(assignCall.body,{manager_staff_id:1,member_staff_id:2});
             console.log("STAFF_ASSIGNMENT_UI PASS");
 
+            qaPermissions=["pages.staff.view"];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            assert.equal((await page.locator("#approvedCount").textContent()).trim(),"1");
+            assert.equal(await page.locator("#permissionPages a").count(),1);
+            assert.equal(await page.locator("#permissionPages a").getAttribute("href"),"department-staff.html");
+            qaPermissions=[];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            assert.equal((await page.locator("#approvedCount").textContent()).trim(),"0");
+            assert.equal(await page.locator("#permissionPages a").count(),0);
+            console.log("SERVER_PERMISSION_REVOCATION_FILTER PASS");
             page.once("dialog",async dialog=>{assert.equal(dialog.type(),"confirm");await dialog.accept();});
             await page.locator("#logoutButton").click();
             await page.waitForURL(/\/login\.html$/);
