@@ -1,0 +1,76 @@
+name: Project-32B ZIP validation
+
+on:
+  push:
+    branches:
+      - onlinebazar/project-32b-admin-access-fix-20261223
+    paths:
+      - "Last Updated Project-32B.zip"
+      - ".github/workflows/project-32b-zip-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Last Updated Project-32B.zip"
+      - ".github/workflows/project-32b-zip-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-32b-zip-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-project-archive:
+    name: Validate Project-32B archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify ZIP integrity and safe paths
+        shell: python
+        run: |
+          import pathlib
+          import sys
+          import zipfile
+
+          archive = pathlib.Path("Last Updated Project-32B.zip")
+          if not archive.is_file():
+              sys.exit("ERROR: Last Updated Project-32B.zip was not found.")
+
+          try:
+              with zipfile.ZipFile(archive) as zf:
+                  entries = [info for info in zf.infolist() if not info.is_dir()]
+                  if not entries:
+                      sys.exit("ERROR: The ZIP archive is empty.")
+
+                  unsafe = []
+                  for info in entries:
+                      name = info.filename.replace("\\\\", "/")
+                      parts = pathlib.PurePosixPath(name).parts
+                      if name.startswith("/") or any(part == ".." for part in parts):
+                          unsafe.append(info.filename)
+                  if unsafe:
+                      sys.exit("ERROR: Unsafe archive paths: " + ", ".join(unsafe[:10]))
+
+                  damaged = zf.testzip()
+                  if damaged:
+                      sys.exit("ERROR: Corrupt ZIP member: " + damaged)
+
+                  html_files = [n for n in (i.filename for i in entries) if n.lower().endswith((".html", ".htm"))]
+                  js_files = [n for n in (i.filename for i in entries) if n.lower().endswith(".js")]
+                  if not html_files:
+                      sys.exit("ERROR: No HTML application files were found in the archive.")
+                  if not js_files:
+                      sys.exit("ERROR: No JavaScript files were found in the archive.")
+
+                  print(f"ZIP integrity: PASS")
+                  print(f"Archive files: {len(entries)}")
+                  print(f"HTML files: {len(html_files)}")
+                  print(f"JavaScript files: {len(js_files)}")
+          except zipfile.BadZipFile:
+              sys.exit("ERROR: The project archive is not a valid ZIP file.")
