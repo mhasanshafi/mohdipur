@@ -95,7 +95,7 @@ jobs:
           print("PARENT_FILE",p,"BYTES",len(s.encode()))
           print("IFRAME_TAGS",re.findall(r"<iframe[^>]*>",s,re.I))
           for term in ["Additional-Admin-Dashboard.html","additional-admin","iframe","postMessage","contentWindow","scrollHeight","ResizeObserver","message","staff-history.html"]:
-              hits=[(m.start(),s[max(0,m.start()-180):m.start()+260].replace("\n," ")[:450]) for m in re.finditer(re.escape(term),s,re.I)]
+              hits=[(m.start(),s[max(0,m.start()-180):m.start()+260].replace("\n"," ")[:450]) for m in re.finditer(re.escape(term),s,re.I)]
               if hits: print("TERM",term,"COUNT",len(hits),"SAMPLES",hits[:8])
           print("PARENT_SCRIPT_TAGS",re.findall(r"<script[^>]*>",s,re.I))
           child=pathlib.Path("staging/Additional-Admin-Dashboard.html").read_text(encoding="utf-8-sig")
@@ -105,7 +105,7 @@ jobs:
                   hits=[m.start() for m in re.finditer(re.escape(term),source,re.I)]
                   if hits:
                       print("BRIDGE_TERM",label,term,"COUNT",len(hits))
-                      for pos in hits[:5]: print("BRIDGE_CONTEXT",label,term,source[max(0,pos-160):pos+280].replace("\n," ")[:500])
+                      for pos in hits[:5]: print("BRIDGE_CONTEXT",label,term,source[max(0,pos-160):pos+280].replace("\n"," ")[:500])
           PY
           mkdir -p /tmp/project33a-audit
           python - <<'PY'
@@ -144,14 +144,12 @@ jobs:
           PY
           node --check /tmp/project33a-audit/inline.js
           cp /tmp/project33a-audit/phase1-item1.txt "$GITHUB_WORKSPACE/PHASE1-ITEM1-AUDIT.txt"
-          for f in scripts/*.mjs; do
-            echo "===== NODE SYNTAX $f ====="
-            node --check "$f"
-          done
-          for f in scripts/*.mjs; do
-            echo "===== RUNTIME CHECK $f ====="
-            node "$f" || echo "RUNTIME_CHECK_FAILED $f"
-          done
+          if [ -d scripts ]; then
+            find scripts -type f -name "*.mjs" -print0 | while IFS= read -r -d "" f; do
+              echo "===== NODE SYNTAX $f ====="
+              node --check "$f" || exit 1
+            done
+          fi
           python - <<'PY'
           import pathlib,re,subprocess,tempfile
           root=pathlib.Path("staging")
