@@ -1,0 +1,136 @@
+name: Project-33A Phase 2 controlled dashboard fixes
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-apply-phase2.yml"
+permissions:
+  contents: write
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup, patch and verify canonical Additional Admin dashboard inside Project-33A ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          import tempfile, re, collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          if not archive.exists(): raise SystemExit("Authoritative Project-33A ZIP missing")
+          target="staging/Additional-Admin-Dashboard.html"
+          backup="backups/Additional-Admin-Dashboard-before-phase2-20261224.html"
+          with ZipFile(archive,"r") as zin:
+              bad=zin.testzip()
+              if bad: raise SystemExit("Source ZIP integrity failed: "+bad)
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          if target not in entries: raise SystemExit("Canonical staging dashboard missing")
+          if backup in entries: raise SystemExit("Backup path already exists; refusing overwrite")
+          info,raw=entries[target]
+          html=raw.decode("utf-8-sig")
+          original=html
+          required=[
+            'font:600 13px inherit;',
+            '<div class="top-actions"><button class="btn" id="languageToggle">English</button><button class="btn profile-btn" id="profileButton">',
+            '<div class="content">'
+          ]
+          for marker in required:
+              if html.count(marker)!=1:
+                  raise SystemExit("Expected unique patch anchor count mismatch: "+marker+" => "+str(html.count(marker)))
+          html=html.replace(
+            'font:600 13px inherit;',
+            'font:inherit;font-size:13px;font-weight:600;',
+            1
+          )
+          html=html.replace(
+            '<div class="top-actions"><button class="btn" id="languageToggle">English</button><button class="btn profile-btn" id="profileButton">',
+            '<div class="top-actions"><button class="btn" id="languageToggle">English</button><span id="userName" class="top-user-name">Additional Admin</span><button class="btn profile-btn" id="profileButton">',
+            1
+          )
+          html=html.replace(
+            '<div class="content">',
+            '<div class="content"><p id="systemNotice" class="system-notice" role="status" aria-live="polite"></p>',
+            1
+          )
+          css_add=' .top-user-name{display:inline-block;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;font-weight:700} #systemNotice{margin:0 0 12px;padding:8px 12px;border-radius:9px;background:#eaf5ff;color:#24527a;font-size:12px;line-height:1.5;min-height:18px} @media(max-width:390px){.top-user-name{display:none}} '
+          if html.count("</style>")<1: raise SystemExit("Style block missing")
+          html=html.replace("</style>",css_add+"</style>",1)
+          if html==original: raise SystemExit("Patch made no changes")
+          entries[backup]=(ZipInfo(backup),raw)
+          entries[target]=(info,html.encode("utf-8"))
+          tmp=archive.with_suffix(".phase2.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(entry,data) in entries.items():
+                  zout.writestr(entry,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip(): raise SystemExit("Patched ZIP integrity failed")
+              patched=check.read(target).decode("utf-8-sig")
+              names=set(check.namelist())
+              if backup not in names: raise SystemExit("Pre-change backup missing")
+              if 'id="systemNotice"' not in patched or 'id="userName"' not in patched:
+                  raise SystemExit("DOM initialization IDs were not repaired")
+              if "font:600 13px inherit;" in patched:
+                  raise SystemExit("Invalid CSS shorthand remains")
+              if patched.count('id="systemNotice"')!=1 or patched.count('id="userName"')!=1:
+                  raise SystemExit("Duplicate repaired DOM IDs")
+              ids=re.findall(r'\bid=["\']([^"\']+)["\']',patched)
+              dup=[k for k,v in collections.Counter(ids).items() if v>1]
+              if dup: raise SystemExit("Duplicate HTML IDs: "+repr(dup))
+              scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',patched,re.I)
+              Path("/tmp/project33a-child-inline.js").write_text("\n;\n".join(scripts),encoding="utf-8")
+              print("BACKUP_CREATED",backup,"BYTES",len(raw))
+              print("PATCHED_FILE",target,"BYTES",len(html.encode()))
+              print("DOM_IDS_REPAIRED","systemNotice","userName")
+              print("CSS_FONT_SHORTHAND","PASS")
+              print("DUPLICATE_IDS","PASS")
+              print("INLINE_SCRIPT_COUNT",len(scripts))
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          Path("/tmp/project33a-worker.js").write_bytes(z.read("backend/OnlineBazar-Worker-Phase3.candidate.js"))
+          z.extract("staging/Additional-Admin-Dashboard.html","/tmp/project33a-patched")
+          PY
+          node --check /tmp/project33a-worker.js
+          node --check /tmp/project33a-child-inline.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          from html.parser import HTMLParser
+          p=Path("/tmp/project33a-patched/staging/Additional-Admin-Dashboard.html")
+          s=p.read_text(encoding="utf-8-sig")
+          class Scan(HTMLParser):
+              def __init__(self): super().__init__(); self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if "id" in a:self.ids.append(a["id"])
+          x=Scan();x.feed(s)
+          ids=set(x.ids)
+          refs=set(re.findall(r"""\$\(["']([^"']+)["']\)""",s))
+          unresolved=sorted(refs-ids-{"accessMsg"})
+          if unresolved: raise SystemExit("Unresolved static DOM refs: "+repr(unresolved))
+          print("DOM_REFERENCE_CHECK","PASS","DYNAMIC_DIALOG_ID","accessMsg","UNRESOLVED",unresolved)
+          print("PHASE2_FIX_RESULT","PASS")
+          PY
+      - name: Commit updated authoritative ZIP on isolated audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Fix Additional Admin initialization and CSS in Project-33A"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload patched Project-33A ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase2-patched
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
