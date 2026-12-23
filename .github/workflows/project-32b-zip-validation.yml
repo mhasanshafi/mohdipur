@@ -58,14 +58,14 @@ jobs:
               admin_matches = [n for n in names if n.lower().endswith("additional-admin-dashboard.html")]
               super_matches = [n for n in names if n.lower().endswith("admin-dashboard.html") and not n.lower().endswith("additional-admin-dashboard.html")]
               candidates = admin_matches + super_matches
-              patterns = {
-                  "request/access API references": r"/api/[^\\"'\s<>]*(?:access|permission)[^\\"'\s<>]*",
-                  "request/access API references": r"/api/[^\s<>]*(?:access|permission)[^\s<>]*",
-                  "reject action": r"reject",
-                  "refresh access control": r"refresh\s+access|refreshaccess",
-                  "profit page reference": r"company-profit\.html",
-                  "payroll page reference": r"payroll-management\.html",
-              }
+          patterns = {
+              "request/access API references": r"/api/[^\s<>]*(?:access|permission)[^\s<>]*",
+              "approve action": r"approve",
+              "reject action": r"reject",
+              "refresh access control": r"refresh\s+access|refreshaccess",
+              "profit page reference": r"company-profit\.html",
+              "payroll page reference": r"payroll-management\.html",
+          }
               for path in candidates:
                   raw = zf.read(path)
                   text = raw.decode("utf-8", errors="replace")
