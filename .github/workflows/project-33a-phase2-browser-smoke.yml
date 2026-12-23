@@ -98,6 +98,8 @@ jobs:
             const logo=page.locator(".brand img");
             assert.ok(await logo.evaluate(img=>img.complete&&img.naturalWidth>0));
             console.log("SIDEBAR_LOGO_LOAD PASS");
+            assert.ok(!(await page.locator("body").innerText()).includes("স্বতন্ত্র ডিজাইন প্রোটোটাইপ"));
+            console.log("PROTOTYPE_DISCLAIMER_ABSENT PASS");
             console.log("CHILD_VALID_SESSION_AND_SUMMARY_CARDS PASS");
             assert.equal(await page.locator(".history-grid a").count(),4);
             console.log("HISTORY_GRID_RENDER PASS");
@@ -112,9 +114,11 @@ jobs:
             console.log("MOBILE_SIDEBAR_TOGGLE PASS");
             await page.locator("#menuToggle").click();
             assert.ok(!(await page.locator("body").evaluate(el=>el.classList.contains("nav-open"))));
+            await page.waitForTimeout(300);
 
             await page.locator("#languageToggle").click();
             assert.match(await page.locator(".top-title").innerText(),/Additional Admin Dashboard/);
+            assert.match(await page.locator("body").innerText(),/Security:/);
             console.log("LANGUAGE_TOGGLE PASS");
 
             let profileDialog="";
