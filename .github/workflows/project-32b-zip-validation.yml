@@ -3,7 +3,8 @@ name: Project-32B ZIP validation
 on:
   push:
     branches:
-      - onlinebazar/project-32b-admin-access-fix-20261223
+      - main
+      - "onlinebazar/**"
     paths:
       - "Last Updated Project-32B.zip"
       - ".github/workflows/project-32b-zip-validation.yml"
@@ -68,7 +69,7 @@ jobs:
                   if not js_files:
                       sys.exit("ERROR: No JavaScript files were found in the archive.")
 
-                  print(f"ZIP integrity: PASS")
+                  print("ZIP integrity: PASS")
                   print(f"Archive files: {len(entries)}")
                   print(f"HTML files: {len(html_files)}")
                   print(f"JavaScript files: {len(js_files)}")
