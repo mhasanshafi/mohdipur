@@ -1,0 +1,42 @@
+name: Project-33A source audit extraction
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-audit.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect authoritative Project-33A ZIP
+        shell: python
+        run: |
+          import zipfile, pathlib, re, sys
+          p = pathlib.Path("Last-Updated-Project-33A.zip")
+          if not p.exists():
+              sys.exit("Project-33A ZIP missing")
+          with zipfile.ZipFile(p) as z:
+              files = [x for x in z.infolist() if not x.is_dir()]
+              print("ZIP_VALID", z.testzip() is None)
+              print("FILE_COUNT", len(files))
+              for x in files:
+                  print("PATH", x.filename, "SIZE", x.file_size)
+              keys = re.compile(r"(master.?checklist|checklist|phase.?plan|project.?plan|work.?plan)", re.I)
+              candidates = [x for x in files if keys.search(x.filename)]
+              print("CHECKLIST_CANDIDATES", len(candidates))
+              for x in candidates[:15]:
+                  print("===== CHECKLIST_FILE", x.filename, "=====")
+                  try:
+                      data = z.read(x).decode("utf-8-sig", "replace")
+                      print(data[:20000])
+                  except Exception as e:
+                      print("READ_ERROR", str(e))
+              targets = [x for x in files if re.search(r"Additional-Admin-Dashboard\.html$", x.filename, re.I)]
+              for x in targets[:3]:
+                  print("===== ADDITIONAL_ADMIN", x.filename, "=====")
+                  print(z.read(x).decode("utf-8-sig", "replace")[:18000])
