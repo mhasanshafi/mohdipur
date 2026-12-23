@@ -59,6 +59,14 @@ jobs:
               hits=[(m.start(),s[max(0,m.start()-180):m.start()+260].replace("\\n"," ")[:450]) for m in re.finditer(re.escape(term),s,re.I)]
               if hits: print("TERM",term,"COUNT",len(hits),"SAMPLES",hits[:8])
           print("PARENT_SCRIPT_TAGS",re.findall(r"<script[^>]*>",s,re.I))
+          child=pathlib.Path("staging/Additional-Admin-Dashboard.html").read_text(encoding="utf-8-sig")
+          for label,source in [("PARENT",s),("CHILD",child)]:
+              print("IFRAME_BRIDGE",label)
+              for term in ["postMessage","addEventListener('message'","addEventListener(\"message\"","ResizeObserver","contentWindow","scrollHeight","requestAnimationFrame","load","resize"]:
+                  hits=[m.start() for m in re.finditer(re.escape(term),source,re.I)]
+                  if hits:
+                      print("BRIDGE_TERM",label,term,"COUNT",len(hits))
+                      for pos in hits[:5]: print("BRIDGE_CONTEXT",label,term,source[max(0,pos-160):pos+280].replace("\\n"," ")[:500])
           PY
           mkdir -p /tmp/project33a-audit
           python - <<'PY'
