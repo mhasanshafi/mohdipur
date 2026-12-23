@@ -205,6 +205,10 @@ jobs:
           for term in ["URLSearchParams","kind","profile-history","history.delivery.view","history.vendor.view","history.buyer.view"]:
               p=hp.find(term)
               if p>=0: print("HISTORY_PAGE_CONTEXT",term,hp[max(0,p-220):p+1200].replace("\n"," ")[:1450])
+          print("PERMISSION_DEPENDENCY_AUDIT")
+          for term in ["const ADMIN_PERMISSION_DEPENDENCIES","const isAdmin","const requiredAdminPermission","const ADMIN_PAGE_ACCESS_REQUEST_KEYS","const STAFF_REQUESTABLE_PERMISSIONS"]:
+              p=worker.find(term)
+              if p>=0: print("PERMISSION_CONTEXT",term,worker[p:p+4800].replace("\n"," ")[:5000])
           print("PHASE2_STATIC_LAYOUT_SIGNALS")
           for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
               print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
