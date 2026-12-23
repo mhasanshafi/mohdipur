@@ -57,7 +57,7 @@ jobs:
             console.log("CHILD_LOGGED_OUT_INITIALIZATION PASS");
 
             const context=await browser.newContext();
-            await context.addInitScript(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-ONLY-TOKEN"));
+            await context.addInitScript(()=>{if(location.pathname.endsWith("/Additional-Admin-Dashboard.html"))sessionStorage.setItem("onlinebazar_staging_token","QA-ONLY-TOKEN")});
             const page=await context.newPage();
             const pageErrors=[];
             const calls=[];
