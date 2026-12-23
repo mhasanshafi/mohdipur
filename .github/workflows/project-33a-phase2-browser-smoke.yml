@@ -96,6 +96,17 @@ jobs:
             assert.equal((await page.locator("#teamCount").textContent()).trim(),"1");
             assert.equal(await page.locator("#permissionPages a").count(),2);
             console.log("CHILD_VALID_SESSION_AND_SUMMARY_CARDS PASS");
+            assert.equal(await page.locator(".history-grid a").count(),4);
+            console.log("HISTORY_GRID_RENDER PASS");
+            for (const size of [{width:1280,height:900},{width:768,height:1024},{width:390,height:844}]) {
+              await page.setViewportSize(size);
+              const width=await page.evaluate(()=>document.documentElement.scrollWidth);
+              assert.ok(width<=size.width+1, "horizontal overflow at "+size.width+"px: "+width);
+              console.log("RESPONSIVE_VIEWPORT_PASS",size.width+"x"+size.height);
+            }
+            await page.locator("#menuToggle").click();
+            assert.ok(await page.locator("body").evaluate(el=>el.classList.contains("nav-open")));
+            console.log("MOBILE_SIDEBAR_TOGGLE PASS");
 
             await page.locator("#languageToggle").click();
             assert.match(await page.locator(".top-title").innerText(),/Additional Admin Dashboard/);
