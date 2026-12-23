@@ -56,6 +56,17 @@ jobs:
           for term in ["staff_account_audit_events","admin_audit_log","/api/auth/login","/api/auth/logout","/api/admin/staff-assignments","/api/admin/staff-access-requests","/api/admin/access-requests"]:
               emit("WORKER_TERM_"+term,worker.count(term))
           emit("RELEVANT_DB_FILES",[p for p in names if p.lower().endswith(".sql") and any(t in p.lower() for t in ["admin","staff","audit","access"])])
+          backup=z.read("backups/onlinebazar-staging-before-access-requests-20261218.sql").decode("utf-8-sig","replace")
+          for table in ["staff_accounts","staff_account_audit_events","staff_team_assignments","admin_access","admin_audit_log","auth_sessions","staff_auth_sessions","admin_access_requests"]:
+              m=re.search(r"CREATE TABLE(?: IF NOT EXISTS)? [" + chr(34) + chr(39) + r"]?" + re.escape(table) + r"[" + chr(34) + chr(39) + r"]?\\s*\\((.*?);",backup,re.I|re.S)
+              emit("DB_SCHEMA_"+table,m.group(0)[:4500].replace("\\n"," ") if m else "NOT FOUND IN BACKUP")
+          for term in ["/api/admin/staff-history","staff_account_audit_events","admin_audit_log","staff_accounts","admin_access_requests"]:
+              pos=worker.find(term)
+              emit("WORKER_CONTEXT_"+term,worker[max(0,pos-250):pos+2200].replace("\\n"," ") if pos>=0 else "NOT FOUND")
+          m=re.search(r"const\\s+permissionPages\\s*=\\s*\\[(.*?)\\];",html,re.S)
+          emit("PERMISSION_PAGE_MAP",m.group(1)[:9000].replace("\\n"," ") if m else "NOT FOUND")
+          m=re.search(r"const\\s+ADMIN_PERMISSION_KEYS\\s*=\\s*\\[(.*?)\\];",worker,re.S)
+          emit("WORKER_ADMIN_PERMISSION_KEYS",m.group(1)[:9000].replace("\\n"," ") if m else "NOT FOUND")
           emit("WORKER_DB_TABLE_REFERENCES",sorted(set(re.findall(r"\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",worker,re.I))))
           for p in [p for p in names if p.lower().endswith(".sql") and any(t in p.lower() for t in ["admin","staff","audit","access"])]:
               raw=z.read(p).decode("utf-8-sig","replace")
