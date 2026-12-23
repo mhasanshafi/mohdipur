@@ -1,0 +1,72 @@
+name: Project-33A remove obsolete prototype disclaimer
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-remove-prototype-disclaimer.yml"
+permissions:
+  contents: write
+jobs:
+  replace-disclaimer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup and replace obsolete prototype notice
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          archive=Path("Last-Updated-Project-33A.zip")
+          target="staging/Additional-Admin-Dashboard.html"
+          backup="backups/Additional-Admin-Dashboard-before-disclaimer-replacement-20261224.html"
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip(): raise SystemExit("Source ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          if target not in entries: raise SystemExit("Canonical dashboard missing")
+          if backup in entries: raise SystemExit("Disclaimer backup already exists; refusing overwrite")
+          info,raw=entries[target]
+          html=raw.decode("utf-8-sig")
+          start=html.find('<div class="notice"')
+          if start<0: raise SystemExit("Prototype notice element not found")
+          end=html.find("</div>",start)
+          if end<0: raise SystemExit("Prototype notice closing tag not found")
+          end+=len("</div>")
+          old=html[start:end]
+          if "স্বতন্ত্র ডিজাইন প্রোটোটাইপ" not in old or "standalone design prototype" not in old:
+              raise SystemExit("Expected obsolete prototype disclaimer text mismatch")
+          replacement='<div class="notice" data-bn="নিরাপত্তা: Dashboard-এর অনুমোদিত পেজ ও API access সক্রিয় server session এবং granted permission দিয়ে যাচাই করা হয়। অননুমোদিত অনুরোধ সার্ভার প্রত্যাখ্যান করে।" data-en="Security: Dashboard pages and API access are verified by the active server session and granted permissions. Unauthorized requests are rejected.">নিরাপত্তা: Dashboard-এর অনুমোদিত পেজ ও API access সক্রিয় server session এবং granted permission দিয়ে যাচাই করা হয়। অননুমোদিত অনুরোধ সার্ভার প্রত্যাখ্যান করে।</div>'
+          html=html[:start]+replacement+html[end:]
+          if "prototype" in html.lower(): raise SystemExit("Prototype disclaimer marker still remains")
+          entries[backup]=(ZipInfo(backup),raw)
+          entries[target]=(info,html.encode("utf-8"))
+          tmp=archive.with_suffix(".disclaimer.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(entry,data) in entries.items(): zout.writestr(entry,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip(): raise SystemExit("Updated ZIP integrity failure")
+              patched=check.read(target).decode("utf-8-sig")
+              if "standalone design prototype" in patched.lower(): raise SystemExit("Disclaimer not replaced")
+              print("BACKUP_CREATED",backup,"BYTES",len(raw))
+              print("PROTOTYPE_DISCLAIMER_REMOVED","PASS")
+              print("SERVER_SECURITY_NOTICE_PRESENT", "active server session" in patched or "active server session" in patched.lower())
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+      - name: Commit updated Project-33A ZIP on audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Replace obsolete Additional Admin prototype disclaimer"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload updated Project-33A ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase2-finalized
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
