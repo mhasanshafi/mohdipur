@@ -1,0 +1,72 @@
+name: Project-33A Phase 1 clean audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract authoritative ZIP and audit dashboard
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, re, pathlib, collections
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          assert z.testzip() is None
+          names=[x.filename for x in z.infolist() if not x.is_dir()]
+          html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          class Scan(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.ids=[]; self.links=[]; self.buttons=[]; self.scripts=[]; self.iframes=[]; self.tags=collections.Counter()
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs); self.tags[tag]+=1
+                  if "id" in a: self.ids.append(a["id"])
+                  if tag=="a": self.links.append((a.get("href",""),a.get("id",""),a.get("class","")))
+                  if tag=="button": self.buttons.append((a.get("id",""),a.get("type",""),a.get("onclick","")))
+                  if tag=="script": self.scripts.append(a.get("src","INLINE"))
+                  if tag=="iframe": self.iframes.append(a)
+          x=Scan(); x.feed(html)
+          refs=set(re.findall(r"""\$\(["']([^"']+)["']\)""",html))
+          ids=set(x.ids)
+          inline=re.findall(r"<script[^>]*>(.*?)</script>",html,re.I|re.S)
+          out=[]
+          def emit(k,v):
+              line=str(k)+"="+str(v); out.append(line); print(line)
+          emit("ZIP_VALID",True); emit("ZIP_FILE_COUNT",len(names))
+          emit("HTML_BYTES",len(html.encode())); emit("WORKER_BYTES",len(worker.encode()))
+          emit("HTML_TAG_COUNTS",dict(x.tags)); emit("DOM_IDS",len(ids))
+          emit("DUPLICATE_IDS",[k for k,v in collections.Counter(x.ids).items() if v>1])
+          emit("MISSING_DOM_IDS",sorted(refs-ids))
+          emit("LINKS",x.links); emit("BUTTONS",x.buttons); emit("IFRAMES",x.iframes)
+          emit("SCRIPT_SOURCES",x.scripts); emit("INLINE_SCRIPT_COUNT",len(inline))
+          emit("STAFF_HISTORY_HTML_PRESENT","staging/staff-history.html" in names)
+          emit("STAFF_HISTORY_API_PRESENT", "/api/admin/staff-history" in worker)
+          emit("CSS_INVALID_FONT","font:600 13px inherit" in html)
+          emit("PROTOTYPE_WARNING_PRESENT","standalone design prototype" in html.lower())
+          emit("WORKER_ROUTE_PATHS",sorted(set(re.findall(r'url\.pathname\s*===?\s*["\']([^"\']+)',worker))))
+          emit("HTML_API_PATHS",sorted(set(re.findall(r'["\'](/api/[^"\']+)',html))))
+          emit("PERMISSION_KEYS",sorted(set(re.findall(r'["\']((?:pages|staff|admin)\.[a-zA-Z0-9_.-]+)["\']',html))))
+          for term in ["staff_account_audit_events","admin_audit_log","/api/auth/login","/api/auth/logout","/api/admin/staff-assignments","/api/admin/staff-access-requests","/api/admin/access-requests"]:
+              emit("WORKER_TERM_"+term,worker.count(term))
+          for name in ["api","can","setLanguage","showAccessDialog","renderPages","renderHistory","loadTeam","reviewStaff","init","reportHeight"]:
+              m=re.search(r"(?:async\s+)?function\s+"+re.escape(name)+r"\s*\(",html)
+              if m:
+                  nxt=re.search(r"(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*\(",html[m.end():])
+                  chunk=html[m.start():m.end()+nxt.start()] if nxt else html[m.start():]
+                  emit("FUNCTION_"+name,chunk[:3500].replace("\n"," "))
+          pathlib.Path("phase1-audit-report.txt").write_text("\n".join(out),encoding="utf-8")
+          pathlib.Path("inline-dashboard.js").write_text("\n;\n".join(inline),encoding="utf-8")
+          PY
+          node --check backend/OnlineBazar-Worker-Phase3.candidate.js
+          node --check inline-dashboard.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-33a-phase1-audit
+          path: phase1-audit-report.txt
