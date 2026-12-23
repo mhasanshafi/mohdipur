@@ -114,6 +114,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: project-33a-phase1-audit
-          path: |
-            scripts/
+          path: PHASE1-ITEM1-AUDIT.txt
           if-no-files-found: error
