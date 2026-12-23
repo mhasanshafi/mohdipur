@@ -42,45 +42,33 @@ jobs:
           import zipfile
 
           archive = pathlib.Path("Last Updated Project-32B.zip")
-          expected = {
-              "additional-admin-dashboard.html": "Additional Admin dashboard",
-              "admin-dashboard.html": "Super Admin dashboard",
-              "company-profit.html": "Company Profit & Loss page",
-              "payroll-management.html": "Payroll Management page",
-          }
           with zipfile.ZipFile(archive) as zf:
               names = [n for n in zf.namelist() if not n.endswith("/")]
-              lowered = {n.lower(): n for n in names}
-              for filename, label in expected.items():
-                  matches = [n for n in names if n.lower().endswith(filename)]
-                  print(f"{label}: " + (", ".join(matches) if matches else "NOT FOUND"))
+              admin = [n for n in names if n.lower().endswith("additional-admin-dashboard.html")]
+              super_admin = [n for n in names if n.lower().endswith("admin-dashboard.html") and not n.lower().endswith("additional-admin-dashboard.html")]
+              for suffix in ("company-profit.html", "payroll-management.html"):
+                  matches = [n for n in names if n.lower().endswith(suffix)]
+                  print(f"{suffix}: " + (", ".join(matches) if matches else "NOT FOUND"))
+              print("Additional Admin dashboard:", admin or "NOT FOUND")
+              print("Super Admin dashboard:", super_admin or "NOT FOUND")
 
-              admin_matches = [n for n in names if n.lower().endswith("additional-admin-dashboard.html")]
-              super_matches = [n for n in names if n.lower().endswith("admin-dashboard.html") and not n.lower().endswith("additional-admin-dashboard.html")]
-              candidates = admin_matches + super_matches
-          patterns = {
-              "request/access API references": r"/api/[^\s<>]*(?:access|permission)[^\s<>]*",
-              "approve action": r"approve",
-              "reject action": r"reject",
-              "refresh access control": r"refresh\s+access|refreshaccess",
-              "profit page reference": r"company-profit\.html",
-              "payroll page reference": r"payroll-management\.html",
-          }
-              for path in candidates:
-                  raw = zf.read(path)
-                  text = raw.decode("utf-8", errors="replace")
-                  print(f"\n--- {path} ({len(raw)} bytes) ---")
+              patterns = {
+                  "access API": r"/api/[^\s<>]*(?:access|permission)[^\s<>]*",
+                  "approve": r"approve",
+                  "reject": r"reject",
+                  "refresh access": r"refresh\s+access|refreshaccess",
+                  "profit link": r"company-profit\.html",
+                  "payroll link": r"payroll-management\.html",
+              }
+              for filename in admin + super_admin:
+                  raw = zf.read(filename)
+                  source = raw.decode("utf-8", errors="replace")
+                  print(f"\n--- {filename} ({len(raw)} bytes) ---")
                   for label, pattern in patterns.items():
-                      found = re.findall(pattern, text, flags=re.I)
-                      print(f"{label}: {len(found)} match(es)")
-                      for item in found[:8]:
-                          print("  " + item[:220])
-
-              if not admin_matches:
-                  sys.exit("ERROR: Additional Admin dashboard HTML was not found.")
-              if not super_matches:
-                  sys.exit("ERROR: Super Admin dashboard HTML was not found.")
-
+                      matches = re.findall(pattern, source, flags=re.I)
+                      print(f"{label}: {len(matches)}")
+              if not admin or not super_admin:
+                  sys.exit("Required admin dashboard file(s) missing from Project-32B ZIP.")
       - name: Verify ZIP integrity and safe paths
         shell: python
         run: |
