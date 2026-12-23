@@ -1,0 +1,151 @@
+name: Project-33A local Chromium browser smoke tests
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase2-browser-smoke.yml"
+permissions:
+  contents: read
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract authoritative Project-33A staging files
+        run: |
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              bad=z.testzip()
+              if bad: raise SystemExit("ZIP integrity failure: "+bad)
+              z.extractall("/tmp/project33a-site")
+          print("SOURCE_ZIP_INTEGRITY PASS")
+          PY
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install chromium
+      - name: Run real-browser local UI and iframe tests with mocked API
+        shell: bash
+        run: |
+          cat > /tmp/project33a-browser-test.mjs <<'JS'
+          import { chromium } from process.cwd() + "/node_modules/playwright/index.mjs";
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import path from "node:path";
+          import { spawn } from "node:child_process";
+          const root="/tmp/project33a-site/staging";
+          const parent=fs.readFileSync(path.join(root,"admin-dashboard.html"),"utf8");
+          const match=parent.match(/<script id="ob-additional-iframe-height">([\s\S]*?)<\/script>/);
+          assert.ok(match,"actual Parent Admin iframe-height listener not found");
+          fs.writeFileSync(path.join(root,"iframe-test-harness.html"),
+            '<!doctype html><html><body><div id="additionalAdminDashboard"><iframe title="OnlineBazar Additional Admin Dashboard" src="/Additional-Admin-Dashboard.html" style="height:1000px;width:100%;border:0"></iframe></div><script>'+match[1]+'</script></body></html>');
+          const server=spawn("python3",["-m","http.server","8765","--directory",root],{stdio:"ignore"});
+          await new Promise(r=>setTimeout(r,900));
+          const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+          try {
+            const noToken=await browser.newPage();
+            const noTokenErrors=[];
+            noToken.on("pageerror",e=>noTokenErrors.push(e.message));
+            await noToken.goto("http://127.0.0.1:8765/Additional-Admin-Dashboard.html");
+            await noToken.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("Admin session"));
+            assert.equal((await noToken.locator("#accountStatus").textContent()).trim(),"Logged out");
+            assert.match(await noToken.locator("#permissionPages").innerText(),/Login required/);
+            assert.deepEqual(noTokenErrors,[]);
+            console.log("CHILD_LOGGED_OUT_INITIALIZATION PASS");
+
+            const context=await browser.newContext();
+            await context.addInitScript(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-ONLY-TOKEN"));
+            const page=await context.newPage();
+            const pageErrors=[];
+            const calls=[];
+            page.on("pageerror",e=>pageErrors.push(e.message));
+            await page.route("https://royal-cloud-1518.mhasanshafi700.workers.dev/**",async route=>{
+              const req=route.request(),u=new URL(req.url()),method=req.method(),p=u.pathname;
+              const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS","content-type":"application/json"};
+              if(method==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+              let data={success:true};
+              if(p==="/api/auth/me"&&method==="GET"){
+                data={success:true,user:{id:901,name:"QA Additional Admin",email:"qa-additional@example.test",role:"admin",admin_type:"additional_admin",permissions:["pages.earnings.view","pages.staff.view"]}};
+              }else if(p==="/api/admin/staff-assignments"&&method==="GET"){
+                data={success:true,staff:[{id:1,full_name:"QA Manager",job_role:"manager"},{id:2,full_name:"QA Staff",job_role:"staff"}],assignments:[{manager_staff_id:1,member_staff_id:2,manager_name:"QA Manager",member_name:"QA Staff",job_role:"staff"}]};
+              }else if(p==="/api/admin/staff-access-requests"&&method==="GET"){
+                data={success:true,requests:[],permissions:{}};
+              }else if(p==="/api/admin/access-requests"&&method==="POST"){
+                const body=req.postDataJSON();calls.push({path:p,method,body});data={success:true,message:"QA request accepted"};
+              }else if(p==="/api/admin/staff-assignments"&&method==="POST"){
+                const body=req.postDataJSON();calls.push({path:p,method,body});data={success:true,message:"QA assignment accepted"};
+              }else if(p==="/api/auth/logout"&&method==="POST"){
+                calls.push({path:p,method});data={success:true};
+              }else{
+                calls.push({path:p,method});
+              }
+              await route.fulfill({status:200,headers,body:JSON.stringify(data)});
+            });
+            await page.goto("http://127.0.0.1:8765/Additional-Admin-Dashboard.html");
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            assert.equal((await page.locator("#userName").textContent()).trim(),"QA Additional Admin");
+            assert.equal((await page.locator("#approvedCount").textContent()).trim(),"2");
+            assert.equal((await page.locator("#requestCount").textContent()).trim(),"0");
+            assert.equal((await page.locator("#teamCount").textContent()).trim(),"1");
+            assert.equal(await page.locator("#permissionPages a").count(),2);
+            console.log("CHILD_VALID_SESSION_AND_SUMMARY_CARDS PASS");
+
+            await page.locator("#languageToggle").click();
+            assert.match(await page.locator(".top-title").innerText(),/Additional Admin Dashboard/);
+            console.log("LANGUAGE_TOGGLE PASS");
+
+            let profileDialog="";
+            page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
+            await page.locator("#profileButton").click();
+            assert.match(profileDialog,/QA Additional Admin/);
+            assert.match(profileDialog,/qa-additional@example.test/);
+            console.log("PROFILE_BUTTON PASS");
+
+            await page.locator("#requestAccess").click();
+            await page.locator('input[value="pages.earnings.view"]').check();
+            await page.locator("#sendAccess").click();
+            await page.waitForFunction(()=>document.body.innerText.includes("অনুরোধ পাঠানো হয়েছে।"));
+            const accessCall=calls.find(x=>x.path==="/api/admin/access-requests");
+            assert.deepEqual(accessCall.body.permissions,["pages.earnings.view"]);
+            console.log("ACCESS_REQUEST_SUBMISSION_UI PASS");
+
+            await page.locator("#staffAssignOpen").click();
+            await page.locator("#managerSelect").selectOption("1");
+            await page.locator("#memberSelect").selectOption("2");
+            await page.locator("#assignStaff").click();
+            await page.waitForFunction(()=>document.body.innerText.includes("QA Manager → QA Staff"));
+            const assignCall=calls.find(x=>x.path==="/api/admin/staff-assignments");
+            assert.deepEqual(assignCall.body,{manager_staff_id:1,member_staff_id:2});
+            console.log("STAFF_ASSIGNMENT_UI PASS");
+
+            page.once("dialog",async dialog=>{assert.equal(dialog.type(),"confirm");await dialog.accept();});
+            await page.locator("#logoutButton").click();
+            await page.waitForURL(/\/login\.html$/);
+            assert.equal(await page.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),null);
+            console.log("LOGOUT_AND_TOKEN_CLEAR PASS");
+            assert.deepEqual(pageErrors,[]);
+            console.log("CHILD_BROWSER_PAGE_ERRORS 0");
+
+            const framePage=await browser.newPage();
+            await framePage.goto("http://127.0.0.1:8765/iframe-test-harness.html");
+            await framePage.waitForFunction(()=>{const f=document.querySelector("iframe");return f&&f.style.height!=="1000px"});
+            const initialHeight=await framePage.locator("iframe").evaluate(el=>parseInt(el.style.height,10));
+            assert.ok(initialHeight>0);
+            await framePage.evaluate(()=>{
+              const f=document.querySelector("iframe");
+              f.style.height="777px";
+              window.postMessage({type:"ONLINEBAZAR_ADDITIONAL_HEIGHT",height:3000},location.origin);
+            });
+            await framePage.waitForTimeout(150);
+            assert.equal(await framePage.locator("iframe").evaluate(el=>el.style.height),"777px","parent must reject message not sent by its iframe");
+            await framePage.frameLocator("iframe").locator("body").evaluate(el=>{el.style.minHeight="1800px"});
+            await framePage.waitForFunction(()=>parseInt(document.querySelector("iframe").style.height,10)>1800);
+            console.log("PARENT_CHILD_IFRAME_HEIGHT_BRIDGE PASS");
+          } finally {
+            await browser.close();
+            server.kill("SIGTERM");
+          }
+          JS
+          node /tmp/project33a-browser-test.mjs
