@@ -101,12 +101,20 @@ jobs:
             assert.ok(!(await page.locator("body").innerText()).includes("স্বতন্ত্র ডিজাইন প্রোটোটাইপ"));
             console.log("PROTOTYPE_DISCLAIMER_ABSENT PASS");
             console.log("CHILD_VALID_SESSION_AND_SUMMARY_CARDS PASS");
+            let profileDialog="";
+            page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
+            await page.locator("#profileButton").click();
+            assert.match(profileDialog,/QA Additional Admin/);
+            assert.match(profileDialog,/qa-additional@example.test/);
+            console.log("PROFILE_BUTTON PASS");
+
             assert.equal(await page.locator(".history-grid a").count(),4);
             console.log("HISTORY_GRID_RENDER PASS");
             for (const size of [{width:1280,height:900},{width:768,height:1024},{width:390,height:844}]) {
               await page.setViewportSize(size);
               const width=await page.evaluate(()=>document.documentElement.scrollWidth);
               assert.ok(width<=size.width+1, "horizontal overflow at "+size.width+"px: "+width);
+              if(size.width===390) assert.ok(await page.locator("#logoutButton").isVisible(),"logout must remain visible on mobile");
               console.log("RESPONSIVE_VIEWPORT_PASS",size.width+"x"+size.height);
             }
             await page.locator("#menuToggle").click();
@@ -120,13 +128,6 @@ jobs:
             assert.match(await page.locator(".top-title").innerText(),/Additional Admin Dashboard/);
             assert.match(await page.locator("body").innerText(),/Security:/);
             console.log("LANGUAGE_TOGGLE PASS");
-
-            let profileDialog="";
-            page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
-            await page.locator("#profileButton").click();
-            assert.match(profileDialog,/QA Additional Admin/);
-            assert.match(profileDialog,/qa-additional@example.test/);
-            console.log("PROFILE_BUTTON PASS");
 
             await page.locator("#requestAccess").click();
             await page.locator('input[value="pages.earnings.view"]').check();
