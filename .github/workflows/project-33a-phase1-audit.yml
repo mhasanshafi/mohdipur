@@ -84,7 +84,7 @@ jobs:
           print("\n".join(out))
           PY
           node --check /tmp/project33a-audit/inline.js
-          cp /tmp/project33a-audit/phase1-item1.txt /tmp/project33a/PHASE1-ITEM1-AUDIT.txt
+          cp /tmp/project33a-audit/phase1-item1.txt "$GITHUB_WORKSPACE/PHASE1-ITEM1-AUDIT.txt"
           for f in scripts/*.mjs; do
             echo "===== NODE SYNTAX $f ====="
             node --check "$f"
