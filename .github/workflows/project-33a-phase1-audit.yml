@@ -131,6 +131,20 @@ jobs:
               for term in terms:
                   p=source.find(term)
                   if p>=0: print("DEEP_CONTEXT",label,term,source[max(0,p-250):p+1300].replace("\n"," ")[:1550])
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              parent=z.read("staging/admin-dashboard.html").decode("utf-8-sig","replace")
+          print("PARENT_IFRAME_LISTENER_CONTEXT")
+          for term in ["addEventListener('message'","addEventListener(\"message\"","ONLINEBAZAR_ADDITIONAL_HEIGHT","contentWindow","iframe.style.height"]:
+              p=parent.find(term)
+              if p>=0: print("PARENT_LISTENER",term,parent[max(0,p-400):p+1800].replace("\n"," ")[:2200])
+          print("CHILD_FUNCTION_CONTEXTS")
+          for term in ["async function loadTeam(){","function renderPages(){","function renderHistory(){","function showAccessDialog(){","async function reviewStaff","function reportHeight(){"]:
+              p=js.find(term)
+              if p>=0: print("CHILD_FUNCTION",term,js[p:p+3000].replace("\n"," ")[:3200])
+          print("WORKER_TOKEN_CONTEXT")
+          for term in ["const createAuthToken","const readAuthToken","CREATE TABLE IF NOT EXISTS auth_sessions","CREATE TABLE IF NOT EXISTS admin_access_requests","CREATE TABLE IF NOT EXISTS staff_access_requests","CREATE TABLE IF NOT EXISTS staff_team_assignments","CREATE TABLE IF NOT EXISTS staff_account_audit_events"]:
+              p=worker.find(term)
+              if p>=0: print("WORKER_SCHEMA_OR_AUTH",term,worker[max(0,p-100):p+2200].replace("\n"," ")[:2400])
           print("PHASE2_STATIC_LAYOUT_SIGNALS")
           for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
               print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
