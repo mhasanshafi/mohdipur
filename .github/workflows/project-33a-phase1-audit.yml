@@ -37,6 +37,45 @@ jobs:
           for term in ["staff_account_audit_events","admin_audit_log","/api/auth/login","/api/auth/logout","staff-team-assignments","staff-assignments"]:
               print("WORKER_TERM",term,worker.count(term))
           PY
+          python - <<'PY'
+          import pathlib,re
+          from html.parser import HTMLParser
+          p=pathlib.Path("staging/Additional-Admin-Dashboard.html")
+          html=p.read_text(encoding="utf-8-sig")
+          class Inventory(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.items=[]; self.active=[]; self.scripts=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs); classes=a.get("class","").split()
+                  if tag=="script": self.active.append({"kind":"script","tag":tag,"text":""})
+                  if tag in ("a","button","section","article","nav") or any(c in classes for c in ["stat","module","history","nav-link","nav-group"]):
+                      item={"tag":tag,"id":a.get("id",""),"class":a.get("class",""),"href":a.get("href",""),"type":a.get("type",""),"text":""}
+                      self.items.append(item); self.active.append({"kind":"item","tag":tag,"item":item})
+              def handle_data(self,data):
+                  for x in self.active:
+                      if x["kind"]=="item": x["item"]["text"]+=data.strip()+" "
+                      elif x["kind"]=="script": x["text"]+=data
+              def handle_endtag(self,tag):
+                  for i in range(len(self.active)-1,-1,-1):
+                      if self.active[i]["tag"]==tag:
+                          x=self.active.pop(i)
+                          if x["kind"]=="script": self.scripts.append(x["text"])
+                          break
+          x=Inventory();x.feed(html)
+          print("PHASE1_ITEM3_UI_INVENTORY")
+          for item in x.items:
+              if item["tag"] in ("a","button","section","article","nav") or any(c in item["class"].split() for c in ["stat","module","history","nav-link","nav-group"]):
+                  print("UI_ITEM",item["tag"],"id="+item["id"],"class="+item["class"],"href="+item["href"],"label="+re.sub(r"\\s+"," ",item["text"]).strip()[:180])
+          print("PHASE1_ITEM4_BUTTON_BINDINGS")
+          js="\\n".join(x.scripts)
+          for item in [i for i in x.items if i["tag"]=="button"]:
+              ident=item["id"]
+              hits=[m.start() for m in re.finditer(re.escape(ident),js)] if ident else []
+              contexts=[js[max(0,k-130):k+220].replace("\\n"," ")[:360] for k in hits[:4]]
+              print("BUTTON_BINDING",ident,"OCCURRENCES",len(hits),"CONTEXTS",contexts)
+          print("SCRIPT_FUNCTION_NAMES",re.findall(r"(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(",js))
+          print("API_PATHS",sorted(set(re.findall(r"['\\"](\\/api\\/[^'\\"]+)",js))))
+          PY
       - name: Run existing Project-33A verification scripts
         shell: bash
         run: |
