@@ -221,6 +221,8 @@ jobs:
           print("LOGO_ASSETS",[n for n in files if "logo" in n.lower() and (n.lower().endswith((".png",".svg",".webp",".jpg",".jpeg")))])
           p=html.lower().find("prototype")
           if p>=0: print("PROTOTYPE_CONTEXT",html[max(0,p-600):p+900].replace("\n"," ")[:1600])
+          p=html.find("@media(max-width:390px)")
+          if p>=0: print("MOBILE_CSS_RULE",html[p:p+1000].replace("\n"," ")[:1100])
           print("PHASE2_STATIC_LAYOUT_SIGNALS")
           for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
               print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
