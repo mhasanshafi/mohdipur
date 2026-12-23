@@ -38,10 +38,10 @@ jobs:
               print("WORKER_TERM",term,worker.count(term))
           PY
           python - <<'PY'
-          import pathlib,re
+          import pathlib,re,zipfile
           from html.parser import HTMLParser
-          p=pathlib.Path("staging/Additional-Admin-Dashboard.html")
-          html=p.read_text(encoding="utf-8-sig")
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
           class Inventory(HTMLParser):
               def __init__(self):
                   super().__init__(); self.items=[]; self.active=[]; self.scripts=[]
