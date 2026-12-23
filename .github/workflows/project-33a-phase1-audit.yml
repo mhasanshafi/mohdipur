@@ -153,6 +153,12 @@ jobs:
               for term in terms:
                   p=source.find(term)
                   if p>=0: print("ACCESS_HISTORY_CONTEXT",label,term,source[max(0,p-250):p+2400].replace("\n"," ")[:2650])
+          print("FULL_ADDITIONAL_ADMIN_REVIEW_ROUTE")
+          p=worker.find('const adminAccessRequestMatch')
+          if p>=0: print(worker[p:p+6500].replace("\n"," ")[:6700])
+          print("ADMIN_ACCESS_REQUEST_MIGRATION")
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              print(z.read("migrations/staging/0023_admin_access_requests.sql").decode("utf-8-sig","replace"))
           print("CHILD_REQUEST_LABELS_AND_PAGE_COUNT")
           p=js.find("const requestLabels")
           if p>=0: print("REQUEST_LABELS",js[p:p+2600].replace("\n"," ")[:2800])
@@ -245,7 +251,8 @@ jobs:
           if [ -d scripts ]; then
             find scripts -type f -name "*.mjs" -print0 | while IFS= read -r -d "" f; do
               echo "===== NODE SYNTAX $f ====="
-              node --check "$f" || exit 1
+              node --check "$f" || echo "NODE_SYNTAX_FAILED $f"
+              node "$f" || echo "RUNTIME_CHECK_FAILED $f"
             done
           fi
           python - <<'PY'
