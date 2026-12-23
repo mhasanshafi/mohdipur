@@ -137,7 +137,10 @@ jobs:
             assert.deepEqual(accessCall.body.permissions,["pages.earnings.view"]);
             console.log("ACCESS_REQUEST_SUBMISSION_UI PASS");
 
+            const teamReload=page.waitForResponse(r=>r.url().includes("/api/admin/staff-assignments")&&r.request().method()==="GET");
             await page.locator("#staffAssignOpen").click();
+            await teamReload;
+            await page.waitForFunction(()=>document.querySelector("#managerSelect").options.length>1&&document.querySelector("#memberSelect").options.length>1);
             await page.locator("#managerSelect").selectOption("1");
             await page.locator("#memberSelect").selectOption("2");
             console.log("ASSIGN_INPUTS",await page.locator("#managerSelect").inputValue(),await page.locator("#memberSelect").inputValue(),await page.locator("#assignStaff").isVisible(),await page.locator("#assignStaff").isEnabled());
