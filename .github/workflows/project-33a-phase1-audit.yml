@@ -112,6 +112,22 @@ jobs:
           print("PHASE1_ITEM9_PROTOTYPE_CHECK")
           for term in ["standalone design prototype","TODO","FIXME","demo","mock","fake","placeholder","not implemented"]:
               print("PROTOTYPE_MARKER",term,"HTML",html.lower().count(term.lower()),"JS",js.lower().count(term.lower()))
+          print("PHASE1_ITEM5_6_DETAILED_CODE_CONTEXTS")
+          for label,source,terms in [
+              ("CHILD",js,["const permissionPages","function api","async function api","function init","async function init","function loadTeam","async function loadTeam","function showAccessDialog","function reportHeight","systemNotice","userName"]),
+              ("PARENT",html,["addEventListener(\"message\"","ONLINEBAZAR_ADDITIONAL_HEIGHT"]),
+              ("WORKER",worker,["/api/admin/staff-history","const readAuthToken","const getAdminAccess","auth_sessions"])
+          ]:
+              for term in terms:
+                  p=source.find(term)
+                  if p>=0:
+                      print("CODE_CONTEXT",label,term,source[max(0,p-180):p+950].replace("\n"," ")[:1100])
+          print("PHASE1_ITEM10_HTML_SCRIPT_DOM")
+          ids=set(re.findall(r"""\bid=["']([^"']+)["']""",html))
+          refs=set(re.findall(r"""\$\(["']([^"']+)["']\)""",js))
+          print("CHILD_IDS",len(ids),"DUPLICATES",len(re.findall(r"""\bid=["']([^"']+)["']""",html))-len(ids))
+          print("UNRESOLVED_DOM_IDS",sorted(refs-ids))
+          print("CSS_RULE_BLOCKS",html.count("{"),html.count("}"),"FONT_SHORTHAND_INVALID", "font:600 13px inherit" in html)
           print("HTML_FILE_TARGETS")
           for target in re.findall(r"""href=["']([^"']+\.html(?:\?[^"']*)?)["']""",html,re.I):
               path=target.split("?",1)[0]
