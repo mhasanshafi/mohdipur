@@ -140,9 +140,10 @@ jobs:
             await page.locator("#staffAssignOpen").click();
             await page.locator("#managerSelect").selectOption("1");
             await page.locator("#memberSelect").selectOption("2");
-            const assignResponse=page.waitForResponse(r=>r.url().includes("/api/admin/staff-assignments")&&r.request().method()==="POST");
+            console.log("ASSIGN_INPUTS",await page.locator("#managerSelect").inputValue(),await page.locator("#memberSelect").inputValue(),await page.locator("#assignStaff").isVisible(),await page.locator("#assignStaff").isEnabled());
             await page.locator("#assignStaff").click();
-            await assignResponse;
+            await page.waitForTimeout(1200);
+            console.log("ASSIGN_DEBUG_CALLS",calls.filter(x=>x.path.includes("staff-assignments")),"TEAM_STATUS",await page.locator("#teamStatus").innerText());
             await page.waitForFunction(()=>document.body.innerText.includes("QA Manager → QA Staff"));
             const assignCall=calls.find(x=>x.path==="/api/admin/staff-assignments");
             assert.deepEqual(assignCall.body,{manager_staff_id:1,member_staff_id:2});
