@@ -49,10 +49,9 @@ jobs:
           cd /tmp/project33a
           node --check backend/OnlineBazar-Worker-Phase3.candidate.js
           python - <<'PY'
-          import zipfile,re
-          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          import pathlib,re
           p="staging/admin-dashboard.html"
-          s=z.read(p).decode("utf-8-sig","replace")
+          s=pathlib.Path(p).read_text(encoding="utf-8-sig")
           print("PHASE1_ITEM2_PARENT_IFRAME_AUDIT")
           print("PARENT_FILE",p,"BYTES",len(s.encode()))
           print("IFRAME_TAGS",re.findall(r"<iframe[^>]*>",s,re.I))
