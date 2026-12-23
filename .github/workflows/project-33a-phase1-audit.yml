@@ -122,6 +122,18 @@ jobs:
                   p=source.find(term)
                   if p>=0:
                       print("CODE_CONTEXT",label,term,source[max(0,p-180):p+950].replace("\n"," ")[:1100])
+          print("PHASE1_ITEM2_6_8_CONTEXTS")
+          for label,source,terms in [
+              ("PARENT",html,["ONLINEBAZAR_ADDITIONAL_HEIGHT","message","Additional-Admin-Dashboard.html","iframe.style.height"]),
+              ("CHILD",js,["<topbar","profileButton","accountStatus","systemNotice","userName","sessionStorage"]),
+              ("WORKER",worker,["CREATE TABLE IF NOT EXISTS admin_access_requests","CREATE TABLE IF NOT EXISTS staff_accounts","CREATE TABLE IF NOT EXISTS staff_access_requests","CREATE TABLE IF NOT EXISTS staff_team_assignments","CREATE TABLE IF NOT EXISTS staff_account_audit_events","CREATE TABLE IF NOT EXISTS auth_sessions","const readAuthToken"])
+          ]:
+              for term in terms:
+                  p=source.find(term)
+                  if p>=0: print("DEEP_CONTEXT",label,term,source[max(0,p-250):p+1300].replace("\n"," ")[:1550])
+          print("PHASE2_STATIC_LAYOUT_SIGNALS")
+          for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
+              print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
           print("PHASE1_ITEM10_HTML_SCRIPT_DOM")
           ids=set(re.findall(r"""\bid=["']([^"']+)["']""",html))
           refs=set(re.findall(r"""\$\(["']([^"']+)["']\)""",js))
