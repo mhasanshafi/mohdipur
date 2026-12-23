@@ -27,7 +27,7 @@ jobs:
           html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig","replace")
           worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig","replace")
           ids=set(re.findall(r"""\bid=["']([^"']+)["']""",html))
-          refs=set(re.findall(r"""\\$\\(["']([^"']+)["']\\)""",html))
+          refs=set(re.findall(r"""\$\(["']([^"']+)["']\)""",html))
           print("\nMISSING_DOM_IDS", sorted(refs-ids))
           print("STAFF_HISTORY_HTML_PRESENT", "staging/staff-history.html" in names)
           print("STAFF_HISTORY_API_PRESENT", "/api/admin/staff-history" in worker)
@@ -65,7 +65,7 @@ jobs:
           print("PHASE1_ITEM3_UI_INVENTORY")
           for item in x.items:
               if item["tag"] in ("a","button","section","article","nav") or any(v in item["class"].split() for v in ["stat","module","history","nav-link","nav-group"]):
-                  label=re.sub(r'\\s+',' ',item["text"]).strip()[:180]
+                  label=re.sub(r'\s+',' ',item["text"]).strip()[:180]
                   print("UI_ITEM",item["tag"],"id="+item["id"],"class="+item["class"],"href="+item["href"],"label="+label)
           print("PHASE1_ITEM4_BUTTON_BINDINGS")
           js=chr(10).join(x.scripts)
@@ -74,7 +74,7 @@ jobs:
               hits=[m.start() for m in re.finditer(re.escape(ident),js)] if ident else []
               contexts=[js[max(0,k-130):k+220].replace(chr(10)," ")[:360] for k in hits[:4]]
               print("BUTTON_BINDING",ident,"OCCURRENCES",len(hits),"CONTEXTS",contexts)
-          print("SCRIPT_FUNCTION_NAMES",re.findall(r'(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(',js))
+          print("SCRIPT_FUNCTION_NAMES",re.findall(r'(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(',js))
           PY
       - name: Run existing Project-33A verification scripts
         shell: bash
@@ -158,7 +158,7 @@ jobs:
           total=0; failed=[]
           for p in root.rglob("*.html"):
               s=p.read_text(encoding="utf-8",errors="replace")
-              for i,m in enumerate(re.finditer(r"<script\b[^>]*>([\\s\\S]*?)</script>",s,re.I),1):
+              for i,m in enumerate(re.finditer(r"<script\b[^>]*>([\s\S]*?)</script>",s,re.I),1):
                   js=m.group(1).strip()
                   if not js: continue
                   total+=1
