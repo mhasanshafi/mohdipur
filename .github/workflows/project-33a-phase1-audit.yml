@@ -209,6 +209,13 @@ jobs:
           for term in ["const ADMIN_PERMISSION_DEPENDENCIES","const isAdmin","const requiredAdminPermission","const ADMIN_PAGE_ACCESS_REQUEST_KEYS","const STAFF_REQUESTABLE_PERMISSIONS"]:
               p=worker.find(term)
               if p>=0: print("PERMISSION_CONTEXT",term,worker[p:p+4800].replace("\n"," ")[:5000])
+          print("CHILD_QUERY_SELECTOR_DOM_AUDIT")
+          for term in ['id="history"','history-grid','id="teamTools"','id="permissionPages"','id="staffRequests"']:
+              p=html.find(term)
+              if p>=0: print("HTML_SELECTOR_CONTEXT",term,html[max(0,p-500):p+1700].replace("\n"," ")[:2200])
+          for term in ["querySelector(","querySelectorAll("]:
+              for m in list(re.finditer(re.escape(term),js))[:20]:
+                  print("JS_SELECTOR",js[m.start():m.start()+180].replace("\n"," "))
           print("PHASE2_STATIC_LAYOUT_SIGNALS")
           for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
               print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
