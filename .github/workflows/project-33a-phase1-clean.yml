@@ -55,6 +55,11 @@ jobs:
           emit("PERMISSION_KEYS",sorted(set(re.findall(r'["\']((?:pages|staff|admin)\.[a-zA-Z0-9_.-]+)["\']',html))))
           for term in ["staff_account_audit_events","admin_audit_log","/api/auth/login","/api/auth/logout","/api/admin/staff-assignments","/api/admin/staff-access-requests","/api/admin/access-requests"]:
               emit("WORKER_TERM_"+term,worker.count(term))
+          emit("RELEVANT_DB_FILES",[p for p in names if p.lower().endswith(".sql") and any(t in p.lower() for t in ["admin","staff","audit","access"])])
+          emit("WORKER_DB_TABLE_REFERENCES",sorted(set(re.findall(r"\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",worker,re.I))))
+          for p in [p for p in names if p.lower().endswith(".sql") and any(t in p.lower() for t in ["admin","staff","audit","access"])]:
+              raw=z.read(p).decode("utf-8-sig","replace")
+              emit("SQL_FILE_"+p,raw[:6000].replace("\\n"," "))
           for name in ["api","can","setLanguage","showAccessDialog","renderPages","renderHistory","loadTeam","reviewStaff","init","reportHeight"]:
               m=re.search(r"(?:async\s+)?function\s+"+re.escape(name)+r"\s*\(",html)
               if m:
