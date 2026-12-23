@@ -22,13 +22,13 @@ jobs:
           print("ZIP_INTEGRITY", z.testzip() is None, "FILES",len(names))
           for p in ["docs/PROJECT-32-FULL-AUDIT-BN.md","PROJECT-WORKSPACE-INDEX.json","staging/README.md","README-Additional-Admin-Dashboard-NEW.txt","RECOVERY-REPORT-BN.md","ADD-STAFF-HISTORY-API.ps1"]:
               if p in names:
-                  print("\\n===== FILE:",p,"=====")
+                  print("\n===== FILE:",p,"=====")
                   print(z.read(p).decode("utf-8-sig","replace")[:30000])
           html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig","replace")
           worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig","replace")
-          ids=set(re.findall(r"""\\bid=["']([^"']+)["']""",html))
+          ids=set(re.findall(r"""\bid=["']([^"']+)["']""",html))
           refs=set(re.findall(r"""\\$\\(["']([^"']+)["']\\)""",html))
-          print("\\nMISSING_DOM_IDS", sorted(refs-ids))
+          print("\nMISSING_DOM_IDS", sorted(refs-ids))
           print("STAFF_HISTORY_HTML_PRESENT", "staging/staff-history.html" in names)
           print("STAFF_HISTORY_API_PRESENT", "/api/admin/staff-history" in worker)
           print("CSS_INVALID_FONT", "font:600 13px inherit" in html)
@@ -67,9 +67,9 @@ jobs:
                   if "onclick" in a:self.onclick.append((tag,a.get("id",""),a["onclick"]))
           x=Scan();x.feed(s)
           dup=[k for k,v in collections.Counter(x.ids).items() if v>1]
-          styles=re.findall(r"<style\\b[^>]*>(.*?)</style>",s,re.I|re.S)
-          css="\\n".join(styles)
-          inline=re.findall(r"<script\\b[^>]*>(.*?)</script>",s,re.I|re.S)
+          styles=re.findall(r"<style\b[^>]*>(.*?)</style>",s,re.I|re.S)
+          css="\n".join(styles)
+          inline=re.findall(r"<script\b[^>]*>(.*?)</script>",s,re.I|re.S)
           out=["PHASE1_ITEM1 — ADDITIONAL ADMIN DASHBOARD SOURCE AUDIT",
                "FILE="+str(p),"BYTES="+str(p.stat().st_size),
                "HTML_TAG_COUNTS="+str(dict(x.tags)),"ID_COUNT="+str(len(x.ids)),
@@ -79,9 +79,9 @@ jobs:
                "INLINE_SCRIPT_COUNT="+str(len(inline)),"CSS_BLOCKS="+str(len(styles)),
                "CSS_BRACE_DELTA="+str(css.count("{")-css.count("}")),
                "INVALID_FONT_SHORTHAND="+str("font:600 13px inherit" in css)]
-          pathlib.Path("/tmp/project33a-audit/phase1-item1.txt").write_text("\\n".join(out),encoding="utf-8")
-          pathlib.Path("/tmp/project33a-audit/inline.js").write_text("\\n;\\n".join(inline),encoding="utf-8")
-          print("\\n".join(out))
+          pathlib.Path("/tmp/project33a-audit/phase1-item1.txt").write_text("\n".join(out),encoding="utf-8")
+          pathlib.Path("/tmp/project33a-audit/inline.js").write_text("\n;\n".join(inline),encoding="utf-8")
+          print("\n".join(out))
           PY
           node --check /tmp/project33a-audit/inline.js
           cp /tmp/project33a-audit/phase1-item1.txt /tmp/project33a/PHASE1-ITEM1-AUDIT.txt
@@ -99,7 +99,7 @@ jobs:
           total=0; failed=[]
           for p in root.rglob("*.html"):
               s=p.read_text(encoding="utf-8",errors="replace")
-              for i,m in enumerate(re.finditer(r"<script\\b[^>]*>([\\s\\S]*?)</script>",s,re.I),1):
+              for i,m in enumerate(re.finditer(r"<script\b[^>]*>([\\s\\S]*?)</script>",s,re.I),1):
                   js=m.group(1).strip()
                   if not js: continue
                   total+=1
