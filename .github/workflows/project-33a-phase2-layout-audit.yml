@@ -1,0 +1,45 @@
+name: Project-33A Phase 2 layout source audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase2-layout-audit.yml"
+permissions:
+  contents: read
+jobs:
+  layout-source-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect canonical child and parent layout CSS
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip(): raise SystemExit("ZIP integrity failure")
+          child=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          parent=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
+          def style(s):
+              return "\n".join(re.findall(r"<style[^>]*>(.*?)</style>",s,re.I|re.S))
+          print("CHILD_CSS_BEGIN")
+          print(style(child))
+          print("CHILD_CSS_END")
+          print("PARENT_CSS_BEGIN")
+          print(style(parent)[:16000])
+          print("PARENT_CSS_END")
+          print("CHILD_LAYOUT_MARKERS")
+          for term in ["body","main","aside","header",".shell",".layout",".sidebar",".content",".main-content",".stats",".stat",".topbar",".history-grid","overflow","height","width","@media"]:
+              hits=[m.start() for m in re.finditer(re.escape(term),style(child),re.I)]
+              if hits:
+                  print(term,"COUNT",len(hits))
+                  for pos in hits[:5]: print(style(child)[max(0,pos-120):pos+320].replace(chr(10)," ")[:500])
+          print("PARENT_IFRAME_MARKERS")
+          for term in ["additionalAdminDashboard","iframe","height","overflow","max-width","width:100%","postMessage","ONLINEBAZAR_ADDITIONAL_HEIGHT"]:
+              hits=[m.start() for m in re.finditer(re.escape(term),parent,re.I)]
+              if hits:
+                  print(term,"COUNT",len(hits))
+                  for pos in hits[:4]: print(parent[max(0,pos-150):pos+400].replace(chr(10)," ")[:550])
+          PY
