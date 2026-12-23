@@ -166,6 +166,20 @@ jobs:
           with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
               m=z.read("migrations/staging/0023_admin_access_requests.sql").decode("utf-8-sig","replace")
           print(m)
+          print("PHASE2_LAYOUT_HTML_CONTEXT")
+          for term in ['id="profileButton"','id="logoutButton"','id="accountStatus"','id="welcomeName"','class="brand"','class="topbar"','class="stats"','id="systemNotice"']:
+              p=html.find(term)
+              if p>=0: print("LAYOUT_HTML",term,html[max(0,p-450):p+1100].replace("\n"," ")[:1600])
+          print("PHASE2_MEDIA_AND_OVERFLOW")
+          for m in re.finditer(r"@media[^{]+",html):
+              print("MEDIA_RULE",m.group(0)[:180])
+          for term in ["overflow:auto","overflow:hidden","position:fixed","height:100vh","max-width:"]:
+              p=0; count=0
+              while True:
+                  p=html.find(term,p)
+                  if p<0:break
+                  print("CSS_CONTEXT",term,html[max(0,p-120):p+240].replace("\n"," ")[:400]);p+=len(term);count+=1
+                  if count>=5:break
           print("PHASE2_STATIC_LAYOUT_SIGNALS")
           for term in ["overflow:auto","overflow-y:auto","overflow:hidden","height:1000px","max-width:none","grid-template-columns:repeat(4","@media","logo","userName","profileButton","logoutButton"]:
               print("LAYOUT_SIGNAL",term,"COUNT",html.lower().count(term.lower()))
