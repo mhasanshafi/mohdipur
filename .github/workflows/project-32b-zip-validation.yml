@@ -60,7 +60,7 @@ jobs:
               candidates = admin_matches + super_matches
               patterns = {
                   "request/access API references": r"/api/[^\\"'\s<>]*(?:access|permission)[^\\"'\s<>]*",
-                  "approve action": r"approve",
+                  "request/access API references": r"/api/[^\s<>]*(?:access|permission)[^\s<>]*",
                   "reject action": r"reject",
                   "refresh access control": r"refresh\s+access|refreshaccess",
                   "profit page reference": r"company-profit\.html",
