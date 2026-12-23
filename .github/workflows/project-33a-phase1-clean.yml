@@ -63,8 +63,9 @@ jobs:
                   emit("FUNCTION_"+name,chunk[:3500].replace("\n"," "))
           pathlib.Path("phase1-audit-report.txt").write_text("\n".join(out),encoding="utf-8")
           pathlib.Path("inline-dashboard.js").write_text("\n;\n".join(inline),encoding="utf-8")
+          pathlib.Path("worker-audit.js").write_text(worker,encoding="utf-8")
           PY
-          node --check backend/OnlineBazar-Worker-Phase3.candidate.js
+          node --check worker-audit.js
           node --check inline-dashboard.js
       - uses: actions/upload-artifact@v4
         with:
