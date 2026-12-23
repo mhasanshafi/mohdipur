@@ -69,10 +69,16 @@ jobs:
           dup=[k for k,v in collections.Counter(x.ids).items() if v>1]
           styles=re.findall(r"<style\\b[^>]*>(.*?)</style>",s,re.I|re.S)
           css="\\n".join(styles)
-          braces=css.count("{")-css.count("}")
           inline=re.findall(r"<script\\b[^>]*>(.*?)</script>",s,re.I|re.S)
-          out=[]
-          out += ["PHASE1_ITEM1 — ADDITIONAL ADMIN DASHBOARD SOURCE AUDIT",f"FILE={p}",f"BYTES={p.stat().st_size}",f"HTML_TAG_COUNTS={dict(x.tags)}",f"ID_COUNT={len(x.ids)}",f"DUPLICATE_IDS={dup}",f"LINKS={x.links}",f"BUTTONS={x.buttons}",f"INLINE_ONCLICK={x.onclick}",f"SCRIPT_SOURCES={x.scripts}",f"IFRAMES={x.iframes}",f"INLINE_SCRIPT_COUNT={len(inline)}",f"CSS_BLOCKS={len(styles)}",f"CSS_BRACE_DELTA={braces}",f"INVALID_FONT_SHORTHAND={'font:600 13px inherit' in css}",f"EXTERNAL_SCRIPT_REFERENCES={[(v) for v in x.scripts if v!='INLINE']}",f"DOM_REF_IDS_WITHOUT_MATCH={sorted(set(re.findall(r'\\$\\([\\'\\"]([^\\'\\"]+)[\\'\\"]\\)',s))-set(x.ids))}"]
+          out=["PHASE1_ITEM1 — ADDITIONAL ADMIN DASHBOARD SOURCE AUDIT",
+               "FILE="+str(p),"BYTES="+str(p.stat().st_size),
+               "HTML_TAG_COUNTS="+str(dict(x.tags)),"ID_COUNT="+str(len(x.ids)),
+               "DUPLICATE_IDS="+str(dup),"LINKS="+repr(x.links),
+               "BUTTONS="+repr(x.buttons),"INLINE_ONCLICK="+repr(x.onclick),
+               "SCRIPT_SOURCES="+repr(x.scripts),"IFRAMES="+repr(x.iframes),
+               "INLINE_SCRIPT_COUNT="+str(len(inline)),"CSS_BLOCKS="+str(len(styles)),
+               "CSS_BRACE_DELTA="+str(css.count("{")-css.count("}")),
+               "INVALID_FONT_SHORTHAND="+str("font:600 13px inherit" in css)]
           pathlib.Path("/tmp/project33a-audit/phase1-item1.txt").write_text("\\n".join(out),encoding="utf-8")
           pathlib.Path("/tmp/project33a-audit/inline.js").write_text("\\n;\\n".join(inline),encoding="utf-8")
           print("\\n".join(out))
