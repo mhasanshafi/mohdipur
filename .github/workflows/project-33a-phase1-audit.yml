@@ -40,10 +40,39 @@ jobs:
       - name: Run existing Project-33A verification scripts
         shell: bash
         run: |
+          mkdir -p /tmp/project33a
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("Last-Updated-Project-33A.zip") as z:
+              z.extractall("/tmp/project33a")
+          PY
+          cd /tmp/project33a
+          node --check backend/OnlineBazar-Worker-Phase3.candidate.js
           for f in scripts/*.mjs; do
-            echo "===== SCRIPT $f ====="
-            node "$f" || echo "SCRIPT_EXIT_CODE=$?"
+            echo "===== NODE SYNTAX $f ====="
+            node --check "$f"
           done
+          for f in scripts/*.mjs; do
+            echo "===== RUNTIME CHECK $f ====="
+            node "$f" || echo "RUNTIME_CHECK_FAILED $f"
+          done
+          python - <<'PY'
+          import pathlib,re,subprocess,tempfile
+          root=pathlib.Path("staging")
+          total=0; failed=[]
+          for p in root.rglob("*.html"):
+              s=p.read_text(encoding="utf-8",errors="replace")
+              for i,m in enumerate(re.finditer(r"<script\\b[^>]*>([\\s\\S]*?)</script>",s,re.I),1):
+                  js=m.group(1).strip()
+                  if not js: continue
+                  total+=1
+                  q=pathlib.Path(tempfile.gettempdir())/f"ob-inline-{total}.js"
+                  q.write_text(js,encoding="utf-8")
+                  r=subprocess.run(["node","--check",str(q)],capture_output=True,text=True)
+                  if r.returncode: failed.append((str(p),i,r.stderr[:500]))
+          print("INLINE_SCRIPT_TOTAL",total,"INLINE_SCRIPT_FAILURES",len(failed))
+          for x in failed: print("INLINE_FAIL",*x)
+          PY
       - name: Upload phase-one audit report
         uses: actions/upload-artifact@v4
         with:
