@@ -82,30 +82,38 @@ jobs:
               html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig","replace")
               worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig","replace")
               files=set(z.namelist())
-          js="\\n".join(re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>",html,re.I))
-          api=sorted(set(re.findall(r"['\\\"](\\/api\\/[^'\\\"]+)",js)))
-          routes=sorted(set((m.group(1),m.group(2)) for m in re.finditer(r"url\\.pathname\\s*===\\s*['\\\"]([^'\\\"]+)['\\\"]\\s*&&\\s*request\\.method\\s*===\\s*['\\\"]([A-Z]+)",worker)))
+          scripts=[]; pos=0
+          while True:
+              a=html.find("<script",pos)
+              if a<0: break
+              b=html.find(">",a)
+              if b<0: break
+              e=html.find("</script>",b)
+              if e<0: break
+              scripts.append(html[b+1:e]); pos=e+9
+          js="\n".join(scripts)
+          api=sorted(set(re.findall(r"""(/api/[A-Za-z0-9_./$:-]+)""",js)))
+          routes=sorted(set(re.findall(r"""url\.pathname\s*===\s*["']([^"']+)["']\s*&&\s*request\.method\s*===\s*["']([A-Z]+)""",worker)))
           print("PHASE1_ITEM5_API_ENDPOINT_AUDIT")
           for path in api:
               exact=[method for route,method in routes if route==path]
-              dynamic=[(route,method) for route,method in routes if route.replace(":id","") in path or path in route]
-              print("API_REFERENCE",path,"EXACT_WORKER_METHODS",exact,"DYNAMIC_CANDIDATES",dynamic[:4])
+              print("API_REFERENCE",path,"EXACT_WORKER_METHODS",exact)
           print("WORKER_RELEVANT_ROUTES",[(p,m) for p,m in routes if any(k in p for k in ["staff","access-request","auth","admin-users"])])
           print("PHASE1_ITEM6_AUTH_SESSION")
           for term in ["sessionStorage","onlinebazar_staging_token","/api/auth/me","/api/auth/logout","Authorization","Bearer","credentials:"]:
               print("AUTH_TERM",term,"CHILD_COUNT",js.count(term),"WORKER_COUNT",worker.count(term))
           print("PHASE1_ITEM7_PERMISSION_KEYS")
           for label,source in [("CHILD",js),("WORKER",worker)]:
-              keys=sorted(set(re.findall(r"['\\\"]((?:pages\\.|accounts\\.|history\\.|staff\\.|team\\.)[a-zA-Z0-9_.-]+)['\\\"]",source)))
+              keys=sorted(set(re.findall(r"""["']((?:pages\.|accounts\.|history\.|staff\.|team\.)[A-Za-z0-9_.-]+)["']""",source)))
               print("PERMISSION_KEYS",label,keys)
           print("PHASE1_ITEM8_DATABASE_TABLES")
-          tables=sorted(set(re.findall(r"(?:CREATE TABLE(?: IF NOT EXISTS)?|FROM|JOIN|INTO|UPDATE|DELETE FROM)\\s+['\\\"]?([a-zA-Z_][a-zA-Z0-9_]*)",worker,re.I)))
+          tables=sorted(set(re.findall(r"""(?:CREATE TABLE(?: IF NOT EXISTS)?|FROM|JOIN|INTO|UPDATE|DELETE FROM)\s+["']?([A-Za-z_][A-Za-z0-9_]*)""",worker,re.I)))
           print("WORKER_TABLE_REFERENCES",tables)
           print("PHASE1_ITEM9_PROTOTYPE_CHECK")
           for term in ["standalone design prototype","TODO","FIXME","demo","mock","fake","placeholder","not implemented"]:
               print("PROTOTYPE_MARKER",term,"HTML",html.lower().count(term.lower()),"JS",js.lower().count(term.lower()))
           print("HTML_FILE_TARGETS")
-          for target in re.findall(r"href=['\\\"]([^'\\\"]+\\.html(?:\\?[^'\\\"]*)?)['\\\"]",html,re.I):
+          for target in re.findall(r"""href=["']([^"']+\.html(?:\?[^"']*)?)["']""",html,re.I):
               path=target.split("?",1)[0]
               print("LINK_TARGET",target,"ZIP_EXISTS",("staging/"+path in files or path in files))
           PY
