@@ -65,16 +65,15 @@ jobs:
           print("PHASE1_ITEM3_UI_INVENTORY")
           for item in x.items:
               if item["tag"] in ("a","button","section","article","nav") or any(c in item["class"].split() for c in ["stat","module","history","nav-link","nav-group"]):
-                  print("UI_ITEM",item["tag"],"id="+item["id"],"class="+item["class"],"href="+item["href"],"label="+re.sub(r"\\s+"," ",item["text"]).strip()[:180])
+                  print("UI_ITEM",item["tag"],"id="+item["id"],"class="+item["class"],"href="+item["href"],"label="+re.sub(r"\s+"," ",item["text"]).strip()[:180])
           print("PHASE1_ITEM4_BUTTON_BINDINGS")
-          js="\\n".join(x.scripts)
+          js="\n.join(x.scripts)
           for item in [i for i in x.items if i["tag"]=="button"]:
               ident=item["id"]
               hits=[m.start() for m in re.finditer(re.escape(ident),js)] if ident else []
-              contexts=[js[max(0,k-130):k+220].replace("\\n"," ")[:360] for k in hits[:4]]
+              contexts=[js[max(0,k-130):k+220].replace("\n," ")[:360] for k in hits[:4]]
               print("BUTTON_BINDING",ident,"OCCURRENCES",len(hits),"CONTEXTS",contexts)
-          print("SCRIPT_FUNCTION_NAMES",re.findall(r"(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(",js))
-          print("API_PATHS",sorted(set(re.findall(r"['\\"](\\/api\\/[^'\\"]+)",js))))
+          print("SCRIPT_FUNCTION_NAMES",re.findall(r"(?:async\s+)?function\\s+([A-Za-z_$][\w$]* )\s*\(",js))
           PY
       - name: Run existing Project-33A verification scripts
         shell: bash
@@ -95,7 +94,7 @@ jobs:
           print("PARENT_FILE",p,"BYTES",len(s.encode()))
           print("IFRAME_TAGS",re.findall(r"<iframe[^>]*>",s,re.I))
           for term in ["Additional-Admin-Dashboard.html","additional-admin","iframe","postMessage","contentWindow","scrollHeight","ResizeObserver","message","staff-history.html"]:
-              hits=[(m.start(),s[max(0,m.start()-180):m.start()+260].replace("\\n"," ")[:450]) for m in re.finditer(re.escape(term),s,re.I)]
+              hits=[(m.start(),s[max(0,m.start()-180):m.start()+260].replace("\n," ")[:450]) for m in re.finditer(re.escape(term),s,re.I)]
               if hits: print("TERM",term,"COUNT",len(hits),"SAMPLES",hits[:8])
           print("PARENT_SCRIPT_TAGS",re.findall(r"<script[^>]*>",s,re.I))
           child=pathlib.Path("staging/Additional-Admin-Dashboard.html").read_text(encoding="utf-8-sig")
@@ -105,7 +104,7 @@ jobs:
                   hits=[m.start() for m in re.finditer(re.escape(term),source,re.I)]
                   if hits:
                       print("BRIDGE_TERM",label,term,"COUNT",len(hits))
-                      for pos in hits[:5]: print("BRIDGE_CONTEXT",label,term,source[max(0,pos-160):pos+280].replace("\\n"," ")[:500])
+                      for pos in hits[:5]: print("BRIDGE_CONTEXT",label,term,source[max(0,pos-160):pos+280].replace("\n," ")[:500])
           PY
           mkdir -p /tmp/project33a-audit
           python - <<'PY'
