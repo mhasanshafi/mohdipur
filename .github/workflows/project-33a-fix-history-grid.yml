@@ -1,0 +1,71 @@
+name: Project-33A fix History grid initialization
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-fix-history-grid.yml"
+permissions:
+  contents: write
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup and fix history grid selector inside authoritative ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re,collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          target="staging/Additional-Admin-Dashboard.html"
+          backup="backups/Additional-Admin-Dashboard-before-history-grid-fix-20261224.html"
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip(): raise SystemExit("Source ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          if target not in entries: raise SystemExit("Canonical dashboard missing")
+          if backup in entries: raise SystemExit("History grid backup already exists; refusing overwrite")
+          info,raw=entries[target]
+          html=raw.decode("utf-8-sig")
+          old="const root=$('history');const grid=root.querySelector('.history-grid');grid.replaceChildren();"
+          new="const root=$('history');const grid=root?.nextElementSibling;if(!grid||!grid.classList.contains('history-grid'))throw Error('History grid missing');grid.replaceChildren();"
+          if html.count(old)!=1: raise SystemExit("Expected one renderHistory selector; found "+str(html.count(old)))
+          if 'id="systemNotice"' not in html or 'id="userName"' not in html: raise SystemExit("Phase 2 DOM repair missing")
+          entries[backup]=(ZipInfo(backup),raw)
+          entries[target]=(info,html.replace(old,new,1).encode("utf-8"))
+          tmp=archive.with_suffix(".history-grid.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(entry,data) in entries.items(): zout.writestr(entry,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip(): raise SystemExit("Patched ZIP integrity failure")
+              patched=check.read(target).decode("utf-8-sig")
+              if old in patched or new not in patched: raise SystemExit("History grid selector patch verification failed")
+              ids=re.findall(r'\bid=["\']([^"\']+)["\']',patched)
+              dup=[k for k,v in collections.Counter(ids).items() if v>1]
+              if dup: raise SystemExit("Duplicate IDs: "+repr(dup))
+              Path("/tmp/project33a-child-inline.js").write_text("\n;\n".join(re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',patched,re.I)),encoding="utf-8")
+              print("BACKUP_CREATED",backup,"BYTES",len(raw))
+              print("HISTORY_GRID_SELECTOR","PASS")
+              print("DOM_ID_DUPLICATES","PASS")
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+          node --check /tmp/project33a-child-inline.js
+      - name: Commit corrected ZIP on isolated audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Fix Additional Admin history grid initialization"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload patched Project-33A ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-History-Grid-Fix
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
