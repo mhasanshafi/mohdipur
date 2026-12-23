@@ -61,6 +61,10 @@ jobs:
             const page=await context.newPage();
             const pageErrors=[];
             const calls=[];
+            const pendingStaffRequests=[
+              {id:77,full_name:"QA Staff Approve",job_role:"staff",username:"qa-approve",email:"approve@example.test",requested_permissions_json:"[\"team.members.view\"]"},
+              {id:78,full_name:"QA Staff Reject",job_role:"staff",username:"qa-reject",email:"reject@example.test",requested_permissions_json:"[\"team.members.view\"]"}
+            ];
             page.on("pageerror",e=>{pageErrors.push(e.message);console.log("PAGE_ERROR",e.message)});
             page.on("requestfailed",r=>console.log("REQUEST_FAILED",r.url(),r.failure()?.errorText));
             await page.route("**/*",async route=>{
@@ -75,7 +79,11 @@ jobs:
               }else if(p==="/api/admin/staff-assignments"&&method==="GET"){
                 data={success:true,staff:[{id:1,full_name:"QA Manager",job_role:"manager"},{id:2,full_name:"QA Staff",job_role:"staff"}],assignments:[{manager_staff_id:1,member_staff_id:2,manager_name:"QA Manager",member_name:"QA Staff",job_role:"staff"}]};
               }else if(p==="/api/admin/staff-access-requests"&&method==="GET"){
-                data={success:true,requests:[],permissions:{}};
+                data={success:true,requests:[...pendingStaffRequests],permissions:{}};
+              }else if(p.startsWith("/api/admin/staff-access-requests/")&&method==="PATCH"){
+                const body=req.postDataJSON(),id=Number(p.split("/").pop());calls.push({path:p,method,body});
+                const idx=pendingStaffRequests.findIndex(x=>x.id===id);if(idx>=0)pendingStaffRequests.splice(idx,1);
+                data={success:true,message:"QA staff request reviewed"};
               }else if(p==="/api/admin/access-requests"&&method==="POST"){
                 const body=req.postDataJSON();calls.push({path:p,method,body});data={success:true,message:"QA request accepted"};
               }else if(p==="/api/admin/staff-assignments"&&method==="POST"){
@@ -109,7 +117,9 @@ jobs:
             console.log("PROFILE_BUTTON PASS");
 
             assert.equal(await page.locator(".history-grid a").count(),4);
-            console.log("HISTORY_GRID_RENDER PASS");
+            const historyTargets=await page.locator(".history-grid a").evaluateAll(links=>links.map(a=>a.getAttribute("href")));
+            for(const href of historyTargets){const target=path.join(root,href.split("?")[0]);assert.ok(fs.existsSync(target),"missing History target: "+href);}
+            console.log("HISTORY_GRID_RENDER_AND_TARGET_FILES PASS",historyTargets);
             for (const size of [{width:1280,height:900},{width:768,height:1024},{width:390,height:844}]) {
               await page.setViewportSize(size);
               const width=await page.evaluate(()=>document.documentElement.scrollWidth);
@@ -129,6 +139,9 @@ jobs:
             assert.match(await page.locator("body").innerText(),/Security:/);
             console.log("LANGUAGE_TOGGLE PASS");
 
+            await page.locator("#requestAccessInline").click();
+            await page.locator("#cancelAccess").click();
+            console.log("INLINE_ACCESS_REQUEST_AND_CANCEL PASS");
             await page.locator("#requestAccess").click();
             await page.locator('input[value="pages.earnings.view"]').check();
             await page.locator("#sendAccess").click();
@@ -137,6 +150,20 @@ jobs:
             assert.deepEqual(accessCall.body.permissions,["pages.earnings.view"]);
             console.log("ACCESS_REQUEST_SUBMISSION_UI PASS");
 
+            const staffReqLoad=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests")&&r.request().method()==="GET");
+            await page.locator("#staffAccessOpen").click();
+            await staffReqLoad;
+            assert.equal(await page.locator("#staffRequests button").filter({hasText:"Approve"}).count(),2);
+            const afterApprove=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests/77")&&r.request().method()==="PATCH");
+            await page.locator("#staffRequests button").filter({hasText:"Approve"}).first().click();
+            await afterApprove;
+            const afterApproveReload=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests")&&r.request().method()==="GET");
+            await afterApproveReload;
+            const afterReject=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests/78")&&r.request().method()==="PATCH");
+            await page.locator("#staffRequests button").filter({hasText:"Reject"}).first().click();
+            await afterReject;
+            assert.deepEqual(calls.filter(x=>x.path.includes("/api/admin/staff-access-requests/")).map(x=>x.body.status),["approved","rejected"]);
+            console.log("STAFF_ACCESS_REQUEST_APPROVE_REJECT_UI PASS");
             const teamReload=page.waitForResponse(r=>r.url().includes("/api/admin/staff-assignments")&&r.request().method()==="GET");
             await page.locator("#staffAssignOpen").click();
             await teamReload;
