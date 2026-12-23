@@ -1,0 +1,53 @@
+name: Project-33A Phase 1 evidence audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase1-audit.yml"
+permissions:
+  contents: read
+jobs:
+  phase1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Project-33A and inspect phase-one evidence
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          names=[x.filename for x in z.infolist() if not x.is_dir()]
+          print("ZIP_INTEGRITY", z.testzip() is None, "FILES",len(names))
+          for p in ["docs/PROJECT-32-FULL-AUDIT-BN.md","PROJECT-WORKSPACE-INDEX.json","staging/README.md","README-Additional-Admin-Dashboard-NEW.txt","RECOVERY-REPORT-BN.md","ADD-STAFF-HISTORY-API.ps1"]:
+              if p in names:
+                  print("\\n===== FILE:",p,"=====")
+                  print(z.read(p).decode("utf-8-sig","replace")[:30000])
+          html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig","replace")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig","replace")
+          ids=set(re.findall(r'\\bid=["\\']([^"\\']+)["\\']',html))
+          refs=set(re.findall(r'\\$\\(["\\']([^"\\']+)["\\']\\)',html))
+          print("\\nMISSING_DOM_IDS", sorted(refs-ids))
+          print("STAFF_HISTORY_HTML_PRESENT", "staging/staff-history.html" in names)
+          print("STAFF_HISTORY_API_PRESENT", "/api/admin/staff-history" in worker)
+          print("CSS_INVALID_FONT", "font:600 13px inherit" in html)
+          print("PROTOTYPE_WARNING_PRESENT", "standalone design prototype" in html)
+          print("HTML_LINES",len(html.splitlines()),"WORKER_LINES",len(worker.splitlines()))
+          for term in ["staff_account_audit_events","admin_audit_log","/api/auth/login","/api/auth/logout","staff-team-assignments","staff-assignments"]:
+              print("WORKER_TERM",term,worker.count(term))
+          PY
+      - name: Run existing Project-33A verification scripts
+        shell: bash
+        run: |
+          for f in scripts/*.mjs; do
+            echo "===== SCRIPT $f ====="
+            node "$f" || echo "SCRIPT_EXIT_CODE=$?"
+          done
+      - name: Upload phase-one audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-33a-phase1-audit
+          path: |
+            scripts/
+          if-no-files-found: error
