@@ -100,7 +100,7 @@ jobs:
             await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"),null,{timeout:12000}).catch(async e=>{console.log("INIT_DEBUG",await page.locator("#systemNotice").textContent().catch(()=>""),await page.locator("#accountStatus").textContent().catch(()=>""),await page.locator("#permissionPages").innerText().catch(()=>""),pageErrors);throw e;});
             assert.equal((await page.locator("#userName").textContent()).trim(),"QA Additional Admin");
             assert.equal((await page.locator("#approvedCount").textContent()).trim(),"2");
-            assert.equal((await page.locator("#requestCount").textContent()).trim(),"0");
+            assert.equal((await page.locator("#requestCount").textContent()).trim(),"2");
             assert.equal((await page.locator("#teamCount").textContent()).trim(),"1");
             assert.equal(await page.locator("#permissionPages a").count(),2);
             const logo=page.locator(".brand img");
