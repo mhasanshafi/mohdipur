@@ -32,6 +32,55 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+
+      - name: Inspect Additional Admin access workflow files
+        shell: python
+        run: |
+          import pathlib
+          import re
+          import sys
+          import zipfile
+
+          archive = pathlib.Path("Last Updated Project-32B.zip")
+          expected = {
+              "additional-admin-dashboard.html": "Additional Admin dashboard",
+              "admin-dashboard.html": "Super Admin dashboard",
+              "company-profit.html": "Company Profit & Loss page",
+              "payroll-management.html": "Payroll Management page",
+          }
+          with zipfile.ZipFile(archive) as zf:
+              names = [n for n in zf.namelist() if not n.endswith("/")]
+              lowered = {n.lower(): n for n in names}
+              for filename, label in expected.items():
+                  matches = [n for n in names if n.lower().endswith(filename)]
+                  print(f"{label}: " + (", ".join(matches) if matches else "NOT FOUND"))
+
+              admin_matches = [n for n in names if n.lower().endswith("additional-admin-dashboard.html")]
+              super_matches = [n for n in names if n.lower().endswith("admin-dashboard.html") and not n.lower().endswith("additional-admin-dashboard.html")]
+              candidates = admin_matches + super_matches
+              patterns = {
+                  "request/access API references": r"/api/[^\\"'\s<>]*(?:access|permission)[^\\"'\s<>]*",
+                  "approve action": r"approve",
+                  "reject action": r"reject",
+                  "refresh access control": r"refresh\s+access|refreshaccess",
+                  "profit page reference": r"company-profit\.html",
+                  "payroll page reference": r"payroll-management\.html",
+              }
+              for path in candidates:
+                  raw = zf.read(path)
+                  text = raw.decode("utf-8", errors="replace")
+                  print(f"\n--- {path} ({len(raw)} bytes) ---")
+                  for label, pattern in patterns.items():
+                      found = re.findall(pattern, text, flags=re.I)
+                      print(f"{label}: {len(found)} match(es)")
+                      for item in found[:8]:
+                          print("  " + item[:220])
+
+              if not admin_matches:
+                  sys.exit("ERROR: Additional Admin dashboard HTML was not found.")
+              if not super_matches:
+                  sys.exit("ERROR: Super Admin dashboard HTML was not found.")
+
       - name: Verify ZIP integrity and safe paths
         shell: python
         run: |
