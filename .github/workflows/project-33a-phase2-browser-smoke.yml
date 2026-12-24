@@ -513,7 +513,7 @@ jobs:
               if(method==="OPTIONS"){await route.fulfill({status:204,headers});return;}
               let data={success:true};
               if(p==="/api/auth/login"&&method==="POST"){entryLoginPayload=req.postDataJSON();data={success:true,token:"QA-ENTRY-TOKEN"};}
-              else if(p==="/api/auth/me"&&method==="GET"){data={success:true,user:entryUser};}
+              else if(p==="/api/auth/me"&&method==="GET"){data={success:true,user:entryUser,profile:entryUser};}
               else if(p==="/api/admin/staff-assignments"&&method==="GET"){data={success:true,staff:[],assignments:[]};}
               else if(p==="/api/admin/staff-access-requests"&&method==="GET"){data={success:true,requests:[],permissions:{}};}
               else if(p==="/api/admin/access-requests"&&method==="GET"){data={success:true,requests:[]};}
@@ -534,7 +534,10 @@ jobs:
             await Promise.all([loginTab.waitForURL(/admin-dashboard\.html$/),loginTab.locator("#loginButton").click()]);
             assert.equal(entryLoginPayload?.identifier,"qa-entry@example.test");
             assert.equal(await loginTab.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),"QA-ENTRY-TOKEN");
-            await loginTab.waitForFunction(()=>[...document.querySelectorAll("iframe")].some(f=>f.getAttribute("src")==="Additional-Admin-Dashboard.html"));
+            await loginTab.waitForTimeout(1200);
+            const parentFrameInfo=await loginTab.locator("iframe").evaluateAll(fs=>fs.map(f=>({src:f.getAttribute("src"),visible:!!(f.offsetWidth||f.offsetHeight||f.getClientRects().length)})));
+            console.log("LOGIN_E2E_PARENT_FRAME_STATE",loginTab.url(),await loginTab.locator("body").getAttribute("class"),parentFrameInfo);
+            assert.ok(parentFrameInfo.some(f=>f.src==="Additional-Admin-Dashboard.html"),"Additional Admin iframe not rendered after login");
             const additionalFrame=loginTab.frames().find(f=>f.url().includes("Additional-Admin-Dashboard.html"));
             assert.ok(additionalFrame,"Additional Admin iframe not loaded after normal login");
             await additionalFrame.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
