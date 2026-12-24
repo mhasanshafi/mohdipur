@@ -1,4 +1,4 @@
-name: Project-33A Phase 10 Homepage to Login flow inspection
+name: Project-33A Phase 10 Homepage to Login flow inspection — Final validation
 on:
   push:
     branches:
