@@ -539,7 +539,11 @@ jobs:
             assert.ok(await entryHome.locator("#loginLink").isVisible(),"Homepage Login link missing");
             const [loginTab]=await Promise.all([entryContext.waitForEvent("page"),entryHome.locator("#loginLink").click()]);
             await loginTab.waitForURL(/login\.html$/);
+            await loginTab.locator("#identifier").click();
+            await loginTab.waitForFunction(()=>document.getElementById("identifier")&&!document.getElementById("identifier").readOnly);
             await loginTab.locator("#identifier").fill("qa-entry@example.test");
+            await loginTab.locator("#password").click();
+            await loginTab.waitForFunction(()=>document.getElementById("password")&&!document.getElementById("password").readOnly);
             await loginTab.locator("#password").fill("QA-Only-Password");
             await Promise.all([loginTab.waitForURL(/admin-dashboard\.html$/),loginTab.locator("#loginButton").click()]);
             assert.equal(entryLoginPayload?.identifier,"qa-entry@example.test");
