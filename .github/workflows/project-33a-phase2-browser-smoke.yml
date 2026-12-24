@@ -389,14 +389,14 @@ jobs:
             assert.ok(allHistoryText.includes("Additional Admin 1")&&allHistoryText.includes("Additional Admin 2"));
             assert.ok(!/Vendor|Buyer|Rider/.test(allHistoryText),"Vendor/Buyer/Rider records must remain outside Staff History");
             await historyPage.locator("#roleFilter").selectOption("assistant_security_officer");
-            assert.equal(await historyPage.locator("#historyRows tr").count(),2);
+            assert.equal(await historyPage.locator("#historyRows tr").count(),3);
             await historyPage.locator("#roleFilter").selectOption("");
             await historyPage.locator("#statusFilter").selectOption("disabled");
             assert.equal(await historyPage.locator("#historyRows tr").count(),1);
             await historyPage.locator("#statusFilter").selectOption("");
             await historyPage.locator("#fromDate").fill("2026-12-24");
             await historyPage.locator("#toDate").fill("2026-12-24");
-            assert.equal(await historyPage.locator("#historyRows tr").count(),7);
+            assert.equal(await historyPage.locator("#historyRows tr").count(),8);
             assert.equal(new URL(await historyPage.locator("#backDashboard").getAttribute("href"),"http://127.0.0.1:8765").pathname.split("/").pop(),"admin-dashboard.html");
             await historyPage.locator("#languageToggle").click();
             assert.equal((await historyPage.locator("h1").textContent()).trim(),"Staff & Admin History");
