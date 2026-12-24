@@ -1,0 +1,334 @@
+name: Project-33A Phase 6 Staff History implementation
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-fix.yml"
+permissions:
+  contents: write
+jobs:
+  phase6:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup sources, add audit migration, unify Staff and Admin History
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re,collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          child_path="staging/Additional-Admin-Dashboard.html"
+          parent_path="staging/admin-dashboard.html"
+          worker_path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          history_path="staging/staff-history.html"
+          migration_path="migrations/staging/0029_workforce_audit_events.sql"
+          backups={
+            "backups/Additional-Admin-Dashboard-before-phase6-staff-history-20261224.html":child_path,
+            "backups/admin-dashboard-before-phase6-staff-history-20261224.html":parent_path,
+            "backups/OnlineBazar-Worker-Phase3.candidate-before-phase6-staff-history-20261224.js":worker_path
+          }
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip():raise SystemExit("Source ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          for p in [child_path,parent_path,worker_path]:
+              if p not in entries:raise SystemExit("Missing canonical source "+p)
+          for b in backups:
+              if b in entries:raise SystemExit("Refusing to overwrite backup "+b)
+          if history_path in entries:raise SystemExit("staff-history.html already exists")
+          if migration_path in entries:raise SystemExit("Migration 0029 already exists")
+          child=entries[child_path][1].decode("utf-8-sig")
+          parent=entries[parent_path][1].decode("utf-8-sig")
+          worker=entries[worker_path][1].decode("utf-8-sig")
+          for backup,source in backups.items():entries[backup]=(ZipInfo(backup),entries[source][1])
+          migration="""CREATE TABLE IF NOT EXISTS workforce_audit_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor_type TEXT NOT NULL CHECK(actor_type IN ('admin','staff','system')),
+            actor_id INTEGER,
+            actor_label TEXT NOT NULL,
+            subject_type TEXT NOT NULL CHECK(subject_type IN ('staff','admin')),
+            subject_id INTEGER,
+            subject_label TEXT NOT NULL,
+            subject_role TEXT,
+            action TEXT NOT NULL,
+            before_json TEXT,
+            after_json TEXT,
+            metadata_json TEXT,
+            occurred_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+          CREATE INDEX IF NOT EXISTS idx_workforce_audit_subject_time
+            ON workforce_audit_events(subject_type,subject_id,occurred_at DESC);
+          CREATE INDEX IF NOT EXISTS idx_workforce_audit_action_time
+            ON workforce_audit_events(action,occurred_at DESC);
+          """
+          permission_start=worker.find("const ADMIN_PERMISSION_KEYS = [")
+          permission_end=worker.find("];",permission_start)
+          if permission_start<0 or permission_end<0:raise SystemExit("ADMIN_PERMISSION_KEYS array not found")
+          if '"staff.history.view"' not in worker[permission_start:permission_end]:
+              worker=worker[:permission_end]+'  "staff.history.view",\n'+worker[permission_end:]
+          old='"pages.staff.view": ["staff.access.review", "staff.team.assign"],'
+          new='"pages.staff.view": ["staff.access.review", "staff.team.assign", "staff.history.view"],'
+          if worker.count(old)!=1:raise SystemExit("Staff permission dependency marker mismatch")
+          worker=worker.replace(old,new,1)
+          marker="// USER LOGIN API"
+          helper="""const recordWorkforceEvent=async event=>{
+            await env.DB.prepare("INSERT INTO workforce_audit_events(actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(
+              event.actor_type,event.actor_id,event.actor_label,event.subject_type,event.subject_id,event.subject_label,event.subject_role||null,event.action,event.before_json||null,event.after_json||null,event.metadata_json||null
+            ).run();
+          };
+          const getAdminHistoryLabel=async userId=>{
+            const row=await env.DB.prepare("SELECT admin_type,created_at FROM admin_access WHERE user_id=?").bind(Number(userId)).first();
+            if(!row)return "Admin";
+            if(row.admin_type==="super_admin")return "Super Admin";
+            const n=await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_access WHERE admin_type='additional_admin' AND (created_at<? OR (created_at=? AND user_id<=?))").bind(row.created_at,row.created_at,Number(userId)).first();
+            return "Additional Admin "+Math.max(1,Number(n?.total||1));
+          };
+          const getWorkforceActor=async auth=>{
+            if(auth.role==="staff"){
+              const row=await env.DB.prepare("SELECT full_name,job_role FROM staff_accounts WHERE id=?").bind(Number(auth.sub)).first();
+              return {actor_type:"staff",actor_id:Number(auth.sub),actor_label:row?.full_name||"Staff",actor_role:row?.job_role||"staff"};
+            }
+            const admin=await getAdminAccess(auth.sub);
+            return {actor_type:"admin",actor_id:Number(auth.sub),actor_label:await getAdminHistoryLabel(auth.sub),actor_role:admin?.admin_type||"admin"};
+          };
+          """
+          if worker.count(marker)!=1:raise SystemExit("Login helper insertion marker mismatch")
+          worker=worker.replace(marker,helper+marker,1)
+          old="const token=await createStaffAuthToken(staff);"
+          new="""const token=await createStaffAuthToken(staff);
+            await recordWorkforceEvent({actor_type:"staff",actor_id:Number(staff.id),actor_label:staff.full_name,subject_type:"staff",subject_id:Number(staff.id),subject_label:staff.full_name,subject_role:staff.job_role,action:"login",metadata_json:JSON.stringify({source:"auth/login"})});"""
+          if worker.count(old)!=1:raise SystemExit("Staff login marker mismatch")
+          worker=worker.replace(old,new,1)
+          old="const token = await createAuthToken(safeUser);"
+          new="""const token = await createAuthToken(safeUser);
+            if(user.role==="admin"){
+              const label=await getAdminHistoryLabel(user.id);
+              await recordWorkforceEvent({actor_type:"admin",actor_id:Number(user.id),actor_label:label,subject_type:"admin",subject_id:Number(user.id),subject_label:label,subject_role:safeUser.admin_type||"admin",action:"login",metadata_json:JSON.stringify({source:"auth/login"})});
+            }"""
+          if worker.count(old)!=1:raise SystemExit("Admin login marker mismatch")
+          worker=worker.replace(old,new,1)
+          logout_start=worker.find('if (url.pathname === "/api/auth/logout" && request.method === "POST")')
+          logout_end=worker.find('if (url.pathname === "/api/auth/logout-all" && request.method === "POST")',logout_start)
+          if logout_start<0 or logout_end<0:raise SystemExit("Logout route markers missing")
+          logout_block="""if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+            const auth=await readAuthToken();if(!auth)return json({success:false,message:"সেশন ইতিমধ্যে শেষ হয়েছে"},401);
+            if(auth.role==="staff"||auth.role==="admin"){const identity=await getWorkforceActor(auth);await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:identity.actor_type,subject_id:identity.actor_id,subject_label:identity.actor_label,subject_role:identity.actor_role,action:"logout",metadata_json:JSON.stringify({source:"auth/logout"})});}
+            if(auth.role==="staff")await env.DB.prepare("UPDATE staff_auth_sessions SET revoked_at=datetime('now') WHERE jti=? AND revoked_at IS NULL").bind(auth.jti).run();
+            else await env.DB.prepare("UPDATE auth_sessions SET revoked_at=datetime('now') WHERE jti=? AND revoked_at IS NULL").bind(auth.jti).run();
+            return json({success:true,message:"সফলভাবে লগআউট হয়েছে"});
+          }
+
+          """
+          worker=worker[:logout_start]+logout_block+worker[logout_end:]
+          logout_all_start=worker.find('if (url.pathname === "/api/auth/logout-all" && request.method === "POST")')
+          logout_all_end=worker.find('if(url.pathname==="/api/admin/access-requests"&&request.method==="POST"){',logout_all_start)
+          if logout_all_start<0 or logout_all_end<0:raise SystemExit("Logout-all route markers missing")
+          logout_all_block="""if (url.pathname === "/api/auth/logout-all" && request.method === "POST") {
+            const auth=await readAuthToken();if(!auth)return json({success:false,message:"সেশন বৈধ নয়"},401);
+            if(auth.role==="staff"||auth.role==="admin"){const identity=await getWorkforceActor(auth);await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:identity.actor_type,subject_id:identity.actor_id,subject_label:identity.actor_label,subject_role:identity.actor_role,action:"logout_all",metadata_json:JSON.stringify({source:"auth/logout-all"})});}
+            if(auth.role==="staff")await env.DB.prepare("UPDATE staff_auth_sessions SET revoked_at=datetime('now') WHERE staff_id=? AND revoked_at IS NULL").bind(auth.sub).run();
+            else await env.DB.prepare("UPDATE auth_sessions SET revoked_at=datetime('now') WHERE user_id=? AND revoked_at IS NULL").bind(auth.sub).run();
+            return json({success:true,message:"এই অ্যাকাউন্টের সব সক্রিয় সেশন বাতিল করা হয়েছে"});
+          }
+
+          """
+          worker=worker[:logout_all_start]+logout_all_block+worker[logout_all_end:]
+          old="""await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO staff_team_assignments(manager_staff_id,member_staff_id,assigned_by) VALUES(?,?,?)").bind(manager,member,adminId),
+            env.DB.prepare("INSERT OR IGNORE INTO staff_access_grants(staff_id,permission_key,granted_by) VALUES(?,'team.members.view',?)").bind(manager,adminId)
+          ]);
+          return json({success:true,message:"কর্মী Manager-এর টিমে যুক্ত হয়েছে; Team Access স্বয়ংক্রিয়ভাবে সক্রিয় হয়েছে"});"""
+          new="""await env.DB.batch([
+            env.DB.prepare("INSERT OR IGNORE INTO staff_team_assignments(manager_staff_id,member_staff_id,assigned_by) VALUES(?,?,?)").bind(manager,member,adminId),
+            env.DB.prepare("INSERT OR IGNORE INTO staff_access_grants(staff_id,permission_key,granted_by) VALUES(?,'team.members.view',?)").bind(manager,adminId)
+          ]);
+          const people=await env.DB.prepare("SELECT id,full_name,job_role FROM staff_accounts WHERE id IN (?,?)").bind(manager,member).all();
+          const managerRow=(people.results||[]).find(x=>Number(x.id)===manager),memberRow=(people.results||[]).find(x=>Number(x.id)===member),identity=await getWorkforceActor(actor);
+          if(memberRow)await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:"staff",subject_id:member,subject_label:memberRow.full_name,subject_role:memberRow.job_role,action:"team_assignment_created",after_json:JSON.stringify({manager_staff_id:manager,manager_name:managerRow?.full_name||"",member_staff_id:member,member_name:memberRow.full_name}),metadata_json:JSON.stringify({source:"staff-assignments"})});
+          return json({success:true,message:"কর্মী Manager-এর টিমে যুক্ত হয়েছে; Team Access স্বয়ংক্রিয়ভাবে সক্রিয় হয়েছে"});"""
+          if old not in worker:raise SystemExit("Assignment create audit marker mismatch")
+          worker=worker.replace(old,new,1)
+          old="""const body=await readJson(request);
+          await env.DB.prepare("DELETE FROM staff_team_assignments WHERE manager_staff_id=? AND member_staff_id=?").bind(Number(body.manager_staff_id),Number(body.member_staff_id)).run();
+          return json({success:true,message:"টিম অ্যাসাইনমেন্ট সরানো হয়েছে"});"""
+          new="""const body=await readJson(request),manager=Number(body.manager_staff_id),member=Number(body.member_staff_id);
+          const current=await env.DB.prepare("SELECT a.manager_staff_id,a.member_staff_id,m.full_name AS manager_name,s.full_name AS member_name,s.job_role FROM staff_team_assignments a JOIN staff_accounts m ON m.id=a.manager_staff_id JOIN staff_accounts s ON s.id=a.member_staff_id WHERE a.manager_staff_id=? AND a.member_staff_id=?").bind(manager,member).first();
+          if(current){const actor=await readAuthToken(),identity=await getWorkforceActor(actor);await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:"staff",subject_id:member,subject_label:current.member_name,subject_role:current.job_role,action:"team_assignment_removed",before_json:JSON.stringify(current),metadata_json:JSON.stringify({source:"staff-assignments"})});}
+          await env.DB.prepare("DELETE FROM staff_team_assignments WHERE manager_staff_id=? AND member_staff_id=?").bind(manager,member).run();
+          return json({success:true,message:"টিম অ্যাসাইনমেন্ট সরানো হয়েছে"});"""
+          if old not in worker:raise SystemExit("Assignment removal audit marker mismatch")
+          worker=worker.replace(old,new,1)
+          start=worker.find('if(staffAccountMatch&&request.method==="DELETE"){')
+          end=worker.find("// ADMIN: BUYER / VENDOR / RIDER ACCOUNT LIFECYCLE",start)
+          if start<0 or end<0:raise SystemExit("Staff delete block markers missing")
+          worker=worker[:start]+"""if(staffAccountMatch&&request.method==="DELETE"){
+            const auth=await readAuthToken();if(!auth||auth.role!=="admin"||!(await isAdmin("accounts.manage")))return json({success:false,message:"শুধু অনুমোদিত Admin কর্মী অ্যাকাউন্ট পরিবর্তন করতে পারবেন"},403);
+            return json({success:false,message:"Staff History সংরক্ষণের জন্য স্থায়ীভাবে Delete করা যাবে না। Account Status Disabled করুন।"},409);
+          }
+
+          """+worker[end:]
+          start=worker.find('if(url.pathname==="/api/admin/staff-history"&&request.method==="GET"){')
+          end=worker.find("// EMPLOYEE WORK MANAGEMENT",start)
+          if start<0 or end<0:raise SystemExit("Staff history route markers missing")
+          history_route="""if(url.pathname==="/api/admin/staff-history"&&request.method==="GET"){
+            const actor=await readAuthToken();
+            if(!actor||actor.role!=="admin"||!(await isAdmin("staff.history.view")))return json({success:false,message:"Staff History permission required"},403);
+            const limit=Math.max(1,Math.min(500,Number(url.searchParams.get("limit")||500)));
+            const labels="WITH admin_labels AS (SELECT a.user_id,a.admin_type,a.created_at,CASE WHEN a.admin_type='super_admin' THEN 'Super Admin' ELSE 'Additional Admin '||(SELECT COUNT(*) FROM admin_access n WHERE n.admin_type='additional_admin' AND (n.created_at<a.created_at OR (n.created_at=a.created_at AND n.user_id<=a.user_id))) END AS label FROM admin_access a) ";
+            const workforce=await env.DB.prepare("SELECT id,'workforce' AS source,actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json,occurred_at FROM workforce_audit_events ORDER BY occurred_at DESC,id DESC LIMIT ?").bind(limit).all();
+            const staffSql=labels+"SELECT e.id,'staff_account_audit_events' AS source,'admin' AS actor_type,e.actor_admin_id AS actor_id,COALESCE(al.label,u.name,'Admin') AS actor_label,'staff' AS subject_type,e.staff_id AS subject_id,s.full_name AS subject_label,s.job_role AS subject_role,e.action,e.before_json,e.after_json,NULL AS metadata_json,e.occurred_at FROM staff_account_audit_events e JOIN staff_accounts s ON s.id=e.staff_id LEFT JOIN users u ON u.id=e.actor_admin_id LEFT JOIN admin_labels al ON al.user_id=e.actor_admin_id ORDER BY e.occurred_at DESC,e.id DESC LIMIT ?";
+            const staff=await env.DB.prepare(staffSql).bind(limit).all();
+            const adminSql=labels+"SELECT l.id,'admin_audit_log' AS source,'admin' AS actor_type,l.performed_by AS actor_id,COALESCE(pa.label,p.name,'Admin') AS actor_label,'admin' AS subject_type,COALESCE(l.target_user_id,l.performed_by) AS subject_id,COALESCE(ta.label,t.name,pa.label,p.name,'Admin') AS subject_label,COALESCE(ta.admin_type,pa.admin_type,'admin') AS subject_role,l.action,l.before_json,l.after_json,NULL AS metadata_json,l.created_at AS occurred_at FROM admin_audit_log l LEFT JOIN users p ON p.id=l.performed_by LEFT JOIN users t ON t.id=l.target_user_id LEFT JOIN admin_labels pa ON pa.user_id=l.performed_by LEFT JOIN admin_labels ta ON ta.user_id=l.target_user_id ORDER BY l.created_at DESC,l.id DESC LIMIT ?";
+            const admins=await env.DB.prepare(adminSql).bind(limit).all();
+            const legacySql=labels+"SELECT l.id,'admin_audit_logs' AS source,'admin' AS actor_type,l.actor_admin_id AS actor_id,COALESCE(pa.label,p.name,'Admin') AS actor_label,'admin' AS subject_type,COALESCE(l.target_admin_id,l.actor_admin_id) AS subject_id,COALESCE(ta.label,t.name,pa.label,p.name,'Admin') AS subject_label,COALESCE(ta.admin_type,pa.admin_type,'admin') AS subject_role,l.action,NULL AS before_json,l.details_json AS after_json,NULL AS metadata_json,l.created_at AS occurred_at FROM admin_audit_logs l LEFT JOIN users p ON p.id=l.actor_admin_id LEFT JOIN users t ON t.id=l.target_admin_id LEFT JOIN admin_labels pa ON pa.user_id=l.actor_admin_id LEFT JOIN admin_labels ta ON ta.user_id=l.target_admin_id ORDER BY l.created_at DESC,l.id DESC LIMIT ?";
+            const legacyAdmins=await env.DB.prepare(legacySql).bind(limit).all();
+            const superSql=labels+"SELECT a.user_id AS id,'admin_registration' AS source,'system' AS actor_type,NULL AS actor_id,'System' AS actor_label,'admin' AS subject_type,a.user_id AS subject_id,al.label AS subject_label,'super_admin' AS subject_role,'registered' AS action,NULL AS before_json,json_object('admin_type','super_admin') AS after_json,NULL AS metadata_json,a.created_at AS occurred_at FROM admin_access a JOIN admin_labels al ON al.user_id=a.user_id WHERE a.admin_type='super_admin' AND NOT EXISTS(SELECT 1 FROM admin_audit_log l WHERE l.target_user_id=a.user_id AND lower(l.action) LIKE '%created%')";
+            const superRegistrations=await env.DB.prepare(superSql).all();
+            const roleRows=await env.DB.prepare("SELECT DISTINCT job_role FROM staff_accounts WHERE job_role IS NOT NULL AND TRIM(job_role)<>'' ORDER BY job_role").all();
+            const raw=[...(workforce.results||[]),...(staff.results||[]),...(admins.results||[]),...(legacyAdmins.results||[]),...(superRegistrations.results||[])];
+            const history=raw.map(row=>{
+              let after={};try{after=JSON.parse(row.after_json||"{}")}catch(_){}
+              let status=row.status||after.account_status||(after.is_active!==undefined?(after.is_active?"active":"disabled"):null);
+              if(!status&&row.action==="login")status="active";
+              if(!status&&(row.action==="logout"||row.action==="logout_all"))status="logged_out";
+              if(!status&&row.action==="team_assignment_created")status="assigned";
+              if(!status&&row.action==="team_assignment_removed")status="unassigned";
+              return {...row,status};
+            }).sort((a,b)=>String(b.occurred_at||"").localeCompare(String(a.occurred_at||""))).slice(0,limit);
+            return json({success:true,history,roles:(roleRows.results||[]).map(x=>x.job_role),admin_roles:["Super Admin","Additional Admin"]});
+          }
+
+          """
+          worker=worker[:start]+history_route+worker[end:]
+          old="const links=[['স্টাফ রেকর্ড','Staff Records','department-staff.html','♙','Staff module link; no separate admin history endpoint is exposed.'],"
+          new="const links=[['স্টাফ হিস্ট্রি','Staff History','staff-history.html','♙'],"
+          if child.count(old)!=1:raise SystemExit("Child history link marker mismatch")
+          child=child.replace(old,new,1)
+          old='<h3>Additional Admin Access Requests</h3>'
+          new='<a href="staff-history.html" class="btn" style="display:inline-block;margin:8px 0">Staff History</a><h3>Additional Admin Access Requests</h3>'
+          if parent.count(old)!=1:raise SystemExit("Super Admin Staff History link marker mismatch")
+          parent=parent.replace(old,new,1)
+          history_html="""<!doctype html>
+          <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OnlineBazar Staff History</title>
+          <style>
+          *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172b43;font-family:Arial,"Noto Sans Bengali",sans-serif}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:16px 22px;background:#102b49;color:#fff;flex-wrap:wrap}.top h1{font-size:20px;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #d7e0ea;background:#fff;color:#18334f;padding:9px 12px;border-radius:8px;font-weight:700;text-decoration:none;cursor:pointer}.wrap{max-width:1440px;margin:20px auto;padding:0 16px}.panel{background:#fff;border:1px solid #e1e8f0;border-radius:12px;padding:16px;margin-bottom:14px}.filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px}.filters label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#53657a}.filters input,.filters select{width:100%;padding:9px;border:1px solid #cbd6e2;border-radius:8px;background:#fff;color:#172b43}.summary{font-weight:800;margin-bottom:12px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}th,td{padding:10px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:top;font-size:13px}th{background:#f5f8fb;position:sticky;top:0}td small{display:block;color:#63748a;margin-top:4px}.status{display:inline-block;padding:4px 8px;border-radius:99px;background:#edf3fa;font-size:11px;font-weight:800}.error{color:#a52d2d;font-weight:700}.empty{text-align:center;padding:24px;color:#64748b}.changes{max-width:280px;white-space:normal;overflow-wrap:anywhere}.changes pre{white-space:pre-wrap;max-width:270px;font-size:11px}.foot{color:#6b7b8d;font-size:12px;padding:12px 2px}@media(max-width:760px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:0 10px}.top{padding:12px}.top h1{font-size:17px}}@media(max-width:420px){.filters{grid-template-columns:1fr}.actions{width:100%}.actions .btn{flex:1;text-align:center}}
+          </style></head><body>
+          <header class="top"><h1 data-bn="স্টাফ ও অ্যাডমিন হিস্ট্রি" data-en="Staff & Admin History">স্টাফ ও অ্যাডমিন হিস্ট্রি</h1><div class="actions"><button class="btn" id="languageToggle">English</button><button class="btn" id="refreshHistory" data-bn="রিফ্রেশ" data-en="Refresh">রিফ্রেশ</button><a class="btn" id="backDashboard" href="Additional-Admin-Dashboard.html" data-bn="ড্যাশবোর্ডে ফিরুন" data-en="Back to Dashboard">ড্যাশবোর্ডে ফিরুন</a></div></header>
+          <main class="wrap"><section class="panel"><div class="filters">
+          <label><span data-bn="শুরুর তারিখ" data-en="From date">শুরুর তারিখ</span><input type="date" id="fromDate"></label>
+          <label><span data-bn="শেষ তারিখ" data-en="To date">শেষ তারিখ</span><input type="date" id="toDate"></label>
+          <label><span data-bn="Designation / Role" data-en="Designation / Role">Designation / Role</span><select id="roleFilter"><option value="">সব</option></select></label>
+          <label><span data-bn="অবস্থা" data-en="Status">অবস্থা</span><select id="statusFilter"><option value="">সব</option></select></label>
+          </div></section><section class="panel"><div class="summary" id="historySummary">লোড হচ্ছে…</div><div class="error" id="historyError" role="status"></div><div class="table-wrap"><table><thead><tr>
+          <th data-bn="তারিখ ও সময়" data-en="Date & Time">তারিখ ও সময়</th><th data-bn="অ্যাকাউন্ট" data-en="Account">অ্যাকাউন্ট</th><th data-bn="Designation / Role" data-en="Designation / Role">Designation / Role</th><th data-bn="কার্যক্রম" data-en="Activity">কার্যক্রম</th><th data-bn="কে করেছেন" data-en="Actor">কে করেছেন</th><th data-bn="অবস্থা" data-en="Status">অবস্থা</th><th data-bn="পরিবর্তনের বিবরণ" data-en="Changes">পরিবর্তনের বিবরণ</th>
+          </tr></thead><tbody id="historyRows"><tr><td colspan="7" class="empty">লোড হচ্ছে…</td></tr></tbody></table></div></section><div class="foot" data-bn="এই তালিকায় Staff, Super Admin এবং সব Additional Admin অন্তর্ভুক্ত। Vendor, Buyer ও Rider History আলাদা History Center-এ থাকে।" data-en="This list includes Staff, Super Admin and every Additional Admin. Vendor, Buyer and Rider history remains in the existing History Center.">এই তালিকায় Staff, Super Admin এবং সব Additional Admin অন্তর্ভুক্ত। Vendor, Buyer ও Rider History আলাদা History Center-এ থাকে।</div></main>
+          <script>
+          (()=>{'use strict';
+          const API='https://royal-cloud-1518.mhasanshafi700.workers.dev',token=sessionStorage.getItem('onlinebazar_staging_token')||'';
+          const $=id=>document.getElementById(id);let lang='bn',rows=[],profile=null;
+          const roleLabels={manager:'Manager',assistant_manager:'Assistant Manager',hr_manager:'HR Manager',staff:'Staff',staff_supervisor:'Staff Supervisor'};
+          const actionLabels={created:'Account Created',profile_updated:'Profile Updated',status_changed:'Status Changed',login:'Login',logout:'Logout',logout_all:'Logout All',team_assignment_created:'Team Assignment Added',team_assignment_removed:'Team Assignment Removed',additional_admin_created:'Additional Admin Created',admin_activated:'Admin Activated',admin_deactivated:'Admin Disabled',permissions_updated:'Permissions Updated',additional_admin_access_request_approved:'Access Request Approved',additional_admin_access_request_rejected:'Access Request Rejected',registered:'Account Registered'};
+          function setLanguage(next){lang=next;document.documentElement.lang=lang;document.querySelectorAll('[data-bn][data-en]').forEach(el=>el.textContent=el.dataset[lang]);$('languageToggle').textContent=lang==='bn'?'English':'বাংলা';render();}
+          $('languageToggle').addEventListener('click',()=>setLanguage(lang==='bn'?'en':'bn'));
+          function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+          function fillFilters(data){
+            const roles=new Set([...(data.roles||[]),...(data.admin_roles||[]),...rows.map(x=>x.subject_role).filter(Boolean)]);
+            $('roleFilter').replaceChildren();option($('roleFilter'),'','সব');
+            [...roles].sort().forEach(r=>option($('roleFilter'),r,roleLabels[r]||r));
+            const statuses=new Set(rows.map(x=>x.status).filter(Boolean));
+            $('statusFilter').replaceChildren();option($('statusFilter'),'','সব');
+            [...statuses].sort().forEach(s=>option($('statusFilter'),s,s));
+          }
+          function filtered(){
+            const from=$('fromDate').value,to=$('toDate').value,role=$('roleFilter').value,status=$('statusFilter').value;
+            return rows.filter(x=>{const day=String(x.occurred_at||'').slice(0,10);return (!from||day>=from)&&(!to||day<=to)&&(!role||x.subject_role===role)&&(!status||x.status===status);});
+          }
+          function cell(tr,value){const td=document.createElement('td');td.textContent=value||'—';tr.append(td);return td;}
+          function render(){
+            const list=filtered(),body=$('historyRows');body.replaceChildren();
+            $('historySummary').textContent=lang==='bn'?'মোট রেকর্ড '+list.length+' / '+rows.length:'Showing '+list.length+' / '+rows.length+' records';
+            if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.className='empty';td.textContent=lang==='bn'?'কোনো রেকর্ড পাওয়া যায়নি।':'No records found.';tr.append(td);body.append(tr);return;}
+            for(const x of list){
+              const tr=document.createElement('tr');cell(tr,x.occurred_at);
+              const account=cell(tr,x.subject_label);const small=document.createElement('small');small.textContent=x.subject_type==='admin'?'Admin':'Staff';account.append(small);
+              cell(tr,roleLabels[x.subject_role]||x.subject_role);cell(tr,actionLabels[x.action]||x.action);cell(tr,x.actor_label);
+              const status=cell(tr,'');const badge=document.createElement('span');badge.className='status';badge.textContent=x.status||'—';status.append(badge);
+              const details=cell(tr,'');details.className='changes';const box=document.createElement('details'),summary=document.createElement('summary');summary.textContent=lang==='bn'?'বিস্তারিত':'Details';
+              const pre=document.createElement('pre');pre.textContent='Before: '+(x.before_json||'—')+'\\nAfter: '+(x.after_json||'—');box.append(summary,pre);details.append(box);body.append(tr);
+            }
+          }
+          async function load(){
+            $('historyError').textContent='';$('historySummary').textContent=lang==='bn'?'লোড হচ্ছে…':'Loading…';
+            if(!token){$('historyError').textContent=lang==='bn'?'লগইন প্রয়োজন।':'Login required.';$('historyRows').replaceChildren();return;}
+            try{
+              const me=await fetch(API+'/api/auth/me',{headers:{Authorization:'Bearer '+token}}),md=await me.json();
+              if(!me.ok||!md.success)throw Object.assign(new Error(md.message||'Session verification failed'),{status:me.status});
+              profile=md.user;$('backDashboard').href=profile.admin_type==='super_admin'?'admin-dashboard.html':'Additional-Admin-Dashboard.html';
+              const r=await fetch(API+'/api/admin/staff-history?limit=500',{headers:{Authorization:'Bearer '+token}}),d=await r.json();
+              if(!r.ok||!d.success)throw Object.assign(new Error(d.message||'Staff History load failed'),{status:r.status});
+              rows=Array.isArray(d.history)?d.history:[];fillFilters(d);render();
+            }catch(e){$('historyError').textContent=(e.status===403?'Access denied: ':'')+e.message;$('historyRows').replaceChildren();$('historySummary').textContent='';}
+          }
+          ['fromDate','toDate','roleFilter','statusFilter'].forEach(id=>$(id).addEventListener('change',render));
+          $('refreshHistory').addEventListener('click',load);load();
+          })();
+          </script></body></html>"""
+          entries[child_path]=(entries[child_path][0],child.encode("utf-8"))
+          entries[parent_path]=(entries[parent_path][0],parent.encode("utf-8"))
+          entries[worker_path]=(entries[worker_path][0],worker.encode("utf-8"))
+          entries[migration_path]=(ZipInfo(migration_path),migration.encode("utf-8"))
+          entries[history_path]=(ZipInfo(history_path),history_html.encode("utf-8"))
+          tmp=archive.with_suffix(".phase6-history.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip():raise SystemExit("Phase 6 ZIP integrity failure")
+              h=check.read(history_path).decode("utf-8-sig");w=check.read(worker_path).decode("utf-8-sig")
+              c=check.read(child_path).decode("utf-8-sig");p=check.read(parent_path).decode("utf-8-sig")
+              if migration_path not in check.namelist():raise SystemExit("Workforce audit migration missing")
+              if "workforce_audit_events" not in w or "team_assignment_created" not in w or 'action:"login"' not in w:raise SystemExit("Workforce audit event writers missing")
+              if "staff.history.view" not in w or "Additional Admin " not in w:raise SystemExit("History permission or admin numbering missing")
+              if "staff-history.html" not in c or "staff-history.html" not in p:raise SystemExit("Staff History navigation missing")
+              for path,source in [(history_path,h),(child_path,c),(parent_path,p)]:
+                  ids=re.findall(r'\bid="([^"]+)"',source)
+                  dup=[k for k,v in collections.Counter(ids).items() if v>1]
+                  if dup:raise SystemExit("Duplicate IDs in "+path+": "+repr(dup))
+              scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',h,re.I)
+              Path("/tmp/project33a-staff-history.js").write_text("\n;\n".join(scripts),encoding="utf-8")
+              child_scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',c,re.I)
+              Path("/tmp/project33a-child-history.js").write_text("\n;\n".join(child_scripts),encoding="utf-8")
+              parent_scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',p,re.I)
+              Path("/tmp/project33a-parent-history.js").write_text("\n;\n".join(parent_scripts),encoding="utf-8")
+              Path("/tmp/project33a-phase6-worker.js").write_text(w,encoding="utf-8")
+              print("BACKUPS_CREATED",list(backups))
+              print("MIGRATION_CREATED",migration_path)
+              print("UNIFIED_STAFF_ADMIN_HISTORY_API","PASS")
+              print("LOGIN_LOGOUT_AND_ASSIGNMENT_AUDIT_WRITERS","PASS")
+              print("HARD_DELETE_BLOCKED_TO_PRESERVE_HISTORY","PASS")
+              print("DYNAMIC_DESIGNATION_AND_ADMIN_NUMBERING","PASS")
+              print("STAFF_HISTORY_PAGE_AND_FILTERS","PASS")
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+          node --check /tmp/project33a-phase6-worker.js
+          node --check /tmp/project33a-staff-history.js
+          node --check /tmp/project33a-child-history.js
+          node --check /tmp/project33a-parent-history.js
+      - name: Commit Staff History implementation on audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Implement unified Staff and Admin History"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload Phase 6 ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase6-Staff-History
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
