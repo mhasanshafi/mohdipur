@@ -22,6 +22,10 @@ jobs:
           worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
           names=[n for n in z.namelist() if n.endswith(".sql")]
           print("MIGRATION_FILES",sorted(names))
+          for term in ["if (url.pathname === \"/api/auth/login\"","if (url.pathname === \"/api/auth/me\"","if (url.pathname === \"/api/auth/logout\"","if (url.pathname === \"/api/admin/profile\"","/api/admin/profile","/api/auth/profile","staffAccountMatch&&request.method===\"POST\"","staffAccountMatch&&request.method===\"PATCH\""]:
+            positions=[m.start() for m in re.finditer(re.escape(term),worker)]
+            print("DEEP_ROUTE_POSITIONS",term,positions)
+            for pos in positions[-2:]:print("DEEP_ROUTE_CONTEXT",term,worker[pos:pos+9000].replace(chr(10)," "))
           for source_name,source,terms in [
             ("CHILD",html,["function renderHistory","staff-history.html","department-staff.html"]),
             ("WORKER",worker,["/api/admin/staff-history","/api/auth/login","/api/auth/logout","/api/admin/staff-accounts","/api/admin/staff-assignments","/api/admin/admin-users","/api/admin/admin-audit-log","staff_account_audit_events","INSERT INTO admin_audit_log","profile-history"])
