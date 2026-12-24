@@ -101,3 +101,5 @@ jobs:
           git add Project-34-Updated-3-History-Fixed-Default-Scroll-Popup-Logo-Fixed.zip
           git commit -m "Add verified Project-34 scroll popup and logo fixes"
           git push origin project-34-scroll-popup-logo-fixes
+
+# Trigger the isolated build on this branch only.
