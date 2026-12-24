@@ -1,0 +1,90 @@
+name: Project-33A Phase 7 History Center link corrections
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase7-fix.yml"
+permissions:
+  contents: write
+jobs:
+  phase7:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup Child Dashboard and correct existing History Center kinds and permissions
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          child_path="staging/Additional-Admin-Dashboard.html"
+          backup="backups/Additional-Admin-Dashboard-before-phase7-history-center-links-20261224.html"
+          with ZipFile(archive,"r") as zin:
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+              if zin.testzip():raise SystemExit("ZIP integrity failure")
+          if child_path not in entries or backup in entries:raise SystemExit("Child Dashboard missing or backup exists")
+          child=entries[child_path][1].decode("utf-8-sig")
+          start=child.find("function renderHistory(){")
+          end=child.find("async function loadTeam(){",start)
+          if start<0 or end<0:raise SystemExit("renderHistory function boundary mismatch")
+          new="""function renderHistory(){
+            const permissions=new Set(Array.isArray(profile?.permissions)?profile.permissions:[]);
+            const superAdmin=profile?.admin_type==="super_admin";
+            const links=[];
+            if(superAdmin||permissions.has("pages.staff.view")||permissions.has("staff.history.view"))links.push(["স্টাফ হিস্ট্রি","Staff History","staff-history.html","♙"]);
+            if(superAdmin||permissions.has("history.delivery.view"))links.push(["রাইডার হিস্ট্রি","Rider History","super-admin-history-center.html?kind=delivery","♧"]);
+            if(superAdmin||permissions.has("history.buyer.view"))links.push(["বায়ার হিস্ট্রি","Buyer History","super-admin-history-center.html?kind=buyers","♡"]);
+            if(superAdmin||permissions.has("history.vendor.view"))links.push(["ভেন্ডর হিস্ট্রি","Vendor History","super-admin-history-center.html?kind=vendors","▣"]);
+            const root=$("history"),grid=root?.nextElementSibling;
+            if(!grid||!grid.classList.contains("history-grid"))throw Error("History grid missing");
+            grid.replaceChildren();
+            if(!links.length){grid.textContent=lang==="bn"?"আপনার জন্য কোনো History Permission দেওয়া হয়নি।":"No History permissions are assigned.";return;}
+            for(const [bn,en,href,icon] of links){
+              const a=document.createElement("a");a.className="history";a.href=href;
+              a.innerHTML='<span class="module-icon">'+icon+'</span><span><b>'+(lang==="bn"?bn:en)+'</b><small>'+(lang==="bn"?"রেকর্ড ও কার্যক্রম":"Records & activity")+'</small></span>';
+              grid.append(a);
+            }
+          }
+          """
+          child=child[:start]+new+child[end:]
+          # Correct any other stale singular query strings in existing HTML pages only.
+          changed=[]
+          for name,(info,data) in list(entries.items()):
+              if name.endswith(".html") and name!="staging/Additional-Admin-Dashboard.html":
+                  text=data.decode("utf-8-sig","ignore")
+                  updated=text.replace("super-admin-history-center.html?kind=vendor","super-admin-history-center.html?kind=vendors").replace("super-admin-history-center.html?kind=buyer","super-admin-history-center.html?kind=buyers")
+                  if updated!=text:
+                      entries[name]=(info,updated.encode("utf-8"));changed.append(name)
+          entries[backup]=(ZipInfo(backup),entries[child_path][1])
+          entries[child_path]=(entries[child_path][0],child.encode("utf-8"))
+          tmp=archive.with_suffix(".phase7-history.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip():raise SystemExit("Updated ZIP integrity failure")
+              updated=check.read(child_path).decode("utf-8-sig")
+              if "kind=vendor'" in updated or "kind=buyer'" in updated:raise SystemExit("Singular History kind remains in Child Dashboard")
+              if "history.vendor.view" not in updated or "history.buyer.view" not in updated or "history.delivery.view" not in updated:raise SystemExit("History permission gates missing")
+              Path("/tmp/project33a-phase7-child.js").write_text("\\n;\\n".join(re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',updated,re.I)),encoding="utf-8")
+              print("BACKUP_CREATED",backup)
+              print("VENDOR_KIND_VENDORS","PASS")
+              print("BUYER_KIND_BUYERS","PASS")
+              print("RIDER_KIND_DELIVERY","PASS")
+              print("HISTORY_PERMISSION_GATES","PASS")
+              print("OTHER_HTML_LINKS_UPDATED",changed)
+          tmp.replace(archive)
+          PY
+          node --check /tmp/project33a-phase7-child.js
+      - name: Commit existing History Center link corrections
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Fix Vendor Buyer Rider History Center links and permissions"
+          git push origin onlinebazar/project-33a-audit
