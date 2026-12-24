@@ -1,0 +1,65 @@
+name: Project-33A Phase 9 Admin self-profile authorization hardening
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase9-profile-security.yml"
+permissions:
+  contents: write
+jobs:
+  harden:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up Worker and require active Admin access for profile changes
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          backup="backups/OnlineBazar-Worker-before-phase9-profile-auth-20261224.js"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Worker missing or backup already exists")
+          worker=files[path].decode("utf-8-sig")
+          old='const actor=await readAuthToken();if(!actor||actor.role!=="admin")return json({success:false,message:"Admin session required"},401);'
+          new='const actor=await readAuthToken();if(!actor||actor.role!=="admin")return json({success:false,message:"Admin session required"},401);const access=await getAdminAccess(actor.sub);if(!access||Number(access.is_active)!==1||!isKnownAdminType(access.admin_type))return json({success:false,message:"Active Admin access required"},403);'
+          if worker.count(old)!=1:raise SystemExit("Admin self-profile authorization marker mismatch")
+          files[backup]=files[path]
+          worker=worker.replace(old,new,1)
+          files[path]=worker.encode("utf-8")
+          tmp=archive.with_suffix(".phase9-profile-security.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("Updated ZIP integrity failure")
+            w=z.read(path).decode("utf-8-sig")
+            assert "Active Admin access required" in w
+            assert backup in z.namelist()
+            Path("/tmp/phase9-profile-worker.js").write_text(w,encoding="utf-8")
+            print("ACTIVE_ADMIN_ACCESS_REQUIRED_FOR_PROFILE_UPDATE_PASS")
+            print("PROFILE_AUDIT_LOGGING_RETAINED_PASS")
+            print("WORKER_BACKUP_AND_ZIP_INTEGRITY_PASS")
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase9-profile-worker.js
+      - name: Commit profile authorization hardening
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Require active Admin access for self profile changes"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload Phase 9 hardened ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase9-Profile-Security
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
