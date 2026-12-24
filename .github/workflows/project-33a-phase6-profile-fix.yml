@@ -1,0 +1,92 @@
+name: Project-33A Phase 6 Admin profile audit support
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-profile-fix.yml"
+permissions:
+  contents: write
+jobs:
+  profile-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup Worker and add audited Admin profile update routes
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          backup="backups/OnlineBazar-Worker-Phase3.candidate-before-phase6-admin-profile-audit-20261224.js"
+          with ZipFile(archive,"r") as zin:
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+              if zin.testzip():raise SystemExit("ZIP integrity failure")
+          if path not in entries or backup in entries:raise SystemExit("Worker missing or backup already exists")
+          worker=entries[path][1].decode("utf-8-sig")
+          marker="const adminUserMatch = url.pathname.match(/^\\/api\\/admin\\/admin-users\\/(\\d+)$/);"
+          if worker.count(marker)!=1:raise SystemExit("Admin user route insertion marker mismatch")
+          routes="""if(url.pathname==="/api/admin/profile"&&request.method==="PATCH"){
+            const actor=await readAuthToken();if(!actor||actor.role!=="admin")return json({success:false,message:"Admin session required"},401);
+            const current=await env.DB.prepare("SELECT id,name,email,role FROM users WHERE id=? AND role='admin'").bind(Number(actor.sub)).first();
+            if(!current)return json({success:false,message:"Admin profile not found"},404);
+            const body=await readJson(request),name=String(body.name??current.name??"").trim(),email=String(body.email??current.email??"").trim().toLowerCase();
+            if(name.length<2||name.length>100||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({success:false,message:"Valid name and email are required"},400);
+            const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=lower(?) AND id<>? LIMIT 1").bind(email,Number(actor.sub)).first();
+            if(duplicate)return json({success:false,message:"Email is already in use"},409);
+            const before={name:current.name,email:current.email},after={name,email};
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET name=?,email=? WHERE id=?").bind(name,email,Number(actor.sub)),
+              env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,'profile_updated',?,?)").bind(Number(actor.sub),Number(actor.sub),JSON.stringify(before),JSON.stringify(after))
+            ]);
+            return json({success:true,message:"Admin profile updated",profile:after});
+          }
+
+          const adminUserProfileMatch=url.pathname.match(/^\\/api\\/admin\\/admin-users\\/(\\d+)\\/profile$/);
+          if(adminUserProfileMatch&&request.method==="PATCH"){
+            const actor=await readAuthToken();if(!actor||actor.role!=="admin"||!(await isSuperAdmin()))return json({success:false,message:"Only Super Admin can update an Additional Admin profile"},403);
+            const targetId=Number(adminUserProfileMatch[1]);
+            const target=await env.DB.prepare("SELECT a.user_id,a.admin_type,a.parent_super_admin_id,u.name,u.email FROM admin_access a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.admin_type='additional_admin'").bind(targetId).first();
+            if(!target)return json({success:false,message:"Additional Admin not found"},404);
+            if(Number(target.parent_super_admin_id)!==Number(actor.sub))return json({success:false,message:"Additional Admin is outside your administration"},403);
+            const body=await readJson(request),name=String(body.name??target.name??"").trim(),email=String(body.email??target.email??"").trim().toLowerCase();
+            if(name.length<2||name.length>100||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({success:false,message:"Valid name and email are required"},400);
+            const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=lower(?) AND id<>? LIMIT 1").bind(email,targetId).first();
+            if(duplicate)return json({success:false,message:"Email is already in use"},409);
+            const before={name:target.name,email:target.email},after={name,email};
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET name=?,email=? WHERE id=?").bind(name,email,targetId),
+              env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,'profile_updated',?,?)").bind(Number(actor.sub),targetId,JSON.stringify(before),JSON.stringify(after))
+            ]);
+            return json({success:true,message:"Additional Admin profile updated",profile:after});
+          }
+
+          """
+          worker=worker.replace(marker,routes+marker,1)
+          entries[backup]=(ZipInfo(backup),entries[path][1])
+          entries[path]=(entries[path][0],worker.encode("utf-8"))
+          tmp=archive.with_suffix(".phase6-profile.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip():raise SystemExit("Updated ZIP integrity failure")
+              updated=check.read(path).decode("utf-8-sig")
+              if updated.count('action:"profile_updated"')<0:raise SystemExit("Profile audit routes missing")
+              Path("/tmp/project33a-profile-worker.js").write_text(updated,encoding="utf-8")
+              print("BACKUP_CREATED",backup)
+              print("SUPER_AND_ADDITIONAL_ADMIN_PROFILE_AUDIT_ROUTES","PASS")
+          tmp.replace(archive)
+          PY
+          node --check /tmp/project33a-profile-worker.js
+      - name: Commit Admin profile audit support
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Add audited Admin profile update endpoints"
+          git push origin onlinebazar/project-33a-audit
