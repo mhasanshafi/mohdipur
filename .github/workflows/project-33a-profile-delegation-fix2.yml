@@ -1,0 +1,91 @@
+name: Project-33A Phase 8 Super Admin profile delegated action fix
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-profile-delegation-fix2.yml"
+permissions:
+  contents: write
+jobs:
+  delegated-actions:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up Parent Dashboard and delegate modal save/cancel events
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/admin-dashboard.html"
+          backup="backups/admin-dashboard-before-phase8-profile-delegation-fix2-20261224.html"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Parent source missing or backup already exists")
+          source=files[path].decode("utf-8-sig")
+          cancel='document.getElementById("superAdminProfileCancel")?.addEventListener("click",()=>{const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";});'
+          if source.count(cancel)!=1:raise SystemExit("Direct cancel handler marker mismatch")
+          source=source.replace(cancel,"",1)
+          pattern=r'document\.getElementById\("superAdminProfileSave"\)\?\.addEventListener\("click",async\(\)=>\{[\s\S]*?\n\s*\}\);'
+          source,n=re.subn(pattern,"",source,count=1)
+          if n!=1:raise SystemExit("Direct save handler could not be safely removed")
+          marker='document.getElementById("superAdminProfileButton")?.addEventListener("click",openSuperAdminProfileDialog);'
+          if source.count(marker)!=1:raise SystemExit("Profile button listener marker mismatch")
+          delegated="""document.addEventListener("click",async event=>{
+            const target=event.target instanceof Element?event.target:null;if(!target)return;
+            if(target.closest("#superAdminProfileCancel")){
+              const dialog=document.getElementById("superAdminProfileDialog");if(dialog){dialog.hidden=true;dialog.style.display="none";}return;
+            }
+            const saveButton=target.closest("#superAdminProfileSave");if(!saveButton)return;
+            const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage");
+            if(name.length<2||name.length>100||! /^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+            saveButton.disabled=true;message.textContent="Saving...";
+            try{
+              const response=await fetch(API_URL+"/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+adminToken,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
+              const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Profile update failed");
+              adminProfile={...adminProfile,...(data.profile||{name,email})};
+              sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+              document.getElementById("superAdminSidebarName").textContent=name;
+              document.getElementById("superAdminWelcomeName").textContent=name;
+              message.textContent="Profile updated successfully.";
+            }catch(error){message.textContent=error.message||"Profile update failed.";}
+            finally{saveButton.disabled=false;}
+          });
+          """
+          source=source.replace(marker,marker+delegated,1)
+          if "document.addEventListener(\\"click\\",async event=>" not in source:raise SystemExit("Delegated profile action handler missing")
+          files[backup]=files[path]
+          files[path]=source.encode("utf-8")
+          Path("/tmp/phase8-profile-delegated.js").write_text("\n;\n".join(re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",source,re.I)),encoding="utf-8")
+          tmp=archive.with_suffix(".phase8-profile-delegated.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("Updated ZIP integrity failure")
+            assert backup in z.namelist()
+            print("SUPER_ADMIN_PROFILE_CANCEL_EVENT_DELEGATION_PASS")
+            print("SUPER_ADMIN_PROFILE_SAVE_EVENT_DELEGATION_PASS")
+            print("PROFILE_BACKUP_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase8-profile-delegated.js
+      - name: Commit delegated profile actions
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Delegate Super Admin profile modal actions after markup loads"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload delegated profile ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase8-Super-Admin-Profile-Delegation
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
