@@ -141,7 +141,7 @@ if r.returncode:
     raise SystemExit("WORKER_JS_SYNTAX_FAIL")
 for page in (pp, payp):
     html = page.read_text()
-    if html.count("<html") != 1 or html.count("</html>") != 1:
+    if html.count("<html") != 1 or not html.rstrip().endswith("</html>"):
         raise SystemExit("HTML_STRUCTURE_FAIL:" + page.name)
     for i, js in enumerate(re.findall(r"<script>([\s\S]*?)</script>", html, re.I)):
         jsfile = root / (page.stem + f"-inline-{i}.js")
