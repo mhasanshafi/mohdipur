@@ -1,0 +1,61 @@
+name: Inspect Project-33B source for targeted fixes
+
+on:
+  push:
+    branches:
+      - fix/additional-admin-permissions-layout
+    paths:
+      - ".github/workflows/inspect-project33b.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect ZIP source
+        shell: python
+        run: |
+          import re, zipfile, pathlib
+          archive = pathlib.Path("Last-Updated-Project-33B.zip")
+          targets = {
+              "staging/admin-dashboard.html": [
+                  r"permissionLabels", r"Additional Admin", r"additional-admin",
+                  r"iframe", r"container", r"scroll", r"history"
+              ],
+              "staging/Additional-Admin-Dashboard.html": [
+                  r"permissionPages", r"requestLabels", r"renderHistory",
+                  r"history-grid", r"overflow", r"postMessage", r"staff\.history",
+                  r"history\.vendor", r"history\.buyer", r"history\.delivery"
+              ],
+              "backend/OnlineBazar-Worker-Phase3.candidate.js": [
+                  r"ADMIN_PERMISSION_KEYS", r"ADMIN_PAGE_ACCESS_REQUEST_KEYS",
+                  r"admin-users/:id", r"permissions_json", r"staff\.history"
+              ]
+          }
+          out = []
+          with zipfile.ZipFile(archive) as z:
+              for name, patterns in targets.items():
+                  text = z.read(name).decode("utf-8")
+                  lines = text.splitlines()
+                  out.append(f"===== {name} ({len(lines)} lines) =====")
+                  used = set()
+                  for pattern in patterns:
+                      hits = [i for i, line in enumerate(lines) if re.search(pattern, line, re.I)]
+                      out.append(f"--- PATTERN {pattern!r}: {len(hits)} hits ---")
+                      for i in hits[:8]:
+                          lo, hi = max(0, i-5), min(len(lines), i+9)
+                          if any(j in used for j in range(lo, hi)):
+                              continue
+                          used.update(range(lo, hi))
+                          out.extend(f"{j+1}: {lines[j]}" for j in range(lo, hi))
+          pathlib.Path("PROJECT-33B-DIAGNOSTIC.txt").write_text("\n".join(out), encoding="utf-8")
+      - name: Save diagnostic for source-specific patching
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PROJECT-33B-DIAGNOSTIC.txt
+          git commit -m "chore: inspect Project-33B targeted source sections"
+          git push
