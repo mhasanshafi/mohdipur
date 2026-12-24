@@ -32,16 +32,14 @@ jobs:
           new='<button type="button" id="superAdminProfileCancel" class="btn" onclick="closeSuperAdminProfileDialog()">Cancel</button><button type="button" id="superAdminProfileSave" class="btn primary" onclick="saveSuperAdminProfile()">Save</button>'
           if source.count(old)!=1:raise SystemExit("Profile dialog buttons marker mismatch")
           source=source.replace(old,new,1)
-          start=source.find('document.addEventListener("click",async event=>{',source.find("openSuperAdminProfileDialog"))
-          end=source.find('          });',start)
-          if start<0 or end<0:raise SystemExit("Delegated profile handler boundaries missing")
+          marker="async function performAdminLogout(){"
           functions="""window.closeSuperAdminProfileDialog=function(){
             const dialog=document.getElementById("superAdminProfileDialog");
             if(dialog){dialog.hidden=true;dialog.style.display="none";}
           };
           window.saveSuperAdminProfile=async function(){
             const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage"),button=document.getElementById("superAdminProfileSave");
-            if(name.length<2||name.length>100||! /^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+            if(name.length<2||name.length>100||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
             button.disabled=true;message.textContent="Saving...";
             try{
               const response=await fetch(API_URL+"/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+adminToken,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
@@ -55,7 +53,10 @@ jobs:
             finally{button.disabled=false;}
           };
           """
-          source=source[:start]+functions+source[end+len("          });"):]
+          if marker not in source:raise SystemExit("Parent logout function marker missing")
+          if "window.saveSuperAdminProfile=async function()" not in source:source=source.replace(marker,functions+marker,1)
+          source=source.replace('onclick="closeSuperAdminProfileDialog()"','onclick="event.stopPropagation();closeSuperAdminProfileDialog()"')
+          source=source.replace('onclick="saveSuperAdminProfile()"','onclick="event.stopPropagation();saveSuperAdminProfile()"')
           entries[backup]=(ZipInfo(backup),entries[path][1])
           entries[path]=(entries[path][0],source.encode("utf-8"))
           tmp=archive.with_suffix(".phase8-profile-inline.tmp.zip")
