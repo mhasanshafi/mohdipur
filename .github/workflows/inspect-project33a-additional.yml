@@ -1,0 +1,38 @@
+name: Inspect Project 33A Additional Admin Dashboard
+on:
+  push:
+    branches:
+      - work/project-33a-additional-admin-ui
+    paths:
+      - .github/workflows/inspect-project33a-additional.yml
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Locate dashboard files in authoritative archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="Last-Updated-Project-33A-SuperAdmin-Fixed.zip"
+          test -f "$ZIP"
+          echo "Matching archive members:"
+          unzip -Z1 "$ZIP" | grep -Ei 'additional.*admin.*(dashboard|panel)|admin.*dashboard.*additional' | tee /tmp/matches.txt
+          mkdir -p inspection
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            mkdir -p "inspection/$(dirname "$path")"
+            unzip -p "$ZIP" "$path" > "inspection/$path"
+          done < /tmp/matches.txt
+          find inspection -type f -print
+      - name: Commit extracted inspection copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add inspection
+          git commit -m "Inspect Project 33A Additional Admin dashboard source"
+          git push
