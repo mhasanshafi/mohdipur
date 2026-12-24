@@ -106,7 +106,7 @@ jobs:
           """
           worker=worker[:pos]+new_route+worker[route_end:]
           # Record request decision in the same D1 batch as status and permission updates.
-          old='const statements=[env.DB.prepare("UPDATE admin_access_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status=\\'pending\\'").bind(status,Number(actor.sub),id)];'
+          old="""const statements=[env.DB.prepare("UPDATE admin_access_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,Number(actor.sub),id)];"""
           new='''const auditBefore={request_id:id,status:"pending",requested_permissions:requested};
           const auditAfter={request_id:id,status,granted_permissions:chosen,reviewed_by:Number(actor.sub)};
           const auditAction=status==="approved"?"additional_admin_access_request_approved":"additional_admin_access_request_rejected";
