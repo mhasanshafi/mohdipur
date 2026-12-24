@@ -132,10 +132,24 @@ jobs:
             console.log("HISTORY_GRID_RENDER_AND_TARGET_FILES PASS",historyTargets);
             for (const size of [{width:1280,height:900},{width:768,height:1024},{width:390,height:844}]) {
               await page.setViewportSize(size);
-              const width=await page.evaluate(()=>document.documentElement.scrollWidth);
-              assert.ok(width<=size.width+1, "horizontal overflow at "+size.width+"px: "+width);
-              if(size.width===390) assert.ok(await page.locator("#logoutButton").isVisible(),"logout must remain visible on mobile");
-              console.log("RESPONSIVE_VIEWPORT_PASS",size.width+"x"+size.height);
+              const metrics=await page.evaluate(()=>{
+                const app=document.querySelector(".app"),content=document.querySelector(".content"),stats=document.querySelector(".stats");
+                const nested=[...document.querySelectorAll("body *")].filter(el=>{
+                  const cs=getComputedStyle(el);
+                  return ["auto","scroll"].includes(cs.overflowY)&&el.scrollHeight>el.clientHeight+2;
+                }).map(el=>el.id||el.className||el.tagName);
+                return {scrollWidth:document.documentElement.scrollWidth,appWidth:app.getBoundingClientRect().width,contentWidth:content.getBoundingClientRect().width,gridColumns:getComputedStyle(stats).gridTemplateColumns.split(" ").length,nested};
+              });
+              assert.ok(metrics.scrollWidth<=size.width+1,"horizontal overflow at "+size.width+"px: "+metrics.scrollWidth);
+              assert.ok(Math.abs(metrics.appWidth-size.width)<=1,"Dashboard app does not use viewport width at "+size.width);
+              assert.ok(metrics.contentWidth>0,"Main content collapsed at "+size.width);
+              assert.equal(metrics.gridColumns,size.width>1100?4:2,"Summary Card grid column count at "+size.width);
+              assert.deepEqual(metrics.nested,[],"unexpected nested scrollable elements at "+size.width+": "+metrics.nested.join(","));
+              if(size.width===390){
+                assert.ok(await page.locator("#logoutButton").isVisible(),"logout must remain visible on mobile");
+                assert.ok(await page.locator("#profileButton").isVisible(),"profile must remain visible on mobile");
+              }
+              console.log("RESPONSIVE_LAYOUT_VIEWPORT_PASS",size.width+"x"+size.height,metrics);
             }
             await page.locator("#menuToggle").click();
             assert.ok(await page.locator("body").evaluate(el=>el.classList.contains("nav-open")));
