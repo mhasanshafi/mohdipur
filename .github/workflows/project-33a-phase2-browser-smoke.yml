@@ -267,6 +267,8 @@ jobs:
             await page.locator("#cancelAccess").click();
             console.log("INLINE_ACCESS_REQUEST_AND_CANCEL PASS");
             await page.locator("#requestAccess").click();
+            const requestableKeys=await page.locator('input[type="checkbox"]').evaluateAll(xs=>xs.map(x=>x.value));
+            for(const key of ["staff.history.view","history.delivery.view","history.buyer.view","history.vendor.view"])assert.ok(requestableKeys.includes(key),"missing requestable permission "+key);
             await page.locator('input[value="pages.earnings.view"]').check();
             await page.locator("#sendAccess").click();
             await page.waitForFunction(()=>document.body.innerText.includes("অনুরোধ পাঠানো হয়েছে।"));
@@ -442,6 +444,9 @@ jobs:
             assert.ok(roleOptions.includes("Super Admin")&&roleOptions.includes("Additional Admin"));
             const allHistoryText=await historyPage.locator("#historyRows").innerText();
             assert.ok(allHistoryText.includes("Additional Admin 1")&&allHistoryText.includes("Additional Admin 2"));
+            const designationCells=await historyPage.locator("#historyRows tr").evaluateAll(rs=>rs.map(r=>r.children[2]?.textContent.trim()));
+            assert.ok(designationCells.includes("Assistant Security Officer"),"unknown future designations should be human-readable");
+            assert.ok(designationCells.includes("Super Admin")&&designationCells.includes("Additional Admin"),"Admin roles should be labelled clearly");
             assert.ok(!/Vendor|Buyer|Rider/.test(allHistoryText),"Vendor/Buyer/Rider records must remain outside Staff History");
             await historyPage.locator("#roleFilter").selectOption("assistant_security_officer");
             assert.equal(await historyPage.locator("#historyRows tr").count(),3);
