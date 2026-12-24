@@ -5,6 +5,7 @@ on:
       - onlinebazar/project-33a-audit
     paths:
       - ".github/workflows/project-33a-phase2-browser-smoke.yml"
+      - "Last-Updated-Project-33A.zip"
 permissions:
   contents: read
 jobs:
