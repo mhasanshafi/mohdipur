@@ -1,0 +1,49 @@
+name: Inspect Project-33B Super Admin modules
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect authoritative Project-33B ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, re
+          zpath = pathlib.Path("Last-Updated-Project-33B.zip")
+          if not zpath.exists():
+              raise SystemExit("Project ZIP not found at repository root")
+          z = zipfile.ZipFile(zpath)
+          names = z.namelist()
+          print("=== MATCHING FILE PATHS ===")
+          for n in names:
+              if re.search(r'(profit|loss|expense|payroll|admin-dashboard).*\.html$', n, re.I):
+                  print(n)
+          print("=== SUPER ADMIN LABELS / ROUTES / RENDERERS ===")
+          pats = [
+              "Edit Profile", "প্রোফাইল সম্পাদনা করুন", "Profit & Loss",
+              "লাভ-ক্ষতি", "ব্যয় ব্যবস্থাপনা", "Expense Management",
+              "profit-loss", "expenses", "payroll"
+          ]
+          for n in names:
+              if n.lower().endswith((".html", ".js")) and ("staging/" in n or "backend/" in n):
+                  try: s = z.read(n).decode("utf-8", "ignore")
+                  except: continue
+                  hits = []
+                  for p in pats:
+                      start = 0
+                      while True:
+                          i = s.lower().find(p.lower(), start)
+                          if i < 0: break
+                          hits.append((i,p)); start=i+len(p)
+                  if hits:
+                      print(f"--- {n} ({len(hits)} hits) ---")
+                      for i,p in hits[:18]:
+                          a=max(0,i-260); b=min(len(s),i+520)
+                          print(f"[{p}] " + re.sub(r"\\s+", " ", s[a:b]))
+          print("=== END INSPECTION ===")
+          PY
