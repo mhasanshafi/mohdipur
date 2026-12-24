@@ -1,0 +1,103 @@
+name: Build Project-34 scroll and popup fixes
+on:
+  push:
+    branches:
+      - project-34-scroll-popup-logo-fixes
+    paths:
+      - .github/workflows/project34-scroll-popup-logo-fixes.yml
+permissions:
+  contents: write
+jobs:
+  patch-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: project-34-scroll-popup-logo-fixes
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Patch Project-34 ZIP safely
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+          src = Path("Project-34-Updated-3-History-Fixed-Default.zip")
+          dst = Path("Project-34-Updated-3-History-Fixed-Default-Scroll-Popup-Logo-Fixed.zip")
+          targets = {
+              "staging/Additional-Admin-Dashboard.html",
+              "staging/staff-history.html",
+              "staging/super-admin-history-center.html",
+          }
+          with ZipFile(src, "r") as zin:
+              bad = zin.testzip()
+              if bad:
+                  raise RuntimeError(f"Source ZIP integrity failure: {bad}")
+              names = set(zin.namelist())
+              missing = targets - names
+              if missing:
+                  raise RuntimeError(f"Missing target files: {sorted(missing)}")
+              files = [(info, zin.read(info.filename)) for info in zin.infolist()]
+          patched = {}
+          scroll_css = """
+          /* Project-34: single natural document scrollbar */
+          html{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+          body{height:auto!important;min-height:100vh!important;overflow-x:hidden!important;overflow-y:visible!important}
+          .wrap,.panel,main,.main,.content,.history-content,.history-layout{height:auto!important;max-height:none!important;overflow-y:visible!important}
+          """
+          dashboard_css = scroll_css + """
+          .app{height:auto!important;min-height:100vh!important}
+          .brand{cursor:pointer!important}
+          /* Keep access-request overlay centered in the current viewport */
+          body>div[style*="position:fixed"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:grid!important;place-items:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:16px!important;box-sizing:border-box!important}
+          body>div[style*="position:fixed"]>div{max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;margin:auto!important}
+          """
+          for info, raw in files:
+              if info.filename not in targets:
+                  patched[info.filename] = raw
+                  continue
+              text = raw.decode("utf-8")
+              if info.filename.endswith("Additional-Admin-Dashboard.html"):
+                  if "project34-scroll-popup-logo-fix" not in text:
+                      text = text.replace("</head>", '<style id="project34-scroll-popup-logo-fix">' + dashboard_css + '</style>\\n</head>', 1)
+                      logo_js = """<script id="project34-brand-logo-navigation">
+          (()=>{const img=document.querySelector('.brand img[src*="onlinebazar-logo"]');if(!img||img.closest('a'))return;const a=document.createElement('a');a.href='Additional-Admin-Dashboard.html';a.setAttribute('aria-label','OnlineBazar dashboard');a.style.cssText='display:inline-flex;align-items:center;cursor:pointer;text-decoration:none';img.parentNode.insertBefore(a,img);a.appendChild(img);})();
+          </script>"""
+                      text = text.replace("</body>", logo_js + "\\n</body>", 1)
+              elif info.filename.endswith("staff-history.html"):
+                  if "project34-single-scroll" not in text:
+                      text = text.replace("</head>", '<style id="project34-single-scroll">' + scroll_css + '</style>\\n</head>', 1)
+              elif info.filename.endswith("super-admin-history-center.html"):
+                  if "project34-single-scroll" not in text:
+                      text = text.replace("</head>", '<style id="project34-single-scroll">' + scroll_css + '</style>\\n</head>', 1)
+              patched[info.filename] = text.encode("utf-8")
+          with ZipFile(dst, "w", ZIP_DEFLATED, compresslevel=9) as zout:
+              for info, _ in files:
+                  data = patched[info.filename]
+                  new = ZipInfo(info.filename, info.date_time)
+                  new.compress_type = ZIP_DEFLATED
+                  new.external_attr = info.external_attr
+                  new.create_system = info.create_system
+                  new.comment = info.comment
+                  zout.writestr(new, data)
+          with ZipFile(dst, "r") as check:
+              bad = check.testzip()
+              if bad:
+                  raise RuntimeError(f"Patched ZIP integrity failure: {bad}")
+              for name in targets:
+                  data = check.read(name).decode("utf-8")
+                  if name.endswith("Additional-Admin-Dashboard.html"):
+                      assert "project34-scroll-popup-logo-fix" in data and "project34-brand-logo-navigation" in data
+                  else:
+                      assert "project34-single-scroll" in data
+          print(f"Created and integrity-checked {dst} ({dst.stat().st_size} bytes)")
+          PY
+      - name: Commit fixed ZIP to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Project-34-Updated-3-History-Fixed-Default-Scroll-Popup-Logo-Fixed.zip
+          git commit -m "Add verified Project-34 scroll popup and logo fixes"
+          git push origin project-34-scroll-popup-logo-fixes
