@@ -1,0 +1,248 @@
+name: Project-33A Phase 3 Summary Card corrections
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase3-fix.yml"
+permissions:
+  contents: write
+jobs:
+  phase3:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup canonical HTML and Worker, then fix Summary Cards
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re,collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          html_path="staging/Additional-Admin-Dashboard.html"
+          worker_path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          html_backup="backups/Additional-Admin-Dashboard-before-phase3-summary-cards-20261224.html"
+          worker_backup="backups/OnlineBazar-Worker-Phase3.candidate-before-phase3-summary-cards-20261224.js"
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip(): raise SystemExit("Source ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          for p in [html_path,worker_path]:
+              if p not in entries: raise SystemExit("Missing canonical source: "+p)
+          for p in [html_backup,worker_backup]:
+              if p in entries: raise SystemExit("Refusing to overwrite existing backup: "+p)
+          html=entries[html_path][1].decode("utf-8-sig")
+          worker=entries[worker_path][1].decode("utf-8-sig")
+          old='<strong id="accountStatus">—</strong>'
+          if html.count(old)!=1: raise SystemExit("Account status card marker mismatch")
+          html=html.replace(old,old+'<button id="refreshSession" class="btn" type="button" data-bn="সেশন রিফ্রেশ" data-en="Refresh Session">সেশন রিফ্রেশ</button>',1)
+          old='<div id="teamStatus">লোড হচ্ছে…</div><div id="staffRequests"></div>'
+          new='<div id="teamStatus">লোড হচ্ছে…</div><div id="requestStatusSummary" aria-live="polite"></div><div id="staffRequests"></div>'
+          if html.count(old)!=1: raise SystemExit("Team status markup marker mismatch")
+          html=html.replace(old,new,1)
+          old='<div id="assignmentList" style="margin-top:12px"></div>'
+          new=old+'<div id="teamDirectoryList" class="team-directory-list" aria-live="polite"></div>'
+          if html.count(old)!=1: raise SystemExit("Assignment list markup marker mismatch")
+          html=html.replace(old,new,1)
+          old="if(!r.ok||d.success===false)throw Error(d.message||('Server error '+r.status));return d;"
+          new="if(!r.ok||d.success===false){const error=Error(d.message||('Server error '+r.status));error.status=r.status;throw error;}return d;"
+          if html.count(old)!=1: raise SystemExit("API error wrapper marker mismatch")
+          html=html.replace(old,new,1)
+          start=html.find("async function loadTeam(){")
+          end=html.find("async function reviewStaff",start)
+          if start<0 or end<0: raise SystemExit("loadTeam function markers missing")
+          load_team="""async function loadTeam(){
+            const panel=$('teamTools');panel.classList.remove('hidden');
+            $('teamStatus').textContent=lang==='bn'?'স্টাফ রিকোয়েস্ট ও টিম তথ্য লোড হচ্ছে…':'Loading staff requests and team data…';
+            try{
+              const d=await api('/api/admin/staff-assignments');
+              const staff=Array.isArray(d.staff)?d.staff:[];
+              const managers=$('managerSelect'),members=$('memberSelect');
+              managers.innerHTML='<option value="">Manager নির্বাচন</option>';
+              members.innerHTML='<option value="">Staff নির্বাচন</option>';
+              const roles=['manager','assistant_manager','marketing_manager','assistant_marketing_manager','hr_manager','operations_manager','accounts_manager','staff_supervisor','transport_manager','sales_manager','sales_supervisor'];
+              for(const x of staff){
+                if(x.account_status!=='active')continue;
+                const o=document.createElement('option');o.value=x.id;o.textContent=x.full_name+' · '+x.job_role+' (#'+x.id+')';
+                (roles.includes(x.job_role)?managers:members).append(o);
+              }
+              const assignments=Array.isArray(d.assignments)?d.assignments:[];
+              const assignedMembers=new Map();
+              for(const x of assignments)if(!assignedMembers.has(Number(x.member_staff_id)))assignedMembers.set(Number(x.member_staff_id),x);
+              $('teamCount').textContent=String(assignedMembers.size);
+              $('teamStatus').textContent=lang==='bn'
+                ?'স্টাফ '+staff.length+' জন · বরাদ্দকৃত কর্মী '+assignedMembers.size+' জন · বরাদ্দ '+assignments.length+'টি'
+                :staff.length+' active staff · '+assignedMembers.size+' assigned members · '+assignments.length+' assignments';
+              const list=$('assignmentList');list.replaceChildren();
+              if(!assignments.length)list.textContent=lang==='bn'?'কোনো টিম বরাদ্দ নেই।':'No team assignments.';
+              assignments.forEach(x=>{
+                const p=document.createElement('p');
+                const state=x.account_status==='active'?(lang==='bn'?'সক্রিয়':'Active'):(lang==='bn'?'নিষ্ক্রিয়':'Disabled');
+                p.textContent=x.manager_name+' → '+x.member_name+' ('+x.job_role+') · '+state;
+                list.append(p);
+              });
+              const directory=$('teamDirectoryList');directory.replaceChildren();
+              for(const x of assignedMembers.values()){
+                const card=document.createElement('article');card.className='team-member-card';
+                const title=document.createElement('b');title.textContent=x.member_name+' · '+(x.job_role||'Staff');
+                const meta=document.createElement('p');meta.textContent='@'+(x.member_username||'—')+' · '+(x.member_email||'—');
+                const status=document.createElement('span');status.className='team-status-pill';
+                status.textContent=x.account_status==='active'?(lang==='bn'?'সক্রিয়':'Active'):(lang==='bn'?'নিষ্ক্রিয়':'Disabled');
+                status.dataset.status=x.account_status||'unknown';
+                card.append(title,meta,status);directory.append(card);
+              }
+              if(profile.admin_type==='super_admin'||profile.admin_type==='additional_admin'){
+                const rd=await api('/api/admin/staff-access-requests?status=all');
+                const requests=Array.isArray(rd.requests)?rd.requests:[];
+                const counts={pending:0,approved:0,rejected:0};
+                for(const x of requests)if(Object.hasOwn(counts,x.status))counts[x.status]++;
+                $('requestCount').textContent=String(counts.pending);
+                $('requestStatusSummary').textContent=lang==='bn'
+                  ?'অপেক্ষমাণ '+counts.pending+' · অনুমোদিত '+counts.approved+' · প্রত্যাখ্যাত '+counts.rejected
+                  :'Pending '+counts.pending+' · Approved '+counts.approved+' · Rejected '+counts.rejected;
+                const req=$('staffRequests');req.replaceChildren();
+                if(!requests.length)req.textContent=lang==='bn'?'কোনো Staff Access Request পাওয়া যায়নি।':'No Staff Access Requests found.';
+                requests.forEach(x=>{
+                  const card=document.createElement('article');card.className='staff-request-card';
+                  const title=document.createElement('b');title.textContent=x.full_name+' · '+(x.job_role||'Staff')+' · @'+x.username;
+                  const meta=document.createElement('p');meta.textContent=(x.email||'—')+' · Request #'+x.id+' · '+(x.created_at||'');
+                  let requested=[];try{requested=JSON.parse(x.requested_permissions_json||'[]')}catch{}
+                  const details=document.createElement('p');details.textContent=(lang==='bn'?'চাওয়া অনুমতি: ':'Requested permissions: ')+(requested.length?requested.join(', '):'—');
+                  const status=document.createElement('p');
+                  const labels=lang==='bn'?{pending:'অপেক্ষমাণ',approved:'অনুমোদিত',rejected:'প্রত্যাখ্যাত'}:{pending:'Pending',approved:'Approved',rejected:'Rejected'};
+                  status.textContent=(lang==='bn'?'অবস্থা: ':'Status: ')+(labels[x.status]||x.status)+(x.reviewed_by_name?' · '+(lang==='bn'?'পর্যালোচক: ':'Reviewed by ')+x.reviewed_by_name:'')+(x.reviewed_at?' · '+x.reviewed_at:'');
+                  card.append(title,meta,details,status);
+                  if(x.status==='pending'){
+                    const actions=document.createElement('div');actions.className='staff-request-actions';
+                    const approve=document.createElement('button');approve.className='btn primary';approve.textContent=lang==='bn'?'অনুমোদন':'Approve';
+                    approve.onclick=()=>reviewStaff(x.id,'approved',requested);
+                    const reject=document.createElement('button');reject.className='btn';reject.textContent=lang==='bn'?'প্রত্যাখ্যান':'Reject';
+                    reject.onclick=()=>reviewStaff(x.id,'rejected',[]);
+                    actions.append(approve,reject);card.append(actions);
+                  }
+                  req.append(card);
+                });
+              }
+            }catch(e){
+              $('teamStatus').textContent='Team API: '+e.message;
+              $('requestCount').textContent='—';$('requestStatusSummary').textContent='';
+            }
+          } """
+          html=html[:start]+load_team+html[end:]
+          start=html.find("async function init(){")
+          end=html.find("init();",start)
+          if start<0 or end<0: raise SystemExit("init function markers missing")
+          end+=len("init();")
+          session_code="""let lastSessionRefresh=0;
+          async function verifySession(){
+            try{
+              const d=await api('/api/auth/me');
+              if(!d.user||d.user.role!=='admin')throw Error('Admin account যাচাই হয়নি।');
+              if(d.user.admin_type!=='additional_admin')throw Error('এই Dashboard শুধুমাত্র Additional Admin-এর জন্য।');
+              profile=d.user;sessionStorage.setItem('onlinebazar_staging_user',JSON.stringify(profile));
+              $('userName').textContent=profile.name||profile.full_name||'Additional Admin';
+              $('welcomeName').textContent=profile.name||profile.full_name||'অ্যাডমিন';
+              $('accountStatus').textContent='Active';
+              $('systemNotice').textContent=lang==='bn'?'সার্ভার সেশন যাচাই সফল। অনুমতি অনুযায়ী পেজ দেখানো হচ্ছে।':'Server session verified. Pages are shown according to permissions.';
+              renderPages();renderHistory();await loadTeam();return true;
+            }catch(e){
+              profile=null;
+              $('accountStatus').textContent=e.status===401?'Expired':e.status===403?'Disabled':'Unavailable';
+              $('systemNotice').textContent=(lang==='bn'?'নিরাপত্তাজনিত কারণে Dashboard খোলা যায়নি: ':'Dashboard verification failed: ')+e.message;
+              renderPages();$('requestCount').textContent='—';$('teamCount').textContent='—';
+              $('requestStatusSummary').textContent='';$('staffRequests').textContent='';
+              $('assignmentList').textContent='';$('teamDirectoryList').replaceChildren();
+              return false;
+            }
+          }
+          async function refreshSession(silent=false){
+            if(silent&&Date.now()-lastSessionRefresh<2500)return;
+            lastSessionRefresh=Date.now();
+            const button=$('refreshSession');if(button)button.disabled=true;
+            try{await verifySession()}finally{if(button)button.disabled=false;}
+          }
+          async function init(){
+            if(!token){
+              $('systemNotice').textContent='Admin session পাওয়া যায়নি। আগে login.html থেকে লগইন করুন।';
+              $('accountStatus').textContent='Logged out';$('refreshSession').disabled=true;
+              $('permissionPages').innerHTML='<article class="module"><div><h3>Login required</h3><p>Open this dashboard through the normal admin login flow.</p><a href="login.html">Login</a></div></article>';
+              return;
+            }
+            await verifySession();
+          }
+          $('refreshSession').addEventListener('click',()=>refreshSession(false));
+          window.addEventListener('focus',()=>{if(profile)refreshSession(true)});
+          document.addEventListener('visibilitychange',()=>{if(!document.hidden&&profile)refreshSession(true)});
+          init();"""
+          html=html[:start]+session_code+html[end:]
+          route='if(url.pathname==="/api/admin/staff-access-requests"&&request.method==="GET"){'
+          pos=worker.find(route)
+          if pos<0: raise SystemExit("Staff request GET route missing")
+          route_end=worker.find('const accessRequestMatch=url.pathname.match',pos)
+          if route_end<0: raise SystemExit("Staff request PATCH route boundary missing")
+          new_route="""if(url.pathname==="/api/admin/staff-access-requests"&&request.method==="GET"){
+            const staffAdminAuth=await readAuthToken();if(!staffAdminAuth||staffAdminAuth.role!=="admin"||!(await isAdmin("staff.access.review")))return json({success:false,message:"শুধু অনুমোদিত Admin Access Request পর্যালোচনা করতে পারবেন"},403);
+            const filter=String(url.searchParams.get("status")||"pending");
+            if(!["pending","approved","rejected","all"].includes(filter))return json({success:false,message:"Invalid request status filter"},400);
+            const select="SELECT r.id,r.staff_id,r.requested_permissions_json,r.status,r.created_at,r.reviewed_by,r.reviewed_at,s.full_name,s.username,s.email,s.job_role,u.name AS reviewed_by_name FROM staff_access_requests r JOIN staff_accounts s ON s.id=r.staff_id LEFT JOIN users u ON u.id=r.reviewed_by";
+            const rows=filter==="all"
+              ?await env.DB.prepare(select+" ORDER BY r.created_at DESC,r.id DESC LIMIT 100").all()
+              :await env.DB.prepare(select+" WHERE r.status=? ORDER BY r.created_at DESC,r.id DESC LIMIT 100").bind(filter).all();
+            return json({success:true,requests:rows.results||[],permissions:STAFF_REQUESTABLE_PERMISSIONS});
+          }
+          """
+          worker=worker[:pos]+new_route+worker[route_end:]
+          old='SELECT a.manager_staff_id,a.member_staff_id,m.full_name AS manager_name,s.full_name AS member_name,s.job_role,s.account_status FROM staff_team_assignments a JOIN staff_accounts m ON m.id=a.manager_staff_id JOIN staff_accounts s ON s.id=a.member_staff_id ORDER BY m.full_name,s.full_name'
+          new='SELECT a.manager_staff_id,a.member_staff_id,m.full_name AS manager_name,s.full_name AS member_name,s.username AS member_username,s.email AS member_email,s.job_role,s.account_status FROM staff_team_assignments a JOIN staff_accounts m ON m.id=a.manager_staff_id JOIN staff_accounts s ON s.id=a.member_staff_id ORDER BY m.full_name,s.full_name'
+          if worker.count(old)!=1: raise SystemExit("Assignment profile query marker mismatch")
+          worker=worker.replace(old,new,1)
+          css='.team-directory-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}.team-member-card,.staff-request-card{background:#fff;border:1px solid #e5ebf2;border-radius:10px;padding:12px;margin:8px 0;min-width:0}.team-member-card p,.staff-request-card p{font-size:12px;line-height:1.5;overflow-wrap:anywhere;margin:7px 0;color:#526176}.team-status-pill{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;background:#e8f7ee;color:#087d46}.team-status-pill[data-status="inactive"],.team-status-pill[data-status="disabled"]{background:#fff0ed;color:#a33321}#requestStatusSummary{font-size:12px;font-weight:800;margin:10px 0;color:#294663}.staff-request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}#refreshSession{display:block;width:auto;margin:8px 0 0;padding:6px 9px;font-size:10px}'
+          if "/* Phase 3 Summary Card data states */" in html: raise SystemExit("Phase 3 style marker already present")
+          html=html.replace("</style>","/* Phase 3 Summary Card data states */"+css+"</style>",1)
+          entries[html_backup]=(ZipInfo(html_backup),entries[html_path][1])
+          entries[worker_backup]=(ZipInfo(worker_backup),entries[worker_path][1])
+          entries[html_path]=(entries[html_path][0],html.encode("utf-8"))
+          entries[worker_path]=(entries[worker_path][0],worker.encode("utf-8"))
+          tmp=archive.with_suffix(".phase3-summary.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip():raise SystemExit("Updated ZIP integrity failure")
+              h=check.read(html_path).decode("utf-8-sig")
+              w=check.read(worker_path).decode("utf-8-sig")
+              if html_backup not in check.namelist() or worker_backup not in check.namelist():raise SystemExit("Phase 3 backups missing")
+              if "status=all" not in h or "reviewed_by_name" not in w:raise SystemExit("Request status implementation missing")
+              if "teamDirectoryList" not in h or "member_username" not in w:raise SystemExit("Assigned member profile implementation missing")
+              if "error.status=r.status" not in h or "Expired" not in h or "Disabled" not in h:raise SystemExit("Session state implementation missing")
+              ids=re.findall(r'\bid=["\']([^"\']+)["\']',h)
+              dup=[k for k,v in collections.Counter(ids).items() if v>1]
+              if dup:raise SystemExit("Duplicate IDs: "+repr(dup))
+              scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',h,re.I)
+              Path("/tmp/project33a-phase3-inline.js").write_text("\n;\n".join(scripts),encoding="utf-8")
+              Path("/tmp/project33a-phase3-worker.js").write_text(w,encoding="utf-8")
+              print("BACKUP_CREATED",html_backup,worker_backup)
+              print("REQUEST_STATUSES_ALL","PASS")
+              print("TEAM_MEMBER_UNIQUE_COUNT_AND_PROFILE","PASS")
+              print("SESSION_ACTIVE_DISABLED_EXPIRED_REFRESH","PASS")
+              print("DUPLICATE_IDS","PASS")
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+          node --check /tmp/project33a-phase3-inline.js
+          node --check /tmp/project33a-phase3-worker.js
+      - name: Commit corrected Project-33A ZIP on audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Complete Additional Admin Summary Card data and session states"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload corrected Project-33A ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase3-Summary-Cards
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
