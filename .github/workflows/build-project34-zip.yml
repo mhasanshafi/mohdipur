@@ -51,8 +51,11 @@ jobs:
           close_marker = '</section><div class="status" id="status"'
           assert content.count(open_tag) == 1, "Manager Access Request panel marker must be unique"
           assert content.count(close_marker) == 1, "Manager Team panel closing marker must be unique"
-          content = content.replace(open_tag, '<section class="staff-access-team-section" id="staffAccessTeamSection"><h2>স্টাফ অ্যাক্সেস অনুরোধ এবং টিম অ্যাসাইনমেন্ট</h2>' + open_tag, 1)
+          content = content.replace(open_tag, '<section class="staff-access-team-section hidden" id="staffAccessTeamSection"><h2>স্টাফ অ্যাক্সেস অনুরোধ এবং টিম অ্যাসাইনমেন্ট</h2>' + open_tag, 1)
           content = content.replace(close_marker, '</section></section><div class="status" id="status"', 1)
+          render_marker = 'function render(user){\\n const role=user.staff_role,label=user.staff_role_label||labels[role]||"Staff";'
+          assert content.count(render_marker) == 1, "Manager authenticated render marker must be unique"
+          content = content.replace(render_marker, 'function render(user){\\n document.getElementById("staffAccessTeamSection")?.classList.remove("hidden");\\n const role=user.staff_role,label=user.staff_role_label||labels[role]||"Staff";', 1)
           style = '<style id="staff-access-team-section-style">.staff-access-team-section{margin:20px 0 22px}.staff-access-team-section>h2{margin:0 0 12px;color:#17384c;font-size:20px;font-weight:800}</style>'
           assert content.count('</head>') == 1, "Manager Dashboard head marker must be unique"
           content = content.replace('</head>', style + '</head>', 1)
