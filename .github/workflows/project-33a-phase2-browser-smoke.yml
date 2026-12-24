@@ -126,15 +126,36 @@ jobs:
             assert.ok(!(await page.locator("body").innerText()).includes("স্বতন্ত্র ডিজাইন প্রোটোটাইপ"));
             console.log("PROTOTYPE_DISCLAIMER_ABSENT PASS");
             console.log("CHILD_VALID_SESSION_AND_SUMMARY_CARDS PASS");
-            const [permissionPopup]=await Promise.all([
-              page.waitForEvent("popup"),
-              page.locator("#permissionPages a").first().click()
-            ]);
-            await permissionPopup.waitForLoadState("domcontentloaded");
-            assert.equal(await permissionPopup.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),"QA-ONLY-TOKEN");
-            assert.match(new URL(permissionPopup.url()).pathname,/all-earnings\.html$/);
-            await permissionPopup.close();
-            console.log("NEW_TAB_PERMISSION_LINK_SESSION_TRANSFER PASS");
+            const allPageKeys=[
+              "pages.earnings.view","pages.orders.view","pages.products.view","pages.bank.view",
+              "pages.buyers.view","pages.cod.view","pages.delivery_report.view","pages.hr.view",
+              "pages.marketing.view","pages.sales.view","pages.staff.view","pages.transport.view",
+              "pages.payment_history.view","pages.product_approval.view","pages.rider_approval.view",
+              "pages.rider_assign.view","pages.riders.view","pages.rider_earnings.view",
+              "pages.staff_assign.view","pages.company_profit.view","pages.payroll.view","pages.vendors.view"
+            ];
+            qaPermissions=[...allPageKeys];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            assert.equal((await page.locator("#approvedCount").textContent()).trim(),"22");
+            const pageTargets=await page.locator("#permissionPages a").evaluateAll(links=>links.map(a=>a.getAttribute("href")));
+            assert.equal(pageTargets.length,22);
+            for(let i=0;i<pageTargets.length;i++){
+              assert.ok(fs.existsSync(path.join(root,pageTargets[i])),"missing permitted page: "+pageTargets[i]);
+              const [popup]=await Promise.all([
+                page.waitForEvent("popup"),
+                page.locator("#permissionPages a").nth(i).click()
+              ]);
+              await popup.waitForLoadState("domcontentloaded");
+              assert.equal(await popup.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),"QA-ONLY-TOKEN");
+              assert.equal(new URL(popup.url()).pathname.split("/").pop(),pageTargets[i]);
+              await popup.close();
+            }
+            qaPermissions=["pages.earnings.view","pages.staff.view"];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            assert.equal((await page.locator("#approvedCount").textContent()).trim(),"2");
+            console.log("ALL_22_PERMISSION_LINKS_TARGET_AND_SESSION_TRANSFER PASS");
             let profileDialog="";
             page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
             await page.locator("#profileButton").click();
