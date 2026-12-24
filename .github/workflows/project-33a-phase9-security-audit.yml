@@ -69,5 +69,6 @@ jobs:
           ok("Workforce migration contains actor and subject snapshots",all(x in migration for x in ["actor_label","subject_label","subject_role","metadata_json"]))
           ok("Workforce migration has query indexes","idx_workforce_audit_subject_time" in migration and "idx_workforce_audit_action_time" in migration)
           print("PHASE9_SECURITY_CHECKS_TOTAL",len(checks))
+          open("/tmp/phase9-worker.js","w",encoding="utf-8").write(w)
           PY
-          node --check <(python -c 'import zipfile,sys;sys.stdout.buffer.write(zipfile.ZipFile("Last-Updated-Project-33A.zip").read("backend/OnlineBazar-Worker-Phase3.candidate.js"))')
+          node --check /tmp/phase9-worker.js
