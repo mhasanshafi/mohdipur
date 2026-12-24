@@ -384,6 +384,8 @@ jobs:
               {id:94,requester_admin_id:904,parent_super_admin_id:1,name:"QA Rejected Admin",username:"qa-rejected",email:"rejected@example.test",status:"rejected",created_at:"2026-12-22 00:00:00",reviewed_by_name:"QA Super Admin",reviewed_at:"2026-12-22 00:10:00",requested_permissions_json:'["pages.bank.view"]'}
             ];
             const parentCalls=[],parentProfileUpdates=[];
+            parentPage.on("response",response=>{if(response.url().includes("/api/admin/profile"))console.log("PARENT_PROFILE_RESPONSE",response.status(),response.url());});
+            parentPage.on("requestfailed",request=>{if(request.url().includes("/api/admin/profile"))console.log("PARENT_PROFILE_REQUEST_FAILED",request.failure()?.errorText);});
             await parentPage.route("**/*",async route=>{
               const req=route.request(),u=new URL(req.url());
               if(u.hostname!=="royal-cloud-1518.mhasanshafi700.workers.dev"){await route.continue();return;}
@@ -409,6 +411,7 @@ jobs:
                 parentCalls.push({path:p,method});
               }
               await route.fulfill({status:200,headers,body:JSON.stringify(data)});
+              if(p==="/api/admin/profile"&&method==="PATCH")console.log("PARENT_PROFILE_ROUTE_FULFILLED",JSON.stringify(data));
             });
             await parentPage.goto("http://127.0.0.1:8765/login.html");
             await parentPage.evaluate(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-SUPER-TOKEN"));
@@ -426,7 +429,10 @@ jobs:
             await parentPage.locator("#superAdminProfileEmail").fill("qa-updated-super@example.test");
             assert.equal(await parentPage.evaluate(()=>typeof window.saveSuperAdminProfile),"function");
             assert.match(await parentPage.locator("#superAdminProfileSave").getAttribute("onclick"),/saveSuperAdminProfile/);
+            const parentProfileResponse=parentPage.waitForResponse(response=>response.url().includes("/api/admin/profile")&&response.request().method()==="PATCH",{timeout:6000});
             await parentPage.locator("#superAdminProfileSave").click();
+            const parentProfileResponseResult=await parentProfileResponse;
+            console.log("PARENT_PROFILE_RESPONSE_BODY",await parentProfileResponseResult.text());
             await parentPage.waitForFunction(()=>document.querySelector("#superAdminProfileMessage")?.textContent.trim().length>0,{timeout:6000});
             console.log("PARENT_PROFILE_DEBUG",await parentPage.locator("#superAdminProfileMessage").textContent(),parentProfileUpdates);
             assert.match(await parentPage.locator("#superAdminProfileMessage").innerText(),/Profile updated successfully/);
