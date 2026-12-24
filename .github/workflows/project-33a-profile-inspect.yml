@@ -1,0 +1,26 @@
+name: Project-33A Phase 8 profile control inspection
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-profile-inspect.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect Parent Dashboard profile markup and authentication helpers
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          s=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
+          for term in ['class="ob-super-profile"','id="superAdminWelcomeName"','function performAdminLogout','const adminToken','async function adminApi','function api(']:
+            ps=[m.start() for m in re.finditer(re.escape(term),s)]
+            print("TERM",term,"POSITIONS",ps[-5:])
+            for p in ps[-2:]:print("CONTEXT",s[max(0,p-300):p+1400].replace(chr(10)," "))
+          PY
