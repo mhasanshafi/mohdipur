@@ -1,0 +1,45 @@
+name: Project-33A Phase 6 Staff History audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-audit.yml"
+permissions:
+  contents: read
+jobs:
+  phase6-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect staff and admin audit sources, auth events and migration numbering
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          names=[n for n in z.namelist() if n.endswith(".sql")]
+          print("MIGRATION_FILES",sorted(names))
+          for source_name,source,terms in [
+            ("CHILD",html,["function renderHistory","staff-history.html","department-staff.html"]),
+            ("WORKER",worker,["/api/admin/staff-history","/api/auth/login","/api/auth/logout","/api/admin/staff-accounts","/api/admin/staff-assignments","/api/admin/admin-users","/api/admin/admin-audit-log","staff_account_audit_events","INSERT INTO admin_audit_log","profile-history"])
+          ]:
+            for term in terms:
+              positions=[m.start() for m in re.finditer(re.escape(term),source,re.I)]
+              print("TERM",source_name,term,"POSITIONS",positions)
+              for pos in positions[-3:]:
+                print("CONTEXT",source_name,term,source[max(0,pos-450):pos+4200].replace(chr(10)," "))
+          for p in names:
+            if "0023" in p or "0028" in p or "0029" in p:
+              print("MIGRATION_SQL",p,z.read(p).decode("utf-8-sig","replace")[:9000].replace(chr(10)," "))
+          for p in [n for n in z.namelist() if n.endswith(".sql") and "before-access-requests" in n]:
+            raw=z.read(p).decode("utf-8-sig","replace")
+            for table in ["staff_account_audit_events","staff_access_requests","staff_team_assignments","admin_access","admin_audit_log","admin_audit_logs","auth_sessions","staff_auth_sessions"]:
+              pos=raw.find("CREATE TABLE "+table)
+              if pos<0:pos=raw.find("CREATE TABLE IF NOT EXISTS "+table)
+              if pos>=0:
+                end=raw.find(");",pos)
+                print("DDL",table,raw[pos:end+2 if end>=0 else pos+3500].replace(chr(10)," "))
+          PY
