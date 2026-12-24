@@ -63,7 +63,6 @@ html,body{width:100vw!important;max-width:100vw!important;margin:0!important;pad
 @media(max-width:760px){.app{display:block!important;width:100vw!important;grid-template-columns:minmax(0,1fr)!important}}
 </style>
 <style id="ob-team-assignment-spacing-fix">#team.section-head{margin-top:16px}#teamTools.notice{margin-top:12px}</style>
-<style id="ob-hide-team-access-dashboard-section">#team,#team+.module-grid,#teamTools{display:none!important}</style>
 </head>
 <body>
 <div class="app">
@@ -102,8 +101,9 @@ html,body{width:100vw!important;max-width:100vw!important;margin:0!important;pad
   </section>
   <div class="section-head" id="page-directory"><div><h2 data-bn="ম্যানেজমেন্ট · পেজের নাম" data-en="Management · Page Directory">ম্যানেজমেন্ট · পেজের নাম</h2><p data-bn="সুপার অ্যাডমিনের অনুমোদিত বিভাগগুলো এখানে দেখানো হবে।" data-en="Sections granted by Super Admin will appear here.">সুপার অ্যাডমিনের অনুমোদিত বিভাগগুলো এখানে দেখানো হবে।</p></div></div>
   <section class="module-grid" id="permissionPages"><article class="module"><span class="module-icon" data-icon="clock"></span><div><h3 data-bn="অনুমোদিত পেজ লোড হচ্ছে" data-en="Loading permitted pages">অনুমোদিত পেজ লোড হচ্ছে</h3><p data-bn="সেশন যাচাইয়ের পর অনুমতি অনুযায়ী লিংক দেখানো হবে।" data-en="Links will be displayed after session permission verification.">সেশন যাচাইয়ের পর অনুমতি অনুযায়ী লিংক দেখানো হবে।</p></div></article></section>
-  <div class="section-head" id="team"><div><h2 data-bn="স্টাফ অ্যাক্সেস ও টিম ব্যবস্থাপনা" data-en="Staff Access & Team Management">স্টাফ অ্যাক্সেস ও টিম ব্যবস্থাপনা</h2><p data-bn="রিকোয়েস্ট পর্যালোচনা এবং ম্যানেজার-কর্মী বরাদ্দ।" data-en="Review requests and assign managers and personnel.">রিকোয়েস্ট পর্যালোচনা এবং ম্যানেজার-কর্মী বরাদ্দ।</p></div></div>
-  <section class="module-grid"><button class="module" id="staffAccessOpen" type="button"><span class="module-icon" data-icon="clipboard"></span><div><h3 data-bn="স্টাফ অ্যাক্সেস রিকোয়েস্ট" data-en="Staff Access Requests">স্টাফ অ্যাক্সেস রিকোয়েস্ট</h3><p data-bn="অনুমোদিত হলে সার্ভার থেকে রিকোয়েস্ট দেখা যাবে।" data-en="Requests load from the server when permitted.">অনুমোদিত হলে সার্ভার থেকে রিকোয়েস্ট দেখা যাবে।</p></div><span class="arrow">›</span></button><button class="module" id="staffAssignOpen" type="button"><span class="module-icon" data-icon="users"></span><div><h3 data-bn="ম্যানেজার ও কর্মী বরাদ্দ" data-en="Manager & Personnel Assignment">ম্যানেজার ও কর্মী বরাদ্দ</h3><p data-bn="ম্যানেজার ও কর্মী নির্বাচন করে বরাদ্দ দিন।" data-en="Assign personnel to approved managers.">ম্যানেজার ও কর্মী নির্বাচন করে বরাদ্দ দিন।</p></div><span class="arrow">›</span></button></section>
+  <div class="section-head hidden" id="team"><div><h2 data-bn="স্টাফ অ্যাক্সেস ও টিম ব্যবস্থাপনা" data-en="Staff Access & Team Management">স্টাফ অ্যাক্সেস ও টিম ব্যবস্থাপনা</h2><p data-bn="রিকোয়েস্ট পর্যালোচনা এবং ম্যানেজার-কর্মী বরাদ্দ।" data-en="Review requests and assign managers and personnel.">রিকোয়েস্ট পর্যালোচনা এবং ম্যানেজার-কর্মী বরাদ্দ।</p></div></div>
+  <section class="module-grid hidden" id="teamModuleGrid"><button class="module" id="staffAccessOpen" type="button"><span class="module-icon" data-icon="clipboard"></span><div><h3 data-bn="স্টাফ অ্যাক্সেস রিকোয়েস্ট" data-en="Staff Access Requests">স্টাফ অ্যাক্সেস রিকোয়েস্ট</h3><p data-bn="অনুমোদিত হলে সার্ভার থেকে রিকোয়েস্ট দেখা যাবে।" data-en="Requests load from the server when permitted.">অনুমোদিত হলে সার্ভার থেকে রিকোয়েস্ট দেখা যাবে।</p></div><span class="arrow">›</span></button><button class="module" id="staffAssignOpen" type="button"><span class="module-icon" data-icon="users"></span><div><h3 data-bn="ম্যানেজার ও কর্মী বরাদ্দ" data-en="Manager & Personnel Assignment">ম্যানেজার ও কর্মী বরাদ্দ</h3><p data-bn="ম্যানেজার ও কর্মী নির্বাচন করে বরাদ্দ দিন।" data-en="Assign personnel to approved managers.">ম্যানেজার ও কর্মী নির্বাচন করে বরাদ্দ দিন।</p></div><span class="arrow">›</span></button></section>
+  <p id="teamPermissionNotice" class="notice hidden">এই অংশ ব্যবহারের জন্য Staff Access বা Team Assignment অনুমতি প্রয়োজন। <button type="button" class="btn" id="teamPermissionRequestButton">Access Request পাঠান</button></p>
   <section id="teamTools" class="notice hidden"><div id="teamStatus">লোড হচ্ছে…</div><div id="requestStatusSummary" aria-live="polite"></div><div id="staffRequests"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select id="managerSelect" aria-label="Manager"><option value="">Manager নির্বাচন</option></select><select id="memberSelect" aria-label="Staff"><option value="">Staff নির্বাচন</option></select><button class="btn primary" id="assignStaff" type="button">Assign Staff</button></div><div id="assignmentList" style="margin-top:12px"></div></section>
 <div class="footer">© OnlineBazar.com · Additional Admin Workspace</div>
  </div>
@@ -153,11 +153,17 @@ const permissionPages=[
 ];
 const requestLabels={'pages.company_profit.view':'লাভ-ক্ষতি ব্যবস্থাপনা','pages.payroll.view':'বেতন ব্যবস্থাপনা','pages.earnings.view':'সকল আয়','pages.orders.view':'সকল অর্ডার ব্যবস্থাপনা','pages.products.view':'সকল পণ্য ব্যবস্থাপনা','pages.bank.view':'ব্যাংক লেনদেন','pages.buyers.view':'বায়ার ব্যবস্থাপনা','pages.cod.view':'COD হিস্ট্রি','pages.delivery_report.view':'দৈনিক ডেলিভারি রিপোর্ট','pages.hr.view':'HR ও Admin','pages.marketing.view':'Marketing','pages.sales.view':'Sales','pages.staff.view':'Staff','pages.transport.view':'Transport','pages.payment_history.view':'Payment History','pages.product_approval.view':'Product Approval','pages.rider_approval.view':'Rider Approval','pages.rider_assign.view':'Rider Assign','pages.riders.view':'Rider Management','pages.rider_earnings.view':'Rider Earnings','pages.staff_assign.view':'Staff Assign','pages.vendors.view':'Vendor Management','staff.history.view':'Staff History','history.delivery.view':'Rider Profile History','history.vendor.view':'Vendor Profile History','history.buyer.view':'Buyer Profile History'};
 async function api(path,options={}){if(!token)throw Error('Admin session পাওয়া যায়নি। Login page থেকে আবার প্রবেশ করুন।');const r=await fetch(API+path,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),Authorization:'Bearer '+token,...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok||d.success===false){const error=Error(d.message||('Server error '+r.status));error.status=r.status;throw error;}return d;}
-function can(key){return profile?.admin_type==='additional_admin'&&Array.isArray(profile?.permissions)&&profile.permissions.includes(key);}
+function can(key){
+  if(profile?.admin_type!=='additional_admin'||!Array.isArray(profile?.permissions))return false;
+  if(profile.permissions.includes(key))return true;
+  const dependencies={'pages.staff.view':['staff.access.review','staff.team.assign','staff.history.view'],'pages.staff_assign.view':['staff.team.assign']};
+  return Object.entries(dependencies).some(([granted,required])=>profile.permissions.includes(granted)&&required.includes(key));
+}
 $('menuToggle').addEventListener('click',()=>document.body.classList.toggle('nav-open'));
 document.querySelectorAll('.nav-link').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav-link').forEach(x=>x.classList.remove('active'));a.classList.add('active');document.body.classList.remove('nav-open')}));
 function showAccessDialog(){const choices=Object.entries(requestLabels).map(([k,v])=>`<label style="display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #e5ebf2"><input type="checkbox" value="${k}"> ${v}</label>`).join('');const wrap=document.createElement('div');wrap.style.cssText='position:fixed;inset:0;background:#0b1d32a8;z-index:50;display:grid;place-items:center;padding:16px';wrap.innerHTML=`<div style="background:white;border-radius:16px;padding:22px;max-width:620px;width:100%;max-height:85vh;overflow:auto"><h2>Access Request</h2><p>প্রয়োজনীয় অনুমতিগুলো নির্বাচন করুন।</p><div>${choices}</div><p id="accessMsg" role="status"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="cancelAccess">বাতিল</button><button class="btn primary" id="sendAccess">অনুরোধ পাঠান</button></div></div>`;document.body.append(wrap);$('cancelAccess').onclick=()=>wrap.remove();$('sendAccess').onclick=async()=>{const permissions=[...wrap.querySelectorAll('input:checked')].map(x=>x.value);if(!permissions.length){$('accessMsg').textContent='অন্তত একটি অনুমতি নির্বাচন করুন।';return;}const b=$('sendAccess');b.disabled=true;try{await api('/api/admin/access-requests',{method:'POST',body:JSON.stringify({permissions})});$('accessMsg').textContent='অনুরোধ পাঠানো হয়েছে।';setTimeout(()=>wrap.remove(),900)}catch(e){$('accessMsg').textContent=e.message;b.disabled=false;}};}
 $('requestAccess').onclick=showAccessDialog;
+$('teamPermissionRequestButton').onclick=showAccessDialog;
 function renderSidebar(){
   const navs=document.querySelectorAll('aside nav.nav-group');
   if(!navs.length)throw Error("Additional Admin sidebar navigation missing");
@@ -361,7 +367,10 @@ async function verifySession(){
     renderSidebar();renderPages();
 $("staffAccessOpen").classList.toggle("hidden",!can("staff.access.review"));
 $("staffAssignOpen").classList.toggle("hidden",!can("staff.team.assign"));
-$("team").classList.toggle("hidden",!can("staff.access.review")&&!can("staff.team.assign"));
+$("team").classList.remove("hidden");
+const hasStaffAccess=can("staff.access.review"),hasTeamAssign=can("staff.team.assign");
+$("teamModuleGrid").classList.toggle("hidden",!hasStaffAccess&&!hasTeamAssign);
+$("teamPermissionNotice").classList.toggle("hidden",hasStaffAccess||hasTeamAssign);
 $("requestCount").textContent=can("staff.access.review")?"—":"—";
 $("teamCount").textContent=can("staff.team.assign")?"—":"—";
 return true;
@@ -369,7 +378,7 @@ return true;
     profile=null;
     $('accountStatus').textContent=e.status===401?'Expired':e.status===403?'Disabled':'Unavailable';
     $('systemNotice').textContent=(lang==='bn'?'নিরাপত্তাজনিত কারণে Dashboard খোলা যায়নি: ':'Dashboard verification failed: ')+e.message;
-    renderPages();$('requestCount').textContent='—';$('teamCount').textContent='—';
+    renderPages();$('team').classList.add('hidden');$('teamModuleGrid').classList.add('hidden');$('teamPermissionNotice').classList.add('hidden');$('requestCount').textContent='—';$('teamCount').textContent='—';
     $('requestStatusSummary').textContent='';$('staffRequests').textContent='';
     $('assignmentList').textContent='';
     return false;
