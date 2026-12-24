@@ -174,13 +174,13 @@ jobs:
             qaPermissions=["pages.staff.view","history.vendor.view"];
             await page.reload();
             await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
-            await page.evaluate(()=>renderHistory());
+            await page.waitForFunction(()=>document.querySelectorAll("#history + .history-grid a.history").length===2);
             let historyHrefs=await page.locator("#history + .history-grid a.history").evaluateAll(as=>as.map(a=>a.getAttribute("href")));
             assert.deepEqual(historyHrefs,["staff-history.html","super-admin-history-center.html?kind=vendors"]);
             qaPermissions=["pages.staff.view","history.vendor.view","history.buyer.view","history.delivery.view"];
             await page.reload();
             await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
-            await page.evaluate(()=>renderHistory());
+            await page.waitForFunction(()=>document.querySelectorAll("#history + .history-grid a.history").length===4);
             historyHrefs=await page.locator("#history + .history-grid a.history").evaluateAll(as=>as.map(a=>a.getAttribute("href")));
             assert.deepEqual(historyHrefs,["staff-history.html","super-admin-history-center.html?kind=delivery","super-admin-history-center.html?kind=buyers","super-admin-history-center.html?kind=vendors"]);
             await context.route("**/*",async route=>{
