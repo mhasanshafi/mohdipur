@@ -5,6 +5,7 @@ on:
       - onlinebazar/project-33a-audit
     paths:
       - ".github/workflows/project-33a-phase1-audit.yml"
+      - "Last-Updated-Project-33A.zip"
 permissions:
   contents: read
 jobs:
