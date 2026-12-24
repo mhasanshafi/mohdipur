@@ -28,14 +28,14 @@ jobs:
           admin=files[required[0]].decode("utf-8")
           additional=files[required[1]].decode("utf-8")
           worker=files[required[2]].decode("utf-8")
-          km=re.search(r"const ADMIN_PERMISSION_KEYS = \\[(.*?)\\];",worker,re.S)
+          km=re.search(r"const ADMIN_PERMISSION_KEYS = \[(.*?)\];",worker,re.S)
           assert km, "Worker permission source of truth not found"
           keys=re.findall(r'"([^"]+)"',km.group(1))
           assert len(keys)>=50, f"Unexpected permission key count: {len(keys)}"
-          lm=re.search(r"const permissionLabels=(\\{.*?\\});\\s*const permissionEntries",admin,re.S)
+          lm=re.search(r"const permissionLabels=(\{.*?\});\s*const permissionEntries",admin,re.S)
           assert lm, "Super Admin permission label map not found"
           label_text=lm.group(1)
-          existing=set(re.findall(r'"([^"]+)"\\s*:',label_text))
+          existing=set(re.findall(r'"([^"]+)"\s*:',label_text))
           additions=[]
           for key in keys:
               if key not in existing:
