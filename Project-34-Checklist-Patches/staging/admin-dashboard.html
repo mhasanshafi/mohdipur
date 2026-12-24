@@ -1,0 +1,2173 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<script src="assets/session-timeout.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="prefetch" href="department-sales.html" as="document">
+<link rel="prefetch" href="department-marketing.html" as="document">
+<link rel="prefetch" href="department-hr-admin.html" as="document">
+<link rel="prefetch" href="department-staff.html" as="document">
+<link rel="prefetch" href="department-transport.html" as="document">
+<link rel="stylesheet" href="assets/responsive.css">
+<title>OnlineBazar Staging — Admin Control Center</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: system-ui, sans-serif;
+  background: #f3f5f7;
+  color: #222;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+header {
+  background: #087d46;
+  color: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.panel, .order-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px #00000010;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+button {
+  background: #087d46;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #066438;
+}
+
+.order-card h3 {
+  color: #087d46;
+}
+
+.status {
+  font-weight: bold;
+}
+
+#message {
+  margin: 12px 0;
+  font-weight: bold;
+}
+
+@media (min-width: 700px) {
+  .status-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .status-controls select {
+    flex: 1;
+  }
+  .status-controls button {
+    width: 180px;
+  }
+}
+
+.language-control{display:inline-flex;gap:4px;margin-left:12px}.language-control button{width:auto;margin:0;padding:6px 9px;background:#ffffff22;border:1px solid #ffffff66;color:#fff;font-size:12px}.language-control button[aria-pressed=true]{background:#fff;color:#087d46}.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.permission-grid label{display:flex;align-items:center;gap:8px;padding:9px;background:#f5f7fa;border-radius:8px;font-weight:500}.permission-grid input{width:auto;margin:0}@media(max-width:600px){.permission-grid{grid-template-columns:1fr}}
+/* Shared Admin subpage header standard */
+.admin-topbar{width:min(100%,1180px);margin:14px auto 18px;gap:16px}.admin-logo{width:165px;flex:0 0 165px}.admin-logo img{width:165px;height:62px;object-fit:contain;object-position:left center}.ob-welcome{max-width:900px;margin:0 auto 14px;padding:24px 20px;border-radius:22px;background:#fff;color:#172554;border:3px solid #172554;box-shadow:none}.ob-welcome h1{margin:0;font-size:clamp(22px,3vw,30px);text-align:left}.ob-welcome p{display:none}.admin-section-back{margin:0 auto 20px;max-width:900px;width:auto;padding:11px 18px}
+</style>
+<style>.ob-top-language{display:inline-flex;gap:4px;margin:10px 16px;vertical-align:middle}.ob-top-language button{border:1px solid #d8dee8;background:#fff;color:#263244;border-radius:7px;padding:7px 10px;font-weight:700;cursor:pointer}.ob-top-language button[aria-pressed=true]{background:#f85606;color:#fff;border-color:#f85606}</style><style id="ob-page-branding">.ob-page-masthead{display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(100%,1100px);margin:0 auto 18px;padding:10px 0}.ob-page-masthead img,.ob-header-logo img,.ob-policy-logo img{display:block;width:165px;height:72px;object-fit:contain;object-position:left center}.ob-page-masthead span{font-size:clamp(19px,3vw,27px);font-weight:800;color:#172554;text-align:right}.ob-welcome .ob-header-logo{margin-bottom:12px}.ob-welcome .ob-header-logo img{margin:0 auto;object-position:center}.ob-welcome h1{text-align:center}.ob-welcome p{text-align:center}.ob-policy-logo{display:inline-flex;align-items:center}.ob-policy-logo img{width:150px;height:62px;object-position:left center}@media(max-width:520px){.ob-page-masthead img{width:135px;height:60px}.ob-page-masthead span{font-size:18px}}</style><style id="ob-admin-content-surfaces">
+/* Shared visual treatment for Admin content sections only; role dashboards stay independent. */
+.admin-content-page{background:linear-gradient(145deg,#edf5f0 0%,#f6f8fc 100%)!important;border:1px solid #d6e4dc!important;border-radius:18px!important;box-shadow:0 8px 24px #173b240d!important}
+.admin-content-page>.panel,.admin-content-page .admin-creator-form,.admin-content-page .permission-grid{border-color:#dce7e0}
+.admin-content-page h2{color:#173d2a}
+.admin-content-page [id$="List"],.admin-content-page [id$="Summary"],.admin-content-page [id$="Message"]{border-radius:12px}
+</style>
+<style id="ob-admin-subpage-layout-v2">
+/* One consistent demo-inspired frame for the ten Admin subpages only. */
+body.admin-subpage-active{padding:0!important;background:#fff!important;color:#202020!important}
+body.admin-subpage-active .admin-topbar{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+ gap:18px!important;width:100%!important;max-width:none!important;min-height:116px!important;
+ margin:0 0 28px!important;padding:12px max(22px,calc((100% - 1180px)/2))!important;
+ background:linear-gradient(105deg,#ffe0bd 0%,#ffd1a3 52%,#ffc58c 100%)!important;
+ border:0!important;border-radius:0!important;box-shadow:0 5px 18px #063d281f!important
+}
+.admin-subpage-logo{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 auto!important}
+.admin-subpage-logo img{display:block!important;width:240px!important;height:90px!important;max-width:100%!important;object-fit:contain!important;object-position:left center!important}
+body.admin-subpage-active .admin-section-back{
+ align-self:center!important;margin:0!important;padding:12px 20px!important;width:auto!important;
+ background:#fff!important;color:#075b38!important;border:2px solid #fff!important;border-radius:12px!important;
+ box-shadow:none!important;font-weight:800!important;white-space:nowrap!important
+}
+body.admin-subpage-active .admin-section-back:hover{background:#eaf6ef!important;color:#064a2e!important}
+body.admin-subpage-active .container{max-width:1180px!important;margin:0 auto!important;padding:0 22px 40px!important}
+body.admin-subpage-active .ob-welcome{
+ display:block!important;width:min(100%,900px)!important;max-width:900px!important;margin:0 auto 34px!important;
+ padding:28px 22px!important;text-align:center!important;border:2px solid #8ab8dc!important;
+ border-radius:28px!important;background:linear-gradient(135deg,#eaf5ff 0%,#dceeff 100%)!important;
+ color:#17324d!important;box-shadow:0 8px 22px #3976a51a!important
+}
+body.admin-subpage-active .ob-welcome h1{margin:0!important;text-align:center!important;color:#171717!important;font-size:clamp(24px,3.5vw,34px)!important}
+body.admin-subpage-active .admin-content-page{
+ width:100%!important;max-width:1180px!important;margin:0 auto 22px!important;padding:clamp(16px,2.5vw,26px)!important;
+ border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important
+}
+body.admin-subpage-active .admin-content-page>h2{
+ width:min(100%,900px)!important;margin:0 auto 26px!important;padding:10px 18px!important;text-align:center!important;
+ border:3px solid #202020!important;border-radius:0!important;background:#fff!important;color:#171717!important;
+ font-size:clamp(19px,2.5vw,24px)!important;box-shadow:none!important
+}
+/* Keep the demo's clean two-column content rhythm where a page has multiple sections. */
+body.admin-subpage-active .admin-content-page .ob-demo-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 36px}
+@media(max-width:640px){
+ body.admin-subpage-active .admin-topbar{min-height:88px!important;padding:9px 12px!important;gap:8px!important}
+ .admin-subpage-logo img{width:160px!important;height:60px!important}
+ body.admin-subpage-active .admin-section-back{font-size:12px!important;padding:9px 11px!important}
+ body.admin-subpage-active .container{padding:0 12px 26px!important}
+ body.admin-subpage-active .ob-welcome{margin-bottom:22px!important;padding:20px 14px!important;border-radius:24px!important}
+ body.admin-subpage-active .admin-content-page{padding:12px 0!important}
+ body.admin-subpage-active .admin-content-page .ob-demo-content-grid{grid-template-columns:1fr;gap:18px}
+}
+</style>
+<style id="employee-management-spacing-and-nav-fix">
+/* Employee Management: keep the full sidebar label, remove only the empty outer title shell,
+   and retain the actual employee account panel as a visible bordered card with its heading. */
+body.super-admin-redesign-active .ob-super-sidebar .ob-super-side-link[data-page-target="superGroup-staff"]{
+ display:flex!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;
+ width:100%!important;min-width:0!important;white-space:normal!important;
+ overflow:visible!important;text-indent:0!important;font-size:12px!important;
+}
+body.super-admin-redesign-active .ob-super-sidebar .ob-super-side-link[data-page-target="superGroup-staff"] span{
+ display:inline-block!important;flex:0 0 18px!important;width:18px!important;visibility:visible!important;opacity:1!important
+}
+/* The generated outer group title/tabs container must not leave a blank box or vertical gap. */
+body.super-admin-redesign-active #superGroup-staff.ob-super-group-page{
+ display:block;width:100%!important;max-width:none!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important
+}
+body.super-admin-redesign-active #superGroup-staff>.ob-super-group-heading,
+body.super-admin-redesign-active #superGroup-staff>.ob-super-group-tabs{display:none!important}
+body.super-admin-redesign-active #superGroup-staff>.ob-super-group-content{
+ display:block!important;width:100%!important;max-width:none!important;
+ margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important
+}
+/* Keep the lower, real Employee Role & Account Management card and its heading. */
+body.super-admin-redesign-active #superGroup-staff #staffAccountManagementPanel{
+ display:block!important;width:100%!important;max-width:none!important;
+ margin:0!important;padding:18px!important;border:1px solid #e5ebf2!important;
+ border-radius:12px!important;background:#fff!important;box-shadow:0 3px 12px #173b240c!important
+}
+body.super-admin-redesign-active #superGroup-staff #staffAccountManagementPanel>h2{
+ display:block!important;margin:0 0 16px!important;padding:0!important
+}
+
+/* Super Admin: hide only the duplicate Employee Role & Account Management tile.
+   Keep Buyer, Orders & Payments, and Admin & Account Management shortcuts. */
+body.super-admin-redesign-active #superAdminMenuGrid > [data-page-target="superGroup-staff"]{
+ display:none!important
+}
+/* Keep Employee Management inside its own navigable page container.
+   Do not override the page switcher's inline display:none state. */
+</style>
+<style id="super-admin-department-navigation">
+/* Three clear sidebar section headers: Workspace, Control and Department. */
+body.super-admin-redesign-active .ob-super-sidebar .ob-super-side-label{
+ display:flex!important;align-items:center!important;min-height:34px!important;
+ margin:13px 0 5px!important;padding:7px 10px!important;
+ border:1px solid #526987!important;border-radius:8px!important;
+ background:#1b2d4b!important;color:#dce6f6!important;
+ font-size:10px!important;letter-spacing:.12em!important;font-weight:850!important;
+ line-height:1.2!important
+}
+body.super-admin-redesign-active .ob-super-department-heading{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ min-height:34px!important;margin:13px 0 5px!important;padding:7px 10px!important;
+ cursor:default!important;background:#1b2d4b!important;color:#dce6f6!important;
+ font-size:10px!important;letter-spacing:.12em!important;font-weight:850!important;
+ border:1px solid #526987!important;border-radius:8px!important;box-shadow:none!important
+}
+body.super-admin-redesign-active .ob-super-department-heading span{
+ color:#9fb6d8!important;font-size:14px!important
+}
+body.super-admin-redesign-active .ob-super-department-submenu{
+ display:flex;flex-direction:column;gap:3px;margin:4px 0 12px;padding:0;border:0
+}
+body.super-admin-redesign-active a.ob-super-department-link{
+ display:flex;align-items:center;gap:12px;width:100%;min-height:38px;padding:9px 12px;
+ margin:0;border:0;border-radius:9px;background:transparent;color:#c4d0e3;
+ text-align:left;text-decoration:none;font-size:12px;font-weight:650;cursor:pointer;box-shadow:none
+}
+body.super-admin-redesign-active a.ob-super-department-link:hover,
+body.super-admin-redesign-active a.ob-super-department-link:focus-visible{
+ background:#263b5d;color:#fff;outline:none
+}
+body.super-admin-redesign-active .ob-super-department-link .ob-department-nav-icon{
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;width:18px;
+ color:#9fb6d8;font-size:16px;line-height:1
+}
+body.super-admin-redesign-active .ob-super-department-link:hover .ob-department-nav-icon,
+body.super-admin-redesign-active .ob-super-department-link:focus-visible .ob-department-nav-icon{color:#fff}
+</style>
+
+<style id="employee-dashboard-shortcut-buttons">
+.employee-dashboard-shortcuts{margin:18px 0 24px;padding:18px;border:1px solid #dce7e0;border-radius:14px;background:#f8fbf9}
+.employee-dashboard-shortcuts h3{margin:0 0 6px;color:#173d2a}
+.employee-dashboard-shortcuts p{margin:0 0 14px;color:#526173;font-size:13px}
+.employee-dashboard-button-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.employee-dashboard-button{display:flex;align-items:center;justify-content:center;min-height:54px;padding:11px 12px;border-radius:9px;background:#087d46;color:#fff;text-align:center;text-decoration:none;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 2px 7px #087d4620}
+.employee-dashboard-button:hover,.employee-dashboard-button:focus-visible{background:#066438;color:#fff;outline:3px solid #a8d8bd;outline-offset:2px}
+@media(max-width:850px){.employee-dashboard-button-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.employee-dashboard-shortcuts{padding:12px}.employee-dashboard-button-grid{grid-template-columns:1fr}.employee-dashboard-button{min-height:48px}}
+</style>
+<style id="staff-account-card-layout">
+
+/* Employee accounts: full-width four-column desktop card layout */
+body.super-admin-redesign-active .ob-super-layout{width:100%;max-width:none}
+body.super-admin-redesign-active .ob-super-main{width:100%;max-width:none;min-width:0;padding:0 26px 30px}
+@media(max-width:1050px){body.super-admin-redesign-active .ob-super-main{padding-left:20px;padding-right:20px}}
+@media(max-width:760px){body.super-admin-redesign-active .ob-super-main{padding-left:14px;padding-right:14px}}
+body.super-admin-redesign-active #staffAccountManagementPanel{width:100%!important;max-width:none!important;margin:0!important}
+body.super-admin-redesign-active #staffAccountManagementPanel .ob-super-group-content,
+body.super-admin-redesign-active #staffAccountManagementPanel .admin-content-page{width:100%!important;max-width:none!important}
+#staffAccountsList.staff-account-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:none;gap:14px;margin-top:14px;align-items:stretch}
+#staffAccountsList .staff-account-card{min-width:0;margin:0;padding:15px;border:1px solid #dce5df;border-radius:13px;background:#fff;box-shadow:0 3px 12px #173b240c;display:flex;flex-direction:column;gap:9px}
+#staffAccountsList .staff-account-card h3{margin:0;color:#087d46;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+#staffAccountsList .staff-account-meta{margin:0;color:#4b5563;font-size:12px;line-height:1.6;overflow-wrap:anywhere;word-break:normal}
+#staffAccountsList .staff-account-role-editor{display:none;width:100%;margin:2px 0 0;padding:7px 9px;font-size:12px}
+#staffAccountsList .staff-account-actions{display:flex;flex-direction:row;flex-wrap:nowrap;gap:5px;align-items:center;margin-top:auto;padding-top:5px}
+#staffAccountsList .staff-account-actions button{width:auto;flex:1 1 0;min-width:0;margin:0;padding:6px 5px;border-radius:6px;font-size:10px;line-height:1.2;white-space:nowrap}
+#staffAccountsList .staff-account-actions .staff-edit{background:#315b91}
+#staffAccountsList .staff-account-actions .staff-update{background:#087d46}
+#staffAccountsList .staff-account-actions .staff-remove{background:#a83232}
+#staffAccountsList .staff-account-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(min-width:1100px){#staffAccountsList.staff-account-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:820px){#staffAccountsList.staff-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#staffAccountsList.staff-account-grid{grid-template-columns:1fr;gap:10px}#staffAccountsList .staff-account-card{padding:13px}#staffAccountsList .staff-account-actions button{font-size:10px;padding:7px 4px}}
+
+</style>
+
+<style id="additional-admin-premium-redesign">
+/* Additional Admin dashboard: edge-to-edge header and visible page background. */
+body.additional-admin-active{margin:0!important;padding:0!important;min-height:100vh;background-color:#b9d3e9!important;background-image:linear-gradient(125deg,#b8d2ef 0%,#b9dfc8 52%,#ead49a 100%)!important;background-attachment:fixed!important}
+body.additional-admin-active #message{display:none!important}
+body.additional-admin-active #adminDashboardHome{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body.additional-admin-active #additionalAdminDashboard.dashboard-shell.additional{display:block!important;width:100%!important;max-width:none!important;min-height:100vh!important;box-sizing:border-box;padding:0 0 38px!important;border:0!important;border-radius:0!important;color:#172b49!important;background-color:#b9d3e9!important;background-image:linear-gradient(125deg,#b8d2ef 0%,#b9dfc8 52%,#ead49a 100%)!important;box-shadow:none!important;overflow:visible!important}
+body.additional-admin-active #additionalAdminDashboard .additional-header{position:relative;left:50%;width:100vw;max-width:none;box-sizing:border-box;margin:0 0 24px -50vw;padding:16px clamp(24px,4vw,56px);display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,1.4fr) minmax(120px,1fr);align-items:center;gap:20px;min-height:104px;background-color:#dceaf8!important;background-image:linear-gradient(105deg,#c7def5 0%,#f7fbff 48%,#c9eadf 100%)!important;border:0;border-radius:0;box-shadow:0 8px 24px #173b5c20}
+#additionalAdminDashboard .dashboard-brand{grid-column:1;flex:initial;width:100%;min-width:0;justify-content:flex-start}
+#additionalAdminDashboard .dashboard-brand img{width:min(100%,190px);height:68px;object-position:left center}
+#additionalAdminDashboard .dashboard-heading{grid-column:2;grid-row:1;text-align:center}
+#additionalAdminDashboard .dashboard-heading h1{margin:0;text-align:center;font-size:clamp(22px,3vw,32px);font-weight:900;letter-spacing:-.025em;color:#18385f}
+#additionalAdminDashboard .additional-admin-logout{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px;padding:11px 17px;border-radius:12px;background:linear-gradient(135deg,#d94c58,#a9253e);box-shadow:0 6px 15px #a9253e2c;transition:transform .18s,box-shadow .18s}
+#additionalAdminDashboard .additional-admin-logout:hover{transform:translateY(-2px);box-shadow:0 9px 20px #a9253e38}
+body.additional-admin-active #additionalAdminDashboard .additional-welcome-panel{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:0 clamp(16px,3vw,42px) 20px;padding:clamp(20px,3vw,30px);border-radius:22px;color:#fff;background:radial-gradient(circle at 85% 10%,#4776aa 0,transparent 35%),linear-gradient(120deg,#122d50,#1d4974 58%,#176d78);box-shadow:0 16px 36px #18385f25}
+#additionalAdminDashboard .additional-welcome-kicker{font-size:10px;font-weight:900;letter-spacing:.18em;color:#b9d9f4}
+#additionalAdminDashboard .additional-welcome-copy h2{margin:8px 0 5px;font-size:clamp(22px,3vw,30px);line-height:1.25;color:#fff}
+#additionalAdminDashboard .additional-welcome-copy p{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:0 12px;margin:0;color:#d6e7f7;font-family:inherit;font-size:15px;font-weight:700;line-height:1.4;white-space:nowrap}
+#additionalAdminDashboard .additional-welcome-site{display:inline;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit}
+#additionalAdminDashboard .additional-brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#fff;color:#1b5475;font-weight:950;font-size:16px}
+#additionalAdminDashboard .additional-welcome-brand strong,#additionalAdminDashboard .additional-welcome-brand small{display:block}
+#additionalAdminDashboard .additional-welcome-brand strong{font-size:17px;color:#fff}
+#additionalAdminDashboard .additional-welcome-brand small{margin-top:2px;color:#c9dfef;font-size:11px}
+#additionalAdminDashboard .dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 28px}
+#additionalAdminDashboard .dashboard-stat{position:relative;overflow:hidden;min-height:108px;padding:20px;border:1px solid #dce6f2;border-radius:18px;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:0 8px 22px #1c3a5b0c;transition:transform .18s,box-shadow .18s}
+#additionalAdminDashboard .dashboard-stat:hover{transform:translateY(-3px);box-shadow:0 13px 28px #1c3a5b16}
+#additionalAdminDashboard .dashboard-stat b{color:#1b416b;font-size:15px}
+#additionalAdminDashboard .dashboard-stat span{color:#647993;font-size:12px}
+#additionalAdminDashboard .dashboard-menu-title{margin:28px 0 15px;color:#18385f;font-size:21px}
+#additionalAdminDashboard .dashboard-menu-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+#additionalAdminDashboard .dashboard-menu-grid a,#additionalAdminDashboard .dashboard-menu-grid button{position:relative;min-height:94px;padding:18px;border:1px solid #d8e4f1;border-radius:17px;background:linear-gradient(145deg,#fff,#f5f9ff);color:#234568;box-shadow:0 7px 20px #1d3b5d0c;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
+#additionalAdminDashboard .dashboard-menu-grid a:hover,#additionalAdminDashboard .dashboard-menu-grid button:hover{transform:translateY(-4px);border-color:#82a9d0;background:linear-gradient(145deg,#fff,#eaf4ff);box-shadow:0 14px 26px #1d3b5d18}
+#additionalAdminDashboard .dashboard-menu-grid .menu-mark{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#e2efff,#dff4ef);color:#245b83;font-size:18px}
+@media(max-width:700px){
+ body.additional-admin-active #additionalAdminDashboard.dashboard-shell.additional{padding:0 0 26px}
+ body.additional-admin-active #additionalAdminDashboard .additional-header{position:relative;left:50%;width:100vw;max-width:none;box-sizing:border-box;grid-template-columns:1fr auto;gap:12px;min-height:90px;margin:0 0 20px -50vw;padding:12px 18px}
+ #additionalAdminDashboard .dashboard-brand{grid-column:1;grid-row:1}
+ #additionalAdminDashboard .dashboard-brand img{width:135px;height:52px}
+ #additionalAdminDashboard .dashboard-heading{grid-column:1/-1;grid-row:2;text-align:center;padding:4px 0}
+ #additionalAdminDashboard .dashboard-heading h1{text-align:center;font-size:23px}
+ #additionalAdminDashboard .additional-admin-logout{grid-column:2;grid-row:1;padding:9px 11px;font-size:12px}
+ body.additional-admin-active #additionalAdminDashboard .additional-welcome-panel{align-items:flex-start;flex-direction:row;justify-content:space-between;margin:0 12px 18px;padding:20px} #additionalAdminDashboard .additional-welcome-copy p{font-size:13px;gap:0 8px;flex-wrap:nowrap;white-space:nowrap} #additionalAdminDashboard .additional-welcome-site{margin:0;padding:0;font:inherit;color:inherit;white-space:nowrap}
+ #additionalAdminDashboard .additional-welcome-brand{align-self:stretch}
+ #additionalAdminDashboard .dashboard-stats{grid-template-columns:1fr;gap:11px}
+ #additionalAdminDashboard .dashboard-menu-grid{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+ #additionalAdminDashboard .dashboard-menu-grid a,#additionalAdminDashboard .dashboard-menu-grid button{min-height:80px;padding:12px;font-size:12px}
+}
+</style>
+
+
+<style id="additional-admin-management-cards">
+#additionalAdminList .additional-admin-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+#additionalAdminList .additional-admin-card{min-width:0;border:1px solid #dce5ef;border-radius:16px;padding:18px;background:#fff;box-shadow:0 5px 18px #172b490c}
+#additionalAdminList .additional-admin-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #edf1f5;padding-bottom:12px;margin-bottom:12px}
+#additionalAdminList .additional-admin-card h3{margin:0 0 5px;color:#173d2a;font-size:17px}#additionalAdminList .additional-admin-card p{margin:0;color:#64748b;font-size:12px;overflow-wrap:anywhere}
+#additionalAdminList .additional-admin-card h4{margin:12px 0 4px;font-size:14px}
+#additionalAdminList .additional-admin-permissions{grid-template-columns:repeat(2,minmax(0,1fr));max-height:330px;overflow:auto;padding:2px}
+#additionalAdminList .additional-admin-permissions label{font-size:12px;align-items:flex-start}
+#additionalAdminList .additional-admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#additionalAdminList .additional-admin-actions button{flex:1 1 150px;min-height:40px}
+#additionalAdminList .admin-status{white-space:nowrap;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:700}
+#additionalAdminList .is-active{background:#e8f7ee;color:#167344}#additionalAdminList .is-inactive{background:#fff0f0;color:#a83232}
+@media(max-width:520px){#additionalAdminList .additional-admin-cards{grid-template-columns:1fr}#additionalAdminList .additional-admin-permissions{grid-template-columns:1fr}}
+</style>
+
+<style id="super-admin-20-rule-buttons">
+body.super-admin-redesign-active .ob-super-department-submenu .ob-super-rule-link{min-height:40px;padding:9px 11px;font-size:12px;border:1px solid rgba(160,185,220,.13);background:rgba(255,255,255,.025)}
+body.super-admin-redesign-active .ob-super-department-submenu .ob-super-rule-link:hover{background:#263b5d;border-color:#526987}
+.ob-super-rule-right-list{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:14px;width:100%}
+.ob-super-rule-right-link{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:58px;padding:12px 15px;border:1px solid #dce5ef;border-radius:11px;background:#f9fbfd;color:#304562;text-decoration:none;font-size:14px;font-weight:800;line-height:1.35}
+.ob-super-rule-right-link:hover{background:#edf7f6;border-color:#b9e4df}
+.ob-super-rule-right-link>span:first-child{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#e4f4f2;color:#238b83;font-size:16px}
+.ob-super-rule-right-link strong{flex:1}.ob-super-rule-arrow{color:#8a98aa}
+
+</style>
+
+<style id="ob-administration-section-hover-only-fix">
+/* Administration section: the 13 department links have no resting tile background.
+   Background appears only while hovered/focused; all other sidebar navigation is untouched. */
+body.super-admin-redesign-active .ob-super-sidebar a.ob-super-department-link{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+body.super-admin-redesign-active .ob-super-sidebar a.ob-super-department-link:hover,
+body.super-admin-redesign-active .ob-super-sidebar a.ob-super-department-link:focus-visible{
+  background:#263b5d!important;
+  color:#fff!important;
+  outline:none;
+}
+body.super-admin-redesign-active .ob-super-sidebar .ob-super-department-heading{
+  background:#1b2d4b!important;
+}
+</style>
+
+<style id="super-admin-three-corrections">
+/* 1) Remove the resting border under the two Control buttons only. */
+body.super-admin-redesign-active .ob-super-sidebar > button.ob-super-side-link[data-page-target="superGroup-admin"],
+body.super-admin-redesign-active .ob-super-sidebar > button.ob-super-side-link[data-page-target="superGroup-staff"]{
+ border:0!important;border-bottom:0!important;box-shadow:none!important;outline:0!important
+}
+/* 2) Give the thirteen department links more comfortable padding. */
+body.super-admin-redesign-active #superAdminDepartmentSubmenu > a.ob-super-department-link{
+ min-height:46px!important;padding:12px 14px!important;box-sizing:border-box!important
+}
+</style>
+<style id="additional-admin-true-viewport-width">
+body.additional-admin-active{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow-x:hidden!important}
+body.additional-admin-active #adminDashboardHome{display:block!important;width:100vw!important;max-width:100vw!important;min-width:100vw!important;margin:0!important;padding:0!important;position:relative!important;left:50%!important;transform:translateX(-50%)!important;box-sizing:border-box!important}
+body.additional-admin-active #additionalAdminDashboard.dashboard-shell.additional{display:block!important;width:100vw!important;max-width:100vw!important;min-width:100vw!important;margin:0!important;padding:0!important;position:relative!important;left:50%!important;transform:translateX(-50%)!important;box-sizing:border-box!important;overflow:visible!important}
+body.additional-admin-active #additionalAdminDashboard>iframe{display:block!important;width:100vw!important;max-width:100vw!important;min-width:100vw!important;margin:0!important;border:0!important;box-sizing:border-box!important}
+</style>
+</head>
+
+<body>
+
+<div class="admin-topbar" id="adminSubpageTopbar" style="display:none">
+  <a class="admin-subpage-logo" href="index.html" aria-label="OnlineBazar Home"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a>
+  <button type="button" id="adminSectionBack" class="admin-back-button admin-section-back">← ড্যাশবোর্ডে ফিরে যান</button>
+</div>
+<div class="container">
+<header class="ob-welcome" id="adminWelcome" style="display:none">
+  <h1 id="adminWelcomeTitle">Welcome to Admin Dashboard</h1>
+  <p id="adminFullName"></p>
+</header>
+<style>
+.admin-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 24px}.admin-logo{width:110px;flex:0 0 110px}.admin-logo img{width:100%;height:62px;object-fit:contain}.logout-button{width:auto!important;max-width:130px!important;margin:0!important;background:#a83232!important}.ob-welcome{background:#fff;color:#172554;border:3px solid #172554;border-radius:28px;padding:28px 18px;margin:0 auto 34px;max-width:900px}.ob-welcome h1{font-size:clamp(22px,3vw,30px);margin:0 0 8px}.ob-welcome p{margin:0;font-weight:700}.admin-page-menu{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:0 0 28px}.admin-page-menu a,.admin-page-menu button{min-height:88px;border:3px solid #172554;border-radius:20px;background:#fff;color:#172554;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-weight:800;cursor:pointer}.admin-page-menu a:hover,.admin-page-menu button:hover{background:#eaf3ee}.admin-content-page{display:none}.admin-back-button{width:auto!important;padding:10px 18px!important;margin:0 0 16px!important}.admin-section-back{align-items:center;justify-content:center;margin:0 0 20px!important;border:1px solid #b8d6c4!important;border-radius:11px!important;background:#fff!important;color:#075b38!important;font-weight:800!important;cursor:pointer}.admin-section-back:hover{background:#e7f5ec!important}.admin-creator-form{display:none}@media(max-width:760px){.admin-page-menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.admin-page-menu a,.admin-page-menu button{min-height:76px;font-size:14px}.admin-topbar{gap:8px}.admin-logo{width:76px;flex-basis:76px}.admin-logo img{height:48px}.logout-button{font-size:12px!important;padding:9px!important}}
+
+/* Role-specific premium dashboard home screens */
+#adminDashboardHome{display:none;max-width:1180px;margin:0 auto 30px}
+.dashboard-shell{border-radius:28px;padding:clamp(20px,3vw,34px);overflow:hidden;position:relative}
+.dashboard-shell.super{background:radial-gradient(circle at 90% 0%,#334a82 0,transparent 34%),linear-gradient(135deg,#101a35,#172b50 58%,#203c62);color:#fff;box-shadow:0 22px 55px #0b18352b}
+.dashboard-shell.additional{background:linear-gradient(135deg,#f8fbff,#edf4ff);color:#152b49;border:1px solid #d9e5f5;box-shadow:0 16px 42px #203c6212}
+.dashboard-eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;opacity:.76}
+.dashboard-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:0 0 14px}.dashboard-personal-name{margin:7px 0 0;font-size:14px;font-weight:750;color:#31547f}.additional-admin-logout{flex:0 0 auto;width:auto;margin:0;padding:10px 14px;border:0;border-radius:9px;background:#a83232;color:#fff;font-weight:750;cursor:pointer}.dashboard-brand{display:flex;align-items:center;flex:0 0 150px;min-width:0}.dashboard-brand img{display:block;width:150px;height:66px;object-fit:contain;object-position:left top}.dashboard-heading{flex:1;min-width:0;text-align:right}.dashboard-heading .dashboard-eyebrow{text-align:right}.dashboard-heading h1{margin:8px 0 0;text-align:right}.dashboard-shell.additional .dashboard-brand img{filter:drop-shadow(0 2px 4px #152b4914)}
+.dashboard-shell h1{font-size:clamp(25px,4vw,38px);margin:10px 0 8px;line-height:1.2}
+.dashboard-shell .dashboard-intro{max-width:720px;line-height:1.7;opacity:.82;margin:0}
+.dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+.dashboard-stat{border:1px solid #ffffff30;background:#ffffff12;border-radius:17px;padding:16px;min-height:90px}
+.dashboard-shell.additional .dashboard-stat{border-color:#d9e5f5;background:#fff}
+.dashboard-stat b{display:block;font-size:15px;margin-bottom:6px}.dashboard-stat span{font-size:12px;opacity:.75;line-height:1.5}
+.dashboard-menu-title{font-size:18px;font-weight:900;margin:24px 0 13px}
+.dashboard-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px}
+.dashboard-menu-grid a,.dashboard-menu-grid button{min-height:86px;border:1px solid #ffffff38;border-radius:17px;background:#ffffff12;color:inherit;text-decoration:none;display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:17px;font-weight:800;cursor:pointer;transition:transform .18s,background .18s;gap:10px}
+.dashboard-menu-grid a:hover,.dashboard-menu-grid button:hover{transform:translateY(-2px);background:#ffffff24}
+.dashboard-shell.additional .dashboard-menu-grid a,.dashboard-shell.additional .dashboard-menu-grid button{background:#fff;border-color:#dbe5f2;box-shadow:0 5px 15px #243b5b0b}
+.dashboard-menu-grid .menu-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#ffffff20;flex:0 0 34px;font-size:17px}
+.dashboard-shell.additional .menu-mark{background:#eaf1fb;color:#28507f}
+.dashboard-note{margin-top:20px;border-radius:14px;padding:13px 15px;background:#ffffff12;border:1px solid #ffffff24;font-size:13px;line-height:1.6}
+.dashboard-shell.additional .dashboard-note{background:#fff;border-color:#dce6f3}
+@media(max-width:640px){.dashboard-header{align-items:center;gap:10px}.additional-admin-logout{font-size:11px;padding:8px 9px}.dashboard-brand{flex-basis:112px}.dashboard-brand img{width:112px;height:54px}.dashboard-heading h1{font-size:clamp(20px,5vw,27px)}.dashboard-heading .dashboard-eyebrow{font-size:9px;letter-spacing:.1em}.dashboard-stats{grid-template-columns:1fr}.dashboard-menu-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.dashboard-menu-grid a,.dashboard-menu-grid button{min-height:76px;padding:12px;font-size:13px}}
+</style>
+<style id="super-admin-reference-redesign">
+body.super-admin-redesign-active{background:#e5ebf3!important;padding:0!important;color:#18243a!important}
+body.super-admin-redesign-active .container{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+.ob-super-group-page{width:100%;max-width:none!important;margin:0 0 24px!important;padding:22px!important;background:#fff;border:1px solid #dfe7f0;border-radius:16px;box-shadow:0 8px 24px #1b35500b}
+.ob-super-group-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px;padding-bottom:13px;border-bottom:1px solid #e8edf4}.ob-super-group-heading h2{margin:0;color:#1d3555;font-size:22px}
+.ob-super-group-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:7px;border-radius:12px;background:#f1f5fa}.ob-super-group-tab{width:auto;margin:0;padding:10px 15px;border:1px solid transparent;border-radius:9px;background:transparent;color:#405675;font-size:13px;font-weight:750;cursor:pointer}.ob-super-group-tab[aria-selected=true]{background:#fff;color:#176b65;border-color:#dce9e8;box-shadow:0 3px 10px #1b35500d}.ob-super-group-content>.admin-content-page{margin:0!important;padding:18px!important;border:1px solid #e5ebf2!important;border-radius:12px!important;box-shadow:none!important}
+@media(max-width:640px){.ob-super-group-page{padding:13px!important}.ob-super-group-heading h2{font-size:18px}.ob-super-group-tab{font-size:11px;padding:9px 10px}}
+body.super-admin-redesign-active #adminDashboardHome{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body.super-admin-redesign-active #message{width:100%;max-width:none!important;margin:0!important;padding:0!important}
+body.super-admin-redesign-active #message{width:100%!important;max-width:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+.ob-super-dashboard{width:100%;min-height:100vh;background:#e5ebf3;color:#17243a;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.ob-super-layout{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:100vh}
+.ob-super-sidebar{background:#14233f;color:#dce6f6;padding:0 17px 18px;display:flex;flex-direction:column;gap:9px;min-height:0;height:fit-content;align-self:start;box-sizing:border-box}
+.ob-super-brand{display:block;padding:12px 10px 14px;border-bottom:1px solid #ffffff20}.ob-super-brand img{display:block;width:100%;max-width:220px;height:90px;margin:0 auto;object-fit:contain;object-position:center center;filter:none!important}
+.ob-super-profile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 10px 14px}.ob-super-avatar{display:none!important}.ob-super-profile strong,.ob-super-profile small{display:block}.ob-super-profile strong{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1f5fb;font-weight:750}.ob-super-profile small{font-size:9px;letter-spacing:.13em;color:#91a6c7;margin-top:0}
+.ob-super-side-label{font-size:9px;letter-spacing:.17em;color:#8295b4;font-weight:800;padding:15px 10px 5px}.ob-super-side-link{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:9px;background:transparent;color:#c4d0e3;padding:11px 12px;margin:0;font-size:12px;font-weight:650;cursor:pointer}.ob-super-side-link span{width:18px;text-align:center;color:#9fb6d8;font-size:16px}.ob-super-side-link:hover,.ob-super-side-link.active{background:#263b5d;color:#fff}.ob-super-side-link.active{box-shadow:inset 3px 0 #f4b344}.ob-super-sidebar-foot{margin-top:auto;border-top:1px solid #ffffff20;padding:17px 9px 4px;font-size:11px;color:#e6edf8}.ob-super-sidebar-foot small{font-size:10px;color:#8498b8}
+.ob-super-main{min-width:0;width:100%;padding:0 26px 30px;background:#e5ebf3}.ob-super-topnav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin:12px 0 23px;border:1px solid #d8e2ef;border-radius:16px;background:linear-gradient(110deg,#fff1df 0%,#e8f3ff 48%,#e5f7f3 100%);box-shadow:0 8px 22px #1b355012}.ob-super-top-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ob-super-top-tabs button{width:auto;margin:0;border:0;border-radius:9px;padding:11px 16px;font-size:11px;font-weight:800;color:#fff;background:#344f78;white-space:nowrap;box-shadow:0 3px 8px #152b491c}.ob-super-top-tabs button:nth-child(1){background:#e97e38}.ob-super-top-tabs button:nth-child(2){background:#d3ad25;color:#17243a}.ob-super-top-tabs button:nth-child(3){background:#279d96}.ob-super-top-actions{display:flex;align-items:center;gap:9px;color:#536783;font-size:11px}.ob-super-top-actions button{width:auto;height:auto;padding:11px 18px;margin:0;background:#b93838;color:#fff;border:0;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px #8f27272a}.ob-super-top-actions button:hover{background:#922d2d}
+.ob-super-live-dot{width:8px;height:8px;border-radius:50%;background:#2cae82;box-shadow:0 0 0 4px #2cae821b}
+.ob-super-welcome{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}.ob-super-kicker{font-size:9px;letter-spacing:.2em;font-weight:850;color:#7d8ba1}.ob-super-welcome h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:7px 0 5px;color:#182b49}.ob-super-welcome p{margin:0;color:#728099;font-size:12px}.ob-super-welcome p strong{color:#253c5d}.ob-super-date{background:#fff;border:1px solid #e0e7f0;border-radius:10px;padding:12px 16px;min-width:135px;text-align:right;box-shadow:0 5px 18px #1b35500b}.ob-super-date span,.ob-super-date strong{display:block}.ob-super-date span{font-size:8px;letter-spacing:.15em;color:#91a0b5}.ob-super-date strong{font-size:11px;color:#2b4262;margin-top:4px}
+.ob-super-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:17px}.ob-super-metric{position:relative;overflow:hidden;background:#fff;border:1px solid #e1e8f1;border-radius:11px;padding:17px 18px;box-shadow:0 6px 18px #18304b08;min-height:113px}.ob-super-metric span,.ob-super-metric small{display:block;color:#8491a5;font-size:10px}.ob-super-metric strong{display:block;font-size:27px;line-height:1.3;color:#1c3150;margin:7px 0 3px;font-variant-numeric:tabular-nums}.ob-super-metric small{font-size:9px}.metric-accent{position:absolute;left:0;top:0;bottom:0;width:4px}.metric-accent.orange{background:#ed8a48}.metric-accent.yellow{background:#e9c84f}.metric-accent.teal{background:#42b9b0}.metric-accent.navy{background:#314c75}
+.ob-super-analytics{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.9fr);gap:15px;margin-bottom:15px}.ob-super-card{background:#fff;border:1px solid #e1e8f1;border-radius:12px;padding:18px 19px;box-shadow:0 6px 18px #18304b08;min-width:0}.ob-super-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:15px}.ob-super-card h2{font-size:14px;margin:0;color:#263b59}.ob-super-card-head p{font-size:10px;color:#8a97a9;margin:5px 0 0}.ob-super-chip{font-size:8px;letter-spacing:.12em;font-weight:800;background:#e7f7f3;color:#238d79;border-radius:20px;padding:6px 9px}
+.ob-super-bars{display:grid;gap:12px;padding:5px 0}.ob-super-bar-row{display:grid;grid-template-columns:105px minmax(60px,1fr) 34px;align-items:center;gap:10px}.ob-super-bar-label{font-size:10px;color:#74839a}.ob-super-bar-track{height:9px;border-radius:10px;background:#edf1f6;overflow:hidden}.ob-super-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#344e78,#45b7b0);width:0;transition:width .35s ease}.ob-super-bar-value{text-align:right;font-size:10px;font-weight:800;color:#263b59;font-variant-numeric:tabular-nums}.ob-super-loading{font-size:11px;color:#8996a8;padding:22px 0}.ob-super-card-foot{border-top:1px solid #edf1f6;margin-top:14px;padding-top:10px;font-size:9px;line-height:1.5;color:#9aa5b4}
+.ob-super-rings{display:flex;justify-content:space-around;gap:10px;padding:12px 0 15px}.ob-super-ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#45b9b1 var(--ring-fill,0%),#edf1f6 0);position:relative}.ob-super-ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}.ob-super-ring>div{position:relative;text-align:center}.ob-super-ring strong,.ob-super-ring small{display:block}.ob-super-ring strong{font-size:23px;color:#253b5c}.ob-super-ring small{font-size:8px;color:#8c9aaf;letter-spacing:.08em}.ob-super-control-note{font-size:10px;line-height:1.6;color:#7f8da2;border-top:1px solid #edf1f6;padding-top:12px}
+.ob-super-lower{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:15px;align-items:start}.ob-super-menu-grid{display:flex;flex-direction:column;gap:9px}.ob-super-menu-grid .dashboard-menu-tile{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;border:1px solid #e5ebf3!important;border-radius:10px!important;background:#f9fbfd!important;color:#304562!important;min-height:58px!important;padding:12px 14px!important;box-shadow:none!important;font-weight:750!important}.ob-super-menu-grid .dashboard-menu-tile:hover{background:#edf7f6!important;border-color:#b9e4df!important}.ob-super-menu-grid .menu-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#e4f4f2;color:#238b83!important;font-size:17px}.ob-super-workspace-side{position:sticky;top:16px}.ob-super-performance-rings{display:flex;align-items:center;gap:30px;flex-wrap:wrap;padding:18px 0 10px}.ob-super-performance-item{display:flex;align-items:center;gap:13px;min-width:220px}.ob-super-performance-item>span{font-size:12px;font-weight:750;color:#536783}.ob-super-performance-ring{width:108px;height:108px;flex:0 0 108px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#29a69a var(--ring-fill,0%),#e9eef4 0);position:relative}.ob-super-performance-ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}.ob-super-performance-ring>div{position:relative;text-align:center}.ob-super-performance-ring strong,.ob-super-performance-ring small{display:block}.ob-super-performance-ring strong{font-size:22px;color:#263d5c}.ob-super-performance-ring small{font-size:8px;color:#8291a6;letter-spacing:.08em}.ob-super-pending-ring{background:conic-gradient(#29a69a 100%,#edf1f6 0)}.ob-super-trend-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:22px 0 8px}.ob-super-trend-head h3{margin:0;color:#273e5e;font-size:14px}.ob-super-trend-head p{margin:4px 0 0;color:#8a98aa;font-size:10px}.ob-super-trend-head>strong{color:#1b827b;font-size:17px;white-space:nowrap}.ob-super-trend-chart{width:100%;min-height:210px;padding:8px 0 0;overflow:hidden}.ob-super-trend-chart svg{display:block;width:100%;height:auto;min-height:190px}.ob-super-card-foot{font-size:10px}
+@media(max-width:1050px){.ob-super-layout{grid-template-columns:200px minmax(0,1fr)}.ob-super-main{padding:0 18px 24px}.ob-super-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ob-super-lower{grid-template-columns:minmax(0,1fr) 230px}}
+@media(max-width:760px){.ob-super-layout{grid-template-columns:1fr}.ob-super-sidebar{min-height:0;padding:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ob-super-brand{grid-column:1/-1;padding:3px 8px 10px}.ob-super-brand img{height:42px;object-position:left}.ob-super-profile{grid-column:1/-1;padding:8px}.ob-super-side-label,.ob-super-sidebar-foot{display:none}.ob-super-side-link{justify-content:center;padding:9px 5px;font-size:10px;gap:5px}.ob-super-main{padding:0 12px 20px}.ob-super-topnav{height:56px;margin-bottom:17px}.ob-super-top-tabs span,.ob-super-top-tabs button{padding:8px 9px;font-size:8px}.ob-super-top-actions>span:not(.ob-super-live-dot){display:none}.ob-super-welcome{align-items:flex-start}.ob-super-date{min-width:0;padding:9px}.ob-super-analytics,.ob-super-lower{grid-template-columns:1fr}.ob-super-rings{justify-content:flex-start}.ob-super-ring{width:100px;height:100px}.ob-super-workspace-side{position:static}.ob-super-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ob-super-performance-item{min-width:0}}
+@media(max-width:430px){.ob-super-metrics{grid-template-columns:1fr 1fr;gap:8px}.ob-super-metric{padding:13px;min-height:103px}.ob-super-metric strong{font-size:22px}.ob-super-date{display:none}.ob-super-bar-row{grid-template-columns:82px minmax(45px,1fr) 27px;gap:7px}.ob-super-card{padding:14px}.ob-super-menu-grid{grid-template-columns:1fr}.ob-super-performance-ring{width:92px;height:92px;flex-basis:92px}}
+@media(prefers-reduced-motion:reduce){.ob-super-bar-fill{transition:none}}
+
+/* Super Admin dashboard readability improvements */
+body.super-admin-redesign-active .ob-super-metric span{
+  color:#263b59!important;font-size:14px!important;font-weight:800!important;line-height:1.45!important
+}
+body.super-admin-redesign-active .ob-super-metric small{
+  color:#536783!important;font-size:11px!important;font-weight:600!important;line-height:1.45!important
+}
+body.super-admin-redesign-active .ob-super-card-head h2{
+  color:#172b49!important;font-size:19px!important;font-weight:850!important;line-height:1.3!important
+}
+body.super-admin-redesign-active .ob-super-card-head p{
+  color:#4c5f79!important;font-size:13px!important;font-weight:550!important;line-height:1.5!important
+}
+body.super-admin-redesign-active .ob-super-bar-label{
+  color:#344963!important;font-size:13px!important;font-weight:700!important
+}
+body.super-admin-redesign-active .ob-super-bar-value{
+  color:#172b49!important;font-size:13px!important;font-weight:850!important
+}
+body.super-admin-redesign-active .ob-super-card-foot{
+  color:#53647b!important;font-size:11px!important;font-weight:550!important;line-height:1.55!important
+}
+body.super-admin-redesign-active .ob-super-ring strong{
+  color:#172b49!important;font-size:25px!important;font-weight:850!important
+}
+body.super-admin-redesign-active .ob-super-ring small{
+  color:#344963!important;font-size:10px!important;font-weight:800!important;letter-spacing:.07em!important
+}
+body.super-admin-redesign-active .ob-super-control-note{
+  color:#344963!important;font-size:12px!important;font-weight:600!important;line-height:1.65!important
+}
+body.super-admin-redesign-active .ob-super-performance-item>span{
+  color:#344963!important;font-size:14px!important;font-weight:800!important;line-height:1.45!important
+}
+body.super-admin-redesign-active .ob-super-performance-ring strong{
+  color:#172b49!important;font-size:24px!important;font-weight:850!important
+}
+body.super-admin-redesign-active .ob-super-performance-ring small{
+  color:#344963!important;font-size:10px!important;font-weight:800!important;letter-spacing:.07em!important
+}
+body.super-admin-redesign-active .ob-super-trend-head h3{
+  color:#172b49!important;font-size:16px!important;font-weight:850!important
+}
+body.super-admin-redesign-active .ob-super-trend-head p{
+  color:#4c5f79!important;font-size:12px!important;font-weight:600!important
+}
+body.super-admin-redesign-active .ob-super-trend-head>strong{
+  color:#126b65!important;font-size:19px!important;font-weight:850!important
+}
+@media(max-width:640px){
+ body.super-admin-redesign-active .ob-super-metric span{font-size:13px!important}
+ body.super-admin-redesign-active .ob-super-card-head h2{font-size:17px!important}
+ body.super-admin-redesign-active .ob-super-card-head p{font-size:12px!important}
+ body.super-admin-redesign-active .ob-super-bar-label,
+ body.super-admin-redesign-active .ob-super-bar-value{font-size:12px!important}
+}
+</style>
+
+
+<div id="message" role="status" aria-live="polite" style="max-width:1100px;margin:0 auto 12px;font-weight:700"></div>
+
+
+
+<section id="adminDashboardHome" aria-live="polite">
+ <div id="superAdminDashboard" class="ob-super-dashboard" style="display:none">
+  <div class="ob-super-layout">
+    <aside class="ob-super-sidebar" aria-label="Super Admin navigation">
+      <a class="ob-super-brand" href="index.html"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a>
+      <div class="ob-super-profile"><div class="ob-super-avatar" id="superAdminAvatar">SA</div><div><strong id="superAdminSidebarName">Super Admin</strong><small>SUPER ADMIN</small></div><button type="button" id="superAdminProfileButton" class="ob-super-profile-edit">Edit Profile</button></div>
+      <!-- Removed duplicate WORKSPACE sidebar heading as requested. -->
+      <div class="ob-super-side-label">CONTROL</div>
+      <button class="ob-super-side-link" type="button" data-page-target="superGroup-admin"><span>⚙</span> Admin Management</button>
+      <button class="ob-super-side-link" type="button" data-page-target="superGroup-staff"><span>♙</span> Employee Role & Account Management</button>
+      <button class="ob-super-side-link" type="button" data-page-target="superGroup-company-profit" data-group-default="companyProfitManagementPanel"><span>৳</span> Profit & Loss Management</button>
+      <button class="ob-super-side-link" type="button" data-page-target="superGroup-payroll" data-group-default="payrollManagementPanel"><span>▤</span> Payroll Management</button>
+      <div class="ob-super-side-link ob-super-department-heading" aria-label="প্রশাসনিক বিভাগ"><span>▤</span><span class="ob-super-department-title" data-bn="প্রশাসনিক বিভাগ" data-en="Administration">প্রশাসনিক বিভাগ</span></div>
+      <nav id="superAdminDepartmentSubmenu" class="ob-super-department-submenu" aria-label="Department pages">
+        <a class="ob-super-department-link ob-super-rule-link" href="buyer-management.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">♧</span>Buyer Management</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="rider-management.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">⇄</span>Rider Management</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="vendor-management.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">♙</span>Vendor Management</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="all-product-management.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">◇</span>All Product Management</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="all-orders-management.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">▤</span>All Orders Management</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="all-earnings.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">৳</span>All Earnings</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="bank-transactions.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">▣</span>Bank Transactions</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="cod-history.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">▤</span>COD History</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="department-sales.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">৳</span>Sales</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="department-marketing.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">✧</span>Marketing</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="department-hr-admin.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">⚙</span>HR and Admin</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="department-staff.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">♙</span>Staff</a>
+        <a class="ob-super-department-link ob-super-rule-link" href="department-transport.html" target="_blank" rel="noopener"><span class="ob-department-nav-icon" aria-hidden="true">⇄</span>Transport</a>
+      </nav>
+    </aside>
+    <main class="ob-super-main">
+      <div class="ob-super-topnav">
+        <div class="ob-super-top-tabs"><button type="button" data-page-target="superAdminHistoryPanel" data-page-src="super-admin-history-center.html" data-history-kind="delivery">রাইডার হিস্ট্রি</button><button type="button" data-page-target="superAdminHistoryPanel" data-page-src="super-admin-history-center.html" data-history-kind="vendors">ভেন্ডর হিস্ট্রি</button><button type="button" data-page-target="superAdminHistoryPanel" data-page-src="super-admin-history-center.html" data-history-kind="buyers">বায়ার হিস্ট্রি</button></div>
+        <div class="ob-super-top-actions"><span class="ob-super-live-dot"></span><span>Super Admin</span><button type="button" id="superAdminLogoutButton">লগ আউট</button></div>
+      </div>
+      <section class="ob-super-welcome">
+        <div><div class="ob-super-kicker">ONLINEBAZAR · MASTER CONTROL</div><h1>Super Admin Dashboard</h1><p>স্বাগতম, <strong id="superAdminWelcomeName">Super Admin</strong>। পুরো মার্কেটপ্লেস, প্রশাসনিক নিয়ন্ত্রণ ও নিরাপত্তা এক জায়গা থেকে পরিচালনা করুন।</p></div>
+        <div class="ob-super-date"><span>CONTROL CENTER</span><strong>SUPER ADMIN</strong></div>
+      </section>
+      <section class="ob-super-metrics" aria-label="Platform overview">
+        <article class="ob-super-metric"><span>সর্বশেষ অর্ডার তালিকা</span><strong id="superMetricOrders">—</strong><small>সর্বোচ্চ ১০০টি API রেকর্ড</small><i class="metric-accent orange"></i></article>
+        <article class="ob-super-metric"><span>অপেক্ষমাণ পণ্য</span><strong id="superMetricProducts">—</strong><small>অনুমোদনের অপেক্ষায়</small><i class="metric-accent yellow"></i></article>
+        <article class="ob-super-metric"><span>ভেন্ডর প্রোফাইল</span><strong id="superMetricVendors">—</strong><small>সর্বশেষ API তালিকা</small><i class="metric-accent teal"></i></article>
+        <article class="ob-super-metric"><span>রাইডার প্রোফাইল</span><strong id="superMetricRiders">—</strong><small>সর্বশেষ API তালিকা</small><i class="metric-accent navy"></i></article>
+      </section>
+      <section class="ob-super-analytics">
+        <article class="ob-super-card ob-super-volume">
+          <div class="ob-super-card-head"><div><h2>Platform activity</h2><p>API থেকে পাওয়া সর্বশেষ রেকর্ডের তুলনামূলক চিত্র</p></div><span class="ob-super-chip">LIVE DATA</span></div>
+          <div id="superAdminActivityBars" class="ob-super-bars"><div class="ob-super-loading">সারাংশ লোড হচ্ছে…</div></div>
+          <div class="ob-super-card-foot">এই গ্রাফটি সম্পূর্ণ ডাটাবেসের মোট সংখ্যা নয়; সংশ্লিষ্ট API-এর ফেরত দেওয়া রেকর্ডের তুলনা।</div>
+        </article>
+        <article class="ob-super-card ob-super-control">
+          <div class="ob-super-card-head"><div><h2>Control summary</h2><p>প্রশাসনিক ও ব্যবহারকারী তালিকা</p></div></div>
+          <div class="ob-super-rings">
+            <div class="ob-super-ring" id="superRingBuyers"><div><strong id="superMetricBuyers">—</strong><small>BUYERS</small></div></div>
+            <div class="ob-super-ring" id="superRingAdmins"><div><strong id="superMetricAdmins">—</strong><small>ADDITIONAL ADMINS</small></div></div>
+          </div>
+          <div class="ob-super-control-note">Additional Admin-এর অনুমতি ও অ্যাকাউন্ট নিয়ন্ত্রণ শুধুমাত্র Super Admin করতে পারবেন।</div>
+        </article>
+      </section>
+      <section class="ob-super-lower">
+        <article class="ob-super-card ob-super-chart-card">
+          <div class="ob-super-card-head"><div><h2>Business performance & trend</h2><p>সাম্প্রতিক অর্ডার থেকে পরিচালনাগত পারফরম্যান্স ও অর্ডার ভ্যালুর ওঠানামা</p></div><span class="ob-super-chip">ORDER DATA</span></div>
+          <div class="ob-super-performance-rings">
+            <div class="ob-super-performance-item"><div class="ob-super-performance-ring" id="superProductivityRing"><div><strong id="superProductivityValue">—</strong><small>PRODUCTIVITY</small></div></div><span>ডেলিভারি সম্পন্নের হার</span></div>
+            <div class="ob-super-performance-item"><div class="ob-super-performance-ring ob-super-pending-ring" id="superPendingDeliveryRing"><div><strong id="superPendingDeliveryValue">—</strong><small>PENDING DELIVERY</small></div></div><span>বাকি ডেলিভারি</span></div>
+          </div>
+          <div class="ob-super-trend-head"><div><h3>গত ৭ দিনের অর্ডার ভ্যালু ফ্লো</h3><p>API-তে পাওয়া সর্বশেষ ১০০টি অর্ডারের ভিত্তিতে</p></div><strong id="superTrendTotal">৳ —</strong></div>
+          <div id="superAdminTrendChart" class="ob-super-trend-chart" role="img" aria-label="গত সাত দিনের অর্ডার ভ্যালু চার্ট"><div class="ob-super-loading">চার্ট লোড হচ্ছে…</div></div>
+          <div class="ob-super-card-foot" id="superTrendFoot">চার্টটি অর্ডারের মোট মূল্য দেখায়; এটি নিট আয় বা কোম্পানির লাভ নয়।</div>
+        </article>
+        <aside class="ob-super-card ob-super-shortcuts ob-super-workspace-side">
+          <div class="ob-super-card-head"><div><h2>Management Workspace</h2><p>বিভাগ নির্বাচন করে ভেতরের সাব-ট্যাব খুলুন</p></div></div>
+          
+          <div class="ob-super-rule-right-list" aria-label="Management pages">
+          <a class="ob-super-rule-right-link" href="product-approval.html" target="_blank" rel="noopener"><span aria-hidden="true">◇</span><strong>Product Approval</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          <a class="ob-super-rule-right-link" href="rider-approval.html" target="_blank" rel="noopener"><span aria-hidden="true">♙</span><strong>Rider Approval</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          <a class="ob-super-rule-right-link" href="riders-earnings.html" target="_blank" rel="noopener"><span aria-hidden="true">৳</span><strong>Riders Earnings</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          <a class="ob-super-rule-right-link" href="rider-assign.html" target="_blank" rel="noopener"><span aria-hidden="true">⇄</span><strong>Rider Assign</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          <a class="ob-super-rule-right-link" href="staff-assign.html" target="_blank" rel="noopener"><span aria-hidden="true">♧</span><strong>Staff Assign</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          <a class="ob-super-rule-right-link" href="daily-delivery-report.html" target="_blank" rel="noopener"><span aria-hidden="true">▤</span><strong>Daily Delivery Report</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          <a class="ob-super-rule-right-link" href="payment-history.html" target="_blank" rel="noopener"><span aria-hidden="true">▣</span><strong>Payment History</strong><span class="ob-super-rule-arrow" aria-hidden="true">↗</span></a>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+ </div>
+<div id="additionalAdminDashboard" class="dashboard-shell additional" style="display:none">
+  <iframe
+    title="OnlineBazar Additional Admin Dashboard"
+    src="Additional-Admin-Dashboard.html"
+    loading="eager"
+    style="display:block;width:100vw;max-width:100vw;min-width:100vw;height:1000px;min-height:100vh;border:0;background:transparent;overflow:hidden">
+  </iframe>
+</div>
+</section><nav id="adminPageMenu" class="admin-page-menu" aria-label="Admin pages">
+<button type="button" data-page-target="superAdminHistoryPanel" data-page-src="super-admin-history-center.html" data-history-kind="delivery" data-menu-permission="history.delivery.view">রাইডার প্রোফাইল হিস্ট্রি</button>
+<button type="button" data-page-target="superAdminHistoryPanel" data-page-src="super-admin-history-center.html" data-history-kind="vendors" data-menu-permission="history.vendor.view">ভেন্ডর প্রোফাইল হিস্ট্রি</button>
+<button type="button" data-page-target="superAdminHistoryPanel" data-page-src="super-admin-history-center.html" data-history-kind="buyers" data-menu-permission="history.buyer.view">বায়ার প্রোফাইল হিস্ট্রি</button>
+<button type="button" data-page-target="riderManagementPanel" data-page-src="rider-management.html" data-menu-permission="riders.manage">রাইডার ম্যানেজমেন্ট</button>
+<button type="button" data-page-target="dailyDeliveryReportPanel" data-page-src="admin-delivery-overview.html" data-menu-permission="delivery.daily_report">দৈনিক ডেলিভারি রিপোর্ট</button>
+<button type="button" data-page-target="buyerProfilesPanel" data-menu-permission="buyers.view">বায়ার প্রোফাইল দেখা</button>
+<button type="button" data-page-target="vendorsPanel" data-menu-permission="vendors.view">ভেন্ডর ম্যানেজমেন্ট</button>
+<button type="button" data-page-target="adminUsersPanel" data-menu-permission="admin.manage">অ্যাডমিন ম্যানেজমেন্ট</button>
+
+<button type="button" data-page-target="assignmentsPanel" data-menu-permission="delivery.assign">ডেলিভারি অ্যাসাইনমেন্ট</button>
+<button type="button" data-page-target="riderAccountingPanel" data-menu-permission="riders.payout">আয় ও Payout</button>
+<button type="button" data-page-target="codPanel" data-menu-permission="cod.view">COD হিসাব ও ইতিহাস</button>
+<button type="button" data-page-target="paymentsPanel" data-menu-permission="payments.view">পেমেন্ট ম্যানেজমেন্ট</button>
+<button type="button" data-page-target="ordersPanel" data-order-filter="all" data-menu-permission="orders.all.view">সকল অর্ডার</button>
+<button type="button" data-page-target="ordersPanel" data-order-filter="pending" data-menu-permission="orders.pending.view">অপেক্ষমাণ অর্ডার</button>
+<button type="button" data-page-target="productsPanel" data-menu-permission="products.view">পণ্য ম্যানেজমেন্ট</button>
+</nav>
+<div id="adminPageHost" aria-live="polite"></div>
+<section class="panel admin-content-page" id="companyProfitManagementPanel" style="display:none">
+  <iframe title="Profit & Loss Management" src="company-profit.html" loading="lazy" style="display:block;width:100%;height:calc(100vh - 150px);min-height:1500px;border:0;border-radius:12px;background:#fff"></iframe>
+</section>
+<section class="panel admin-content-page" id="payrollManagementPanel" style="display:none">
+  <iframe title="Payroll Management" src="payroll-management.html" loading="lazy" style="display:block;width:100%;height:calc(100vh - 150px);min-height:1800px;border:0;border-radius:12px;background:#fff"></iframe>
+</section>
+<section class="panel admin-content-page" id="buyerProfilesPanel" style="display:none">
+  <h2>বায়ার প্রোফাইল</h2><button type="button" id="refreshBuyerProfilesButton">বায়ার তালিকা রিফ্রেশ করুন</button><div id="buyerProfilesList" aria-live="polite">বায়ার প্রোফাইল লোড করতে বিভাগটি খুলুন।</div>
+</section>
+<section class="panel admin-content-page" id="riderManagementPanel" style="display:none">
+  <h2>রাইডার ম্যানেজমেন্ট</h2>
+  <iframe title="রাইডার ম্যানেজমেন্ট" data-admin-embedded-page="rider-management.html" loading="lazy" style="display:block;width:100%;height:1500px;border:0;border-radius:12px;background:#fff"></iframe>
+</section>
+<section class="panel admin-content-page" id="dailyDeliveryReportPanel" style="display:none">
+  <h2>দৈনিক ডেলিভারি রিপোর্ট</h2>
+  <iframe title="দৈনিক ডেলিভারি রিপোর্ট" data-admin-embedded-page="admin-delivery-overview.html" loading="lazy" style="display:block;width:100%;height:1200px;border:0;border-radius:12px;background:#fff"></iframe>
+</section>
+
+<section class="panel admin-content-page" id="adminUsersPanel" style="display:none">
+<h2>অ্যাডমিন ও অ্যাকাউন্ট ব্যবস্থাপনা</h2>
+<p>Additional Admin তৈরি করুন এবং প্রতিটি অ্যাকাউন্টের অনুমতি ও সক্রিয় অবস্থা নিয়ন্ত্রণ করুন।</p>
+<button type="button" id="openCreateAdminButton">নতুন Additional Admin যোগ করুন</button>
+<div id="adminCreatorFormWrap" class="admin-creator-form">
+<form id="additionalAdminForm">
+<label>পূর্ণ নাম</label><input id="newAdminName" required minlength="2" maxlength="100" placeholder="Additional Admin-এর পূর্ণ নাম">
+<label>Username (৩–৩২ অক্ষর; ইংরেজি অক্ষর, সংখ্যা, . _ -)</label><input id="newAdminUsername" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" autocomplete="username" placeholder="admin_username">
+<label>ইমেইল</label><input id="newAdminEmail" type="email" required placeholder="admin@example.com">
+<label>ফোন নম্বর (ঐচ্ছিক)</label><input id="newAdminPhone" type="tel" maxlength="24" placeholder="+8801XXXXXXXXX">
+<label>প্রাথমিক পাসওয়ার্ড (কমপক্ষে ১২ অক্ষর)</label><input id="newAdminPassword" type="password" minlength="12" required autocomplete="new-password">
+<label style="display:flex;align-items:center;gap:8px;font-weight:500"><input id="showNewAdminPassword" type="checkbox" style="width:17px"> Show Password</label>
+<h3>অ্যাক্সেস নির্বাচন করুন</h3>
+<p>Additional Admin-এর জন্য সকল সাধারণ প্রশাসনিক অনুমতি স্বয়ংক্রিয়ভাবে সক্রিয় থাকবে। Super Admin-এর এক্সট্রা নিয়ন্ত্রণ এখানে দেওয়া যাবে না।</p>
+<div id="additionalAdminPermissionOptions" class="permission-grid" aria-label="Additional Admin permissions"></div>
+<p id="additionalAdminPermissionHint" role="status">সকল সাধারণ প্রশাসনিক অনুমতি স্বয়ংক্রিয়ভাবে সক্রিয় থাকবে।</p>
+<button type="submit">Additional Admin তৈরি করুন</button><div id="additionalAdminMessage" role="status"></div>
+</form></div>
+<hr>
+<h3>বর্তমান Additional Admin তালিকা</h3>
+<p>এখান থেকে Additional Admin অ্যাকাউন্ট সক্রিয় বা নিষ্ক্রিয় করা যাবে। প্রতিটি Additional Admin-এর অ্যাক্সেস আলাদাভাবে দেখা, যোগ/বাদ দেওয়া ও সংরক্ষণ করা যাবে। Super Admin-এর এক্সট্রা নিয়ন্ত্রণ এখানে দেওয়া যাবে না।</p>
+<div id="additionalAdminList" aria-live="polite">Admin Management খুললে তালিকা লোড হবে।</div>
+</section><section class="panel admin-content-page" id="paymentsPanel">
+  <h2>পেমেন্ট পর্যবেক্ষণ</h2>
+  <button id="refreshPaymentsButton">পেমেন্ট রিফ্রেশ করুন</button>
+  <div id="paymentsList">Admin Login করে পেমেন্ট দেখুন।</div>
+</section>
+
+<section class="panel admin-content-page" id="ordersPanel">
+  <h2>সকল অর্ডার</h2>
+  <label for="orderStatusFilter">অর্ডারের অবস্থা</label><select id="orderStatusFilter"><option value="all">সকল অর্ডার</option><option value="pending">শুধু অপেক্ষমাণ</option></select><button id="refreshButton">অর্ডার রিফ্রেশ করুন</button>
+  <div id="ordersList">Admin Login করে অর্ডার দেখুন।</div>
+</section>
+
+<section class="panel admin-content-page" id="productsPanel">
+  <h2>পণ্য যাচাই ও অনুমোদন</h2>
+  <select id="productStatusFilter" aria-label="পণ্যের অবস্থা">
+    <option value="pending">অনুমোদনের অপেক্ষায়</option>
+    <option value="approved">অনুমোদিত পণ্য</option>
+    <option value="rejected">প্রত্যাখ্যাত পণ্য</option>
+  </select>
+  <button id="refreshProductsButton">পণ্যের তালিকা রিফ্রেশ করুন</button>
+  <div id="productsList">Admin Login করে পণ্য যাচাই করুন।</div>
+</section>
+
+<section class="panel admin-content-page" id="vendorsPanel">
+  <h2>বিক্রেতা অনুমোদন</h2>
+  <button id="refreshVendorsButton">বিক্রেতার তালিকা রিফ্রেশ করুন</button>
+  <div id="vendorsList">Admin Login করে বিক্রেতার তালিকা দেখুন।</div>
+</section>
+
+<section class="panel admin-content-page" id="deliveryPanel">
+  <h2>ডেলিভারি ম্যান অনুমোদন</h2>
+  <button id="refreshDeliveryButton">ডেলিভারি আবেদন রিফ্রেশ করুন</button>
+  <div id="deliveryList">Admin Login করে ডেলিভারি আবেদন দেখুন।</div>
+</section>
+
+<section class="panel admin-content-page" id="assignmentsPanel">
+  <h2>অর্ডারে ডেলিভারি ম্যান বরাদ্দ</h2>
+  <button id="refreshAssignmentsButton">বরাদ্দের তালিকা রিফ্রেশ করুন</button>
+  <div id="assignmentsList">Admin Login করে অর্ডার বরাদ্দ করুন।</div>
+</section>
+<section class="panel admin-content-page" id="riderAccountingPanel">
+<h2>রাইডার হিসাব, কমিশন ও পেমেন্ট</h2>
+<p>শুধু সম্পন্ন ডেলিভারির কমিশন। প্রকৃত অর্থ প্রদান না করে কোনো Payout রেকর্ড করবেন না।</p>
+<button id="refreshRiderAccountingButton" type="button">রাইডারের হিসাব রিফ্রেশ করুন</button><div id="riderAccountingSummary">Admin Login করে হিসাব দেখুন।</div>
+<h3>সম্পূর্ণ কমিশন লেজার</h3><div id="riderCommissionLedger">কমিশনের রেকর্ড লোড হয়নি।</div>
+<h3>বকেয়া কমিশন</h3><select id="payoutRiderSelect"><option value="">রাইডার নির্বাচন করুন</option></select><div id="unpaidCommissionsList">রাইডার নির্বাচন করুন।</div>
+<h3>প্রকৃত Payout</h3><select id="payoutPaymentMethod"><option value="">পদ্ধতি নির্বাচন</option><option value="bank">ব্যাংক</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="rocket">Rocket</option><option value="cash">নগদ</option></select>
+<input id="payoutTransactionReference" maxlength="120" placeholder="Transaction ID / রেফারেন্স (বাধ্যতামূলক)"><input id="payoutNotes" maxlength="500" placeholder="নোট (ঐচ্ছিক)">
+<label style="display:flex;gap:10px;align-items:center"><input id="confirmRealRiderPayment" type="checkbox" style="width:auto">প্রকৃত অর্থ রাইডারকে প্রদান করা হয়েছে—আমি নিশ্চিত করছি।</label>
+<button id="submitRiderPayoutButton" type="button">Payout সংরক্ষণ</button><div id="riderPayoutMessage" role="status"></div>
+<h3>Payout ইতিহাস</h3><div id="riderPayoutHistory">তথ্য লোড হয়নি।</div><h3>COD সংগ্রহের হিসাব</h3><div id="riderCodAccountingHistory">তথ্য লোড হয়নি।</div></section>
+<section class="panel admin-content-page" id="codPanel">
+  <h2>COD সংগ্রহ যাচাই</h2>
+  <button id="refreshCollectionsButton">COD তালিকা রিফ্রেশ করুন</button>
+  <div id="collectionsList">Admin Login করে COD সংগ্রহ দেখুন।</div>
+</section>
+
+<section class="panel admin-content-page" id="staffAccountManagementPanel" style="display:none">
+ <h2>Employee Role & Account Management</h2>
+ <section class="employee-dashboard-shortcuts" aria-labelledby="employeeDashboardShortcutsTitle">
+  <h3 id="employeeDashboardShortcutsTitle">Open Employee Role Dashboards</h3>
+  <p>নিচের বাটনে ক্লিক করে সংশ্লিষ্ট কর্মীর ড্যাশবোর্ড খুলুন।</p>
+  <div class="employee-dashboard-button-grid">
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=manager" target="_blank" rel="noopener">Open Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=assistant_manager" target="_blank" rel="noopener">Open Assistant Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=marketing_manager" target="_blank" rel="noopener">Open Marketing Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=assistant_marketing_manager" target="_blank" rel="noopener">Open Assistant Marketing Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=hr_manager" target="_blank" rel="noopener">Open HR Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=operations_manager" target="_blank" rel="noopener">Open Operations Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=accounts_manager" target="_blank" rel="noopener">Open Accounts Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=hr_assistant" target="_blank" rel="noopener">Open HR Assistant Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=marketing_assistant" target="_blank" rel="noopener">Open Marketing Assistant Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=general_assistant" target="_blank" rel="noopener">Open General Assistant Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=customer_support_assistant" target="_blank" rel="noopener">Open Customer Support Assistant Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=accounts_assistant" target="_blank" rel="noopener">Open Accounts Assistant Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=inventory_assistant" target="_blank" rel="noopener">Open Inventory Assistant Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=staff" target="_blank" rel="noopener">Open Staff Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=staff_supervisor" target="_blank" rel="noopener">Open Staff Supervisor Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=transport_manager" target="_blank" rel="noopener">Open Transport Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=sales_manager" target="_blank" rel="noopener">Open Sales Manager Dashboard</a>
+   <a class="employee-dashboard-button" href="employee-admin-preview.html?role=sales_supervisor" target="_blank" rel="noopener">Open Sales Supervisor Dashboard</a>
+  </div>
+ </section>
+ <h3 style="margin:8px 0 12px">Create Account</h3>
+ <form id="staffAccountCreateForm" autocomplete="off" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 14px">
+  <input type="text" name="ob_fake_username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px" aria-label="Ignore saved username">
+  <input type="password" name="ob_fake_password" autocomplete="new-password" tabindex="-1" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px" aria-label="Ignore saved password">
+  <input id="staffNewFullName" name="staff_full_name" autocomplete="off" required minlength="2" maxlength="100" placeholder="কর্মীর পূর্ণ নাম">
+  <input id="staffNewUsername" name="staff_username" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" placeholder="Username">
+  <input id="staffNewEmail" name="staff_email" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required type="email" placeholder="Email">
+  <input id="staffNewMobile" name="staff_mobile" autocomplete="off" required minlength="5" maxlength="40" placeholder="Mobile Number / Test Number">
+  <input id="staffNewPassword" name="staff_password" autocomplete="new-password" required type="password" minlength="10" maxlength="128" placeholder="প্রাথমিক Password (১০+ অক্ষর)">
+  <select id="staffNewRole" required><option value="">Employee Role নির্বাচন</option></select>
+  <button type="submit">Create Employee Account</button>
+ </form>
+ <div id="staffAccountCreateMessage" role="status"></div>
+ <h3>Employee Accounts</h3>
+ <div id="staffAccountsList" aria-live="polite">তালিকা লোড হচ্ছে...</div>
+</section>
+
+</div>
+
+<script>
+const API_URL =
+  "https://royal-cloud-1518.mhasanshafi700.workers.dev";
+
+let adminToken = sessionStorage.getItem("onlinebazar_staging_token") || "";
+/* Open employee dashboards in a separate tab while explicitly carrying the
+   current staging admin session into that tab's sessionStorage. The token is
+   never placed in the URL or sent to another origin. */
+document.querySelectorAll(".employee-dashboard-button").forEach(link=>{
+ link.addEventListener("click",event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!adminToken)return;
+  event.preventDefault();
+  const child=window.open("about:blank","_blank");
+  if(!child){window.location.href=link.href;return;}
+  try{
+   child.sessionStorage.setItem("onlinebazar_staging_token",adminToken);
+   child.opener=null;
+   child.location.href=link.href;
+  }catch(error){
+   try{child.close()}catch(_){}
+   window.location.href=link.href;
+  }
+ });
+});
+let adminSessionRevision = 0;
+const isKnownAdminType = value => value === "super_admin" || value === "additional_admin";
+
+document.getElementById("showNewAdminPassword").addEventListener("change",e=>{document.getElementById("newAdminPassword").type=e.target.checked?"text":"password";});
+const message = document.getElementById("message");
+const ordersList = document.getElementById("ordersList");
+
+let adminProfile=null;
+const permissionLabels={"pages.company_profit.view":"Loss & Profit Management — দেখা","company_profit.manage":"Loss & Profit Management — খরচ যোগ/পরিবর্তন/মুছুন","pages.payroll.view":"Payroll Management — দেখা","payroll.manage":"Payroll Management — কর্মচারী, বেতন ও পেমেন্ট পরিচালনা","riders.manage":"রাইডার ম্যানেজমেন্ট — দেখা","riders.earnings.view":"রাইডার কমিশন/আয় দেখা","riders.audit.view":"রাইডার Audit Log দেখা","delivery.daily_report":"দৈনিক ডেলিভারি রিপোর্ট","buyers.view":"বায়ার প্রোফাইল দেখা","vendors.view":"ভেন্ডর তথ্য দেখা","vendors.manage":"ভেন্ডর অনুমোদন/পরিবর্তন","delivery.assign":"ডেলিভারি অ্যাসাইনমেন্ট","riders.payout":"রাইডার Payout সম্পাদন","cod.view":"COD হিসাব দেখা","cod.verify":"COD সংগ্রহ যাচাই/পরিবর্তন","payments.view":"পেমেন্ট তথ্য দেখা","orders.all.view":"সকল অর্ডার দেখা","orders.pending.view":"অপেক্ষমাণ অর্ডার দেখা","orders.update":"অর্ডারের স্ট্যাটাস পরিবর্তন","products.view":"পণ্য দেখা","products.approve":"পণ্য অনুমোদন/প্রত্যাখ্যান","products.manage":"পণ্য পরিবর্তন","accounts.manage":"Buyer, Vendor ও Rider অ্যাকাউন্ট দেখা/সম্পাদনা","accounts.create":"নতুন Buyer, Vendor ও Rider অ্যাকাউন্ট তৈরি","accounts.delete":"অ্যাকাউন্ট আর্কাইভ / মুছে ফেলা","history.delivery.view":"ডেলিভারি / রাইডার ইতিহাস দেখা","history.vendor.view":"ভেন্ডর ইতিহাস দেখা","history.buyer.view":"বায়ার ইতিহাস দেখা","payments.manage":"Payments Manage — অনুমতি","staff.access.review":"Staff Access Review — অনুমতি","staff.team.assign":"Staff Team Assign — অনুমতি","pages.earnings.view":"Pages Earnings View — অনুমতি","pages.orders.view":"Pages Orders View — অনুমতি","pages.products.view":"Pages Products View — অনুমতি","pages.bank.view":"Pages Bank View — অনুমতি","pages.buyers.view":"Pages Buyers View — অনুমতি","pages.cod.view":"Pages Cod View — অনুমতি","pages.delivery_report.view":"Pages Delivery Report View — অনুমতি","pages.hr.view":"Pages Hr View — অনুমতি","pages.marketing.view":"Pages Marketing View — অনুমতি","pages.sales.view":"Pages Sales View — অনুমতি","pages.staff.view":"Pages Staff View — অনুমতি","pages.transport.view":"Pages Transport View — অনুমতি","pages.payment_history.view":"Pages Payment History View — অনুমতি","pages.product_approval.view":"Pages Product Approval View — অনুমতি","pages.rider_approval.view":"Pages Rider Approval View — অনুমতি","pages.rider_assign.view":"Pages Rider Assign View — অনুমতি","pages.riders.view":"Pages Riders View — অনুমতি","pages.rider_earnings.view":"Pages Rider Earnings View — অনুমতি","pages.staff_assign.view":"Pages Staff Assign View — অনুমতি","pages.vendors.view":"Pages Vendors View — অনুমতি","staff.history.view":"Staff History View — অনুমতি"};
+const permissionEntries=Object.entries(permissionLabels);
+document.querySelectorAll("[data-menu-permission]").forEach(el=>{const label=permissionLabels[el.dataset.menuPermission];if(label)el.textContent=label;});
+const createPermissionRoot=document.getElementById("additionalAdminPermissionOptions");
+if(createPermissionRoot)createPermissionRoot.innerHTML=permissionEntries.filter(([key])=>!["admin.manage"].includes(key)).map(([key,label])=>'<label><input type="checkbox" name="additionalAdminPermission" value="'+key+'" checked disabled><span>'+label+'</span></label>').join("");
+const ADMIN_PERMISSION_DEPENDENCIES={"payroll.manage":["pages.payroll.view"],"company_profit.manage":["pages.company_profit.view"],"accounts.create":["accounts.manage"],"accounts.delete":["accounts.manage"],"vendors.manage":["vendors.view"],"products.approve":["products.view"],"products.manage":["products.view"],"orders.update":["orders.all.view","orders.pending.view"],"cod.verify":["cod.view"],"riders.payout":["riders.earnings.view"]};
+function adminDashboardLabel(profile=adminProfile){
+ if(profile?.admin_type==="super_admin")return "Super Admin";
+ const words={1:"One",2:"Two",3:"Three",4:"Four",5:"Five",6:"Six",7:"Seven",8:"Eight",9:"Nine",10:"Ten"};
+ const n=Number(profile?.admin_number||1);
+ return "Admin "+(words[n]||String(n));
+}
+function can(permission){if(!adminProfile)return false;if(adminProfile.admin_type==="super_admin")return true;const granted=Array.isArray(adminProfile.permissions)?adminProfile.permissions:[];return granted.includes(permission)||Object.entries(ADMIN_PERMISSION_DEPENDENCIES).some(([grantedKey,dependencies])=>granted.includes(grantedKey)&&dependencies.includes(permission));}
+
+function setAdminView(isAuthenticated){
+ const loginPanel=document.getElementById("loginPanel");
+ const logoutButton=document.getElementById("logoutButton");
+ const welcome=document.getElementById("adminWelcome");
+ const menu=document.getElementById("adminPageMenu");
+ if(loginPanel)loginPanel.style.display=isAuthenticated?"none":"block";
+ if(logoutButton)logoutButton.style.display="none";
+ if(welcome)welcome.style.display=isAuthenticated?"block":"none";
+ if(menu)menu.style.display="none";
+ if(!isAuthenticated){const home=document.getElementById("adminDashboardHome");if(home)home.style.display="none";showAdminHome();}
+ else {welcome.style.display="none";renderAdminMenu();showAdminHome();}
+}
+const SUPER_ADMIN_GROUPS=[
+
+
+
+
+
+ {id:"superGroup-admin",title:"অ্যাডমিন ও অ্যাকাউন্ট ব্যবস্থাপনা",icon:"⚙",panels:[
+  {id:"adminUsersPanel",label:"Additional Admin নিয়ন্ত্রণ",permission:"admin.manage"}
+ ]},
+ {id:"superGroup-staff",title:"Employee Role & Account Management",icon:"♙",panels:[
+  {id:"staffAccountManagementPanel",label:"কর্মী অ্যাকাউন্ট ও ড্যাশবোর্ড",permission:"admin.manage"}
+ ]},
+ {id:"superGroup-company-profit",title:"Profit & Loss Management",icon:"৳",panels:[
+  {id:"companyProfitManagementPanel",label:"কোম্পানির লাভ-ক্ষতি",permission:"admin.manage"}
+ ]},
+ {id:"superGroup-payroll",title:"Payroll Management",icon:"▤",panels:[
+  {id:"payrollManagementPanel",label:"কর্মচারীদের বেতন ব্যবস্থাপনা",permission:"admin.manage"}
+ ]},
+
+];
+function setupSuperAdminGroups(){
+ const host=document.getElementById("adminPageHost");
+ if(!host)return;
+ const permissionNodes=[...document.querySelectorAll("#adminPageMenu [data-menu-permission]")];
+ const permissionVisible=key=>{const node=permissionNodes.find(x=>x.dataset.menuPermission===key);return !!node&&node.style.display!=="none";};
+ SUPER_ADMIN_GROUPS.forEach(group=>{if(document.getElementById(group.id))return;
+  const visible=group.panels.filter(item=>permissionVisible(item.permission)&&document.getElementById(item.id));
+  if(!visible.length)return;
+  const section=document.createElement("section");section.id=group.id;section.className="panel admin-content-page ob-super-group-page";section.style.display="none";section.dataset.defaultPanel=visible[0].id;
+  const heading=document.createElement("div");heading.className="ob-super-group-heading";
+  const title=document.createElement("h2");title.textContent=group.title;heading.append(title);
+  const tabs=document.createElement("div");tabs.className="ob-super-group-tabs";tabs.setAttribute("role","tablist");
+  if(group.id==="superGroup-staff"){heading.hidden=true;tabs.hidden=true;}
+  const content=document.createElement("div");content.className="ob-super-group-content";
+  visible.forEach((item,index)=>{
+   const panel=document.getElementById(item.id);
+   const tab=document.createElement("button");tab.type="button";tab.className="ob-super-group-tab";tab.textContent=item.label;tab.dataset.pageTarget=item.id;tab.dataset.superGroupTab=item.id;tab.setAttribute("aria-selected",String(index===0));tabs.append(tab);
+   panel.style.display="none";content.append(panel);
+  });
+  section.append(heading,tabs,content);host.after(section);
+ });
+}
+function activateSuperGroupTab(group,panelId){
+ if(!group)return;
+ group.querySelectorAll(".ob-super-group-content > .admin-content-page").forEach(panel=>panel.style.display=panel.id===panelId?"block":"none");
+ group.querySelectorAll("[data-super-group-tab]").forEach(tab=>tab.setAttribute("aria-selected",String(tab.dataset.superGroupTab===panelId)));
+}
+function renderDashboardTiles(){
+ const role=adminProfile?.admin_type;
+ const targetId=role==="super_admin"?"superAdminMenuGrid":"additionalAdminMenuGrid";
+ const target=document.getElementById(targetId);if(!target)return;
+ target.innerHTML="";
+ if(role==="super_admin")setupSuperAdminGroups();
+ if(role==="super_admin"){
+  SUPER_ADMIN_GROUPS.forEach(group=>{if(document.getElementById(group.id))return;
+   const section=document.getElementById(group.id);if(!section)return;
+   const available=group.panels.filter(item=>{const node=document.querySelector('#adminPageMenu [data-menu-permission="'+item.permission+'"]');return !!node&&node.style.display!=="none"&&document.getElementById(item.id);});
+   if(!available.length)return;
+   const tile=document.createElement("button");tile.type="button";tile.className="dashboard-menu-tile";tile.dataset.pageTarget=group.id;tile.dataset.groupDefault=available[0].id;
+   tile.innerHTML='<span class="menu-mark" aria-hidden="true">'+group.icon+'</span><span>'+escapeAdminText(group.title)+'</span>';target.append(tile);
+  });
+  return;
+ }
+ const source=[...document.querySelectorAll("#adminPageMenu [data-menu-permission]")];
+ const icons=["♙","▤","▦","⚙","⇄","৳","▣","▤","◷","▧","▣"];
+ source.forEach((item,index)=>{
+  if(item.style.display==="none")return;
+  const tile=item.cloneNode(true);tile.classList.add("dashboard-menu-tile");
+  const label=item.textContent.trim();tile.innerHTML='<span class="menu-mark" aria-hidden="true">'+(icons[index]||"◆")+'</span><span>'+escapeAdminText(label)+'</span>';
+  target.append(tile);
+ });
+}
+function showAdminHome(){
+  document.body.classList.remove("department-page-active");
+  document.body.classList.toggle("super-admin-redesign-active",adminProfile?.admin_type==="super_admin");
+  document.body.classList.toggle("additional-admin-active",adminProfile?.admin_type==="additional_admin");
+  document.body.classList.remove("admin-subpage-active");
+  const topbar=document.getElementById("adminSubpageTopbar");if(topbar)topbar.style.display="none";
+ document.querySelectorAll(".admin-content-page").forEach(el=>el.style.display="none");
+ const home=document.getElementById("adminDashboardHome");if(home)home.style.display=adminProfile?"block":"none";
+ const menu=document.getElementById("adminPageMenu");if(menu)menu.style.display="none";
+ const back=document.getElementById("adminSectionBack");if(back)back.style.display="none";
+ const welcome=document.getElementById("adminWelcome");if(welcome)welcome.style.display="none";
+ const name=document.getElementById("adminFullName");if(name)name.style.display="none";
+ document.getElementById("superAdminDashboard").style.display=adminProfile?.admin_type==="super_admin"?"block":"none";
+ document.getElementById("additionalAdminDashboard").style.display=adminProfile?.admin_type==="additional_admin"?"block":"none";
+  const additionalTitle=document.getElementById("additionalAdminDashboardTitle");
+  const additionalName=document.getElementById("additionalAdminFullName");
+  if(additionalTitle)additionalTitle.textContent="অতিরিক্ত প্রশাসনিক ড্যাশবোর্ড";
+  const additionalWelcomeName=document.getElementById("additionalAdminWelcomeName");
+  if(additionalWelcomeName)additionalWelcomeName.textContent="স্বাগতম, "+(adminProfile?.name||adminProfile?.full_name||adminDashboardLabel());
+  if(additionalName)additionalName.textContent="পদবি: অতিরিক্ত অ্যাডমিন";
+  if(adminProfile?.admin_type==="additional_admin"){
+    const bodyBg="radial-gradient(ellipse at 12% 8%,rgba(190,222,255,.72) 0%,transparent 38%),radial-gradient(ellipse at 88% 82%,rgba(255,235,166,.58) 0%,transparent 40%),linear-gradient(125deg,#e8f3ff 0%,#e7f6ee 52%,#fff7df 100%)";
+    document.body.style.setProperty("background-color","#dce8f5","important");
+    document.body.style.setProperty("background-image",bodyBg,"important");
+    document.body.style.setProperty("background-attachment","fixed","important");
+    document.body.style.setProperty("background-repeat","no-repeat","important");
+    document.body.style.setProperty("background-size","cover","important");
+    const additionalRoot=document.getElementById("additionalAdminDashboard");
+    const additionalHeader=additionalRoot?.querySelector(".additional-header");
+    if(additionalRoot){
+      additionalRoot.style.setProperty("background-color","#e4edf8","important");
+      additionalRoot.style.setProperty("background-image",bodyBg,"important");
+      additionalRoot.style.setProperty("background-repeat","no-repeat","important");
+      additionalRoot.style.setProperty("background-size","cover","important");
+      additionalRoot.style.setProperty("min-height","100vh","important");
+    }
+    if(additionalHeader){
+      additionalHeader.style.setProperty("background-color","#c9def2","important");
+      additionalHeader.style.setProperty("background-image","linear-gradient(105deg,#bcd6ef 0%,#f5f9ff 48%,#bfe5d8 100%)","important");
+    }
+  }
+ renderDashboardTiles();
+}
+function showAdminPage(id,label){
+  document.body.classList.remove("department-page-active");
+  document.body.classList.add("admin-subpage-active");
+  const topbar=document.getElementById("adminSubpageTopbar");if(topbar)topbar.style.display="flex";
+ document.querySelectorAll(".admin-content-page").forEach(el=>el.style.display="none");
+ const page=document.getElementById(id);
+ const group=page?.classList.contains("ob-super-group-page")?page:page?.closest(".ob-super-group-page");
+ if(group){group.style.display="block";const activePanel=page===group?group.dataset.defaultPanel:page.id;activateSuperGroupTab(group,activePanel);}
+ else if(page)page.style.display="block";
+ const menu=document.getElementById("adminPageMenu");if(menu)menu.style.display="none";
+ const home=document.getElementById("adminDashboardHome");if(home)home.style.display="none";
+ const welcome=document.getElementById("adminWelcome");if(welcome)welcome.style.display="block";
+ const title=document.getElementById("adminWelcomeTitle");if(title)title.textContent=label||(group?.querySelector(".ob-super-group-heading h2")?.textContent)||page?.querySelector("h2")?.textContent||"Admin";
+ const name=document.getElementById("adminFullName");if(name)name.style.display="none";
+ const back=document.getElementById("adminSectionBack");if(back)back.style.display="inline-flex";
+}
+function restoreRequestedSuperAdminControl(){
+ const params=new URLSearchParams(location.search);
+ const requested=params.get("obControl");
+ if(!requested)return;
+ if(adminProfile?.admin_type!=="super_admin")return;
+ const map={admin:{group:"superGroup-admin",panel:"adminUsersPanel",title:"Admin Management"},staff:{group:"superGroup-staff",panel:"staffAccountManagementPanel",title:"Employee Role & Account Management"}};
+ const item=map[requested];if(!item)return;
+ // Rebuild the group containers defensively after the authenticated workspace
+ // has rendered, then activate the exact requested management section.
+ if(!document.getElementById(item.group))setupSuperAdminGroups();
+ const group=document.getElementById(item.group);
+ if(!group)return;
+ showAdminPage(item.group,item.title);
+ // Explicitly activate the requested panel, not merely its parent group default.
+ activateSuperGroupTab(group,item.panel);
+ if(requested==="admin")loadAdminUsers();
+ params.delete("obControl");
+ const clean=location.pathname+(params.toString()?"?"+params.toString():"")+location.hash;
+ history.replaceState({},"",clean);
+}
+
+function renderAdminMenu(){
+ const title=document.getElementById("adminWelcomeTitle"),name=document.getElementById("adminFullName");
+ if(title)title.textContent="Welcome to "+adminDashboardLabel()+" Dashboard";
+ if(name)name.textContent=adminProfile?.name||adminProfile?.full_name||"";
+ document.querySelectorAll("#adminPageMenu [data-menu-permission]").forEach(el=>{
+   const key=el.dataset.menuPermission;
+   const allowed=key==="admin.manage"?adminProfile?.admin_type==="super_admin":can(key);
+   el.style.display=allowed?"flex":"none";
+ });
+ renderDashboardTiles();
+}
+document.getElementById("adminSectionBack")?.addEventListener("click",showAdminHome);
+function openEmbeddedAdminPage(panelId,source){
+ const panel=document.getElementById(panelId);
+ const frame=panel?.querySelector("iframe[data-admin-embedded-page]");
+ if(!frame||!source)return;
+ // The embedded document owns the visible page heading; suppress the
+ // duplicate heading rendered by the outer Admin section.
+ const outerHeading=panel.querySelector(":scope > h2");
+ if(outerHeading)outerHeading.hidden=true;
+ const expected=new URL(source,location.href).href;
+ if(frame.dataset.loadedUrl===expected)return;
+ frame.dataset.loadedUrl=expected;
+ frame.src=source;
+ if(panelId!=="superAdminHistoryPanel")frame.addEventListener("load",()=>{
+  try{
+   const doc=frame.contentDocument;
+   if(!doc)return;
+   const style=doc.createElement("style");
+   style.textContent="html,body{margin:0!important} body{padding:0!important} .ob-subpage-topbar{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;border:0!important} #returnToAdminDashboard,.dashboard-back,.rider-dashboard-back,.admin-section-back{display:none!important;visibility:hidden!important} .container>header,.ob-subpage-heading{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;border:0!important}";
+   doc.head.append(style);
+  }catch(error){console.warn("Embedded Admin page styling could not be applied.",error);}
+ },{once:true});
+}
+document.addEventListener("click",e=>{
+ const departmentContact=e.target.closest("[data-department-contact]");
+ if(departmentContact){window.alert("Admin contact channel is not configured yet. Please ask the Super Admin to add the official contact details.");return;}
+
+ const target=e.target.closest("[data-page-target]");
+ if(target && (target.dataset.pageTarget==="superGroup-admin"||target.dataset.pageTarget==="superGroup-staff")){
+  if(adminProfile?.admin_type!=="super_admin"||!adminToken)return;
+  e.preventDefault();
+  const control=target.dataset.pageTarget==="superGroup-admin"?"admin":"staff";
+  const child=window.open("about:blank","_blank");
+  if(!child){window.alert("নতুন ট্যাব খোলা যায়নি। Browser-এর pop-up অনুমতি চালু করুন।");return;}
+  try{
+   child.sessionStorage.setItem("onlinebazar_staging_token",adminToken);
+   child.sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+   child.opener=null;
+   const next=new URL(location.href);next.searchParams.set("obControl",control);
+   child.location.replace(next.href);
+  }catch(error){try{child.close()}catch(_){};window.alert("নতুন ট্যাবে Admin Session পাঠানো যায়নি। একই ট্যাবে আবার চেষ্টা করুন।");}
+  return;
+ }
+ if(target){
+  if(target.dataset.historyKind){
+   const historyUrl=target.dataset.pageSrc+"?kind="+encodeURIComponent(target.dataset.historyKind);
+   location.assign(historyUrl);
+   return;
+  }
+  const pageId=target.dataset.pageTarget;
+  const contentPageId=target.dataset.groupDefault||pageId;
+  showAdminPage(pageId,target.textContent.trim());
+  if(target.dataset.pageSrc){const source=target.dataset.historyKind?target.dataset.pageSrc+"?kind="+encodeURIComponent(target.dataset.historyKind):target.dataset.pageSrc;openEmbeddedAdminPage(contentPageId,source);}
+  if(contentPageId==="adminUsersPanel")loadAdminUsers();
+  if(contentPageId==="buyerProfilesPanel")loadBuyerProfilesHistory();
+  if(contentPageId==="vendorsPanel")loadVendorProfiles();
+  if(contentPageId==="assignmentsPanel")loadDeliveryAssignments();
+  if(contentPageId==="riderAccountingPanel")loadRiderAccounting();
+  if(contentPageId==="codPanel")loadCollections();
+  if(contentPageId==="paymentsPanel")loadPayments();
+  if(contentPageId==="productsPanel")loadAdminProducts();
+  if(contentPageId==="staffAccountManagementPanel"){loadStaffAccounts();}
+  const filter=document.getElementById("orderStatusFilter");
+  if(filter&&target.dataset.orderFilter){filter.value=target.dataset.orderFilter;loadOrders();}
+  else if(contentPageId==="ordersPanel")loadOrders();
+ }
+ if(e.target.closest("[data-admin-home]"))showAdminHome();
+});
+document.getElementById("openCreateAdminButton")?.addEventListener("click",()=>{
+ const wrap=document.getElementById("adminCreatorFormWrap");if(wrap)wrap.style.display="block";
+ document.getElementById("openCreateAdminButton").style.display="none";
+});
+function applyAdminPermissions(){
+ const manager=document.getElementById("adminUsersPanel");
+ if(manager)manager.style.display="none";
+ renderAdminMenu();
+ const payoutButton=document.getElementById("submitRiderPayoutButton");if(payoutButton){payoutButton.disabled=!can("riders.payout");payoutButton.title=can("riders.payout")?"":"এই Admin-এর Rider Payout Permission নেই";}
+}
+async function loadAdminUsers(){
+ if(!adminProfile||adminProfile.admin_type!=="super_admin")return;
+ const root=document.getElementById("additionalAdminList");if(!root)return;
+ root.textContent="Admin তালিকা লোড হচ্ছে...";
+ try{
+  const r=await fetch(API_URL+"/api/admin/admin-users",{headers:{"Authorization":"Bearer "+adminToken}});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Admin তালিকা লোড হয়নি");
+  root.innerHTML='<div class="additional-admin-cards">'+(d.admins||[]).filter(a=>a.admin_type==="additional_admin").map(a=>{
+   const perms=Array.isArray(a.permissions)?a.permissions:[];
+   const checks=permissionEntries.filter(([key])=>key!=="admin.manage").map(([key,label])=>'<label><input type="checkbox" data-admin-id="'+escapeAdminText(a.id)+'" value="'+key+'" '+(perms.includes(key)?"checked":"")+'><span>'+label+'</span></label>').join("");
+   return '<article class="additional-admin-card"><div class="additional-admin-card-head"><div><h3>'+escapeAdminText(a.name)+'</h3><p>'+escapeAdminText(a.email||"")+' · '+escapeAdminText(a.username||"—")+'</p></div><span class="admin-status '+(a.is_active?"is-active":"is-inactive")+'">'+(a.is_active?"সক্রিয়":"নিষ্ক্রিয়")+'</span></div><h4>বর্তমান অ্যাক্সেস ও অনুমতি</h4><div class="permission-grid additional-admin-permissions">'+checks+'</div><div class="additional-admin-actions"><button type="button" data-save-admin="'+escapeAdminText(a.id)+'">অ্যাক্সেস সংরক্ষণ করুন</button><button type="button" data-toggle-admin="'+escapeAdminText(a.id)+'" data-active="'+(a.is_active?1:0)+'">'+(a.is_active?"নিষ্ক্রিয় করুন":"সক্রিয় করুন")+'</button></div></article>';
+  }).join("")+'</div>'||"কোনো Additional Admin নেই।";
+  if(!(d.admins||[]).some(a=>a.admin_type==="additional_admin"))root.textContent="কোনো Additional Admin নেই।";
+  root.querySelectorAll("[data-edit-admin]").forEach(b=>b.addEventListener("click",()=>{
+   const id=b.dataset.editAdmin,editor=root.querySelector('[data-editor="'+id+'"]');
+   if(editor)editor.hidden=false;b.hidden=true;
+  }));
+  root.querySelectorAll("[data-cancel-admin]").forEach(b=>b.addEventListener("click",()=>loadAdminUsers()));
+  root.querySelectorAll("[data-save-admin]").forEach(b=>b.addEventListener("click",async()=>{
+   const id=b.dataset.saveAdmin;
+   const permissions=[...root.querySelectorAll('input[data-admin-id="'+id+'"]:checked')].map(x=>x.value);
+   if(!confirm("এই Additional Admin-এর Permission পরিবর্তন সংরক্ষণ করবেন?"))return;
+   const oldLabel=b.textContent;b.disabled=true;b.textContent="সংরক্ষণ হচ্ছে...";
+   try{await updateAdminAccess(id,{permissions});}
+   catch(_){}
+   finally{b.disabled=false;b.textContent=oldLabel;}
+  }));
+  root.querySelectorAll("[data-toggle-admin]").forEach(b=>b.addEventListener("click",async()=>{
+   const active=b.dataset.active!=="1";
+   if(!confirm(active?"এই Additional Admin আবার সক্রিয় করবেন?":"এই Additional Admin নিষ্ক্রিয় করবেন?"))return;
+   await updateAdminAccess(b.dataset.toggleAdmin,{is_active:active});
+  }));
+ }catch(e){root.textContent=e.message;}
+}
+function escapeAdminText(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function updateAdminAccess(id,payload){
+ const msg=document.getElementById("additionalAdminMessage");
+ try{
+  const r=await fetch(API_URL+"/api/admin/admin-users/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminToken},body:JSON.stringify(payload)});
+  const d=await r.json().catch(()=>({success:false,message:"সার্ভার থেকে সঠিক JSON উত্তর পাওয়া যায়নি"}));
+  if(!r.ok||!d.success)throw Error(d.message||("আপডেট ব্যর্থ (HTTP "+r.status+")"));
+  if(msg)msg.textContent=d.message||"Permission সংরক্ষণ হয়েছে";
+  await loadAdminUsers();
+  return d;
+ }catch(e){if(msg)msg.textContent="Permission সংরক্ষণ হয়নি: "+e.message;throw e;}
+}
+document.getElementById("additionalAdminForm")?.addEventListener("submit",async e=>{e.preventDefault();const msg=document.getElementById("additionalAdminMessage"),permissions=[...document.querySelectorAll('input[name="additionalAdminPermission"]:checked')].map(x=>x.value);if(!permissions.length){msg.textContent="কমপক্ষে একটি Access নির্বাচন করুন।";return;}try{const r=await fetch(API_URL+"/api/admin/admin-users",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminToken},body:JSON.stringify({name:document.getElementById("newAdminName").value.trim(),username:document.getElementById("newAdminUsername").value.trim(),email:document.getElementById("newAdminEmail").value.trim(),phone:document.getElementById("newAdminPhone").value.trim(),password:document.getElementById("newAdminPassword").value,permissions})}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"তৈরি করা যায়নি");msg.textContent=d.message;e.target.reset();const wrap=document.getElementById("adminCreatorFormWrap");if(wrap)wrap.style.display="none";const launch=document.getElementById("openCreateAdminButton");if(launch)launch.style.display="block";}catch(err){msg.textContent=err.message;}});
+async function loadAdminAuditLog(){
+ if(!adminProfile||adminProfile.admin_type!=="super_admin")return;
+ const root=document.getElementById("adminAuditLog");root.textContent="Audit Log লোড হচ্ছে...";
+ try{const r=await fetch(API_URL+"/api/admin/admin-audit-log",{headers:{"Authorization":"Bearer "+adminToken}}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Audit Log লোড হয়নি");
+ root.innerHTML=(d.audit_log||[]).map(x=>{const row=document.createElement("p");row.textContent="#"+x.id+" · "+x.action+" · "+(x.performed_by_name||x.performed_by)+" → "+(x.target_name||x.target_user_id||"-")+" · "+x.created_at;return row.outerHTML;}).join("")||"এখনো কোনো Admin পরিবর্তন হয়নি।";
+ }catch(e){root.textContent=e.message;}
+}
+async function loadSuperAdminOverview(){
+ const ids=["superMetricOrders","superMetricProducts","superMetricVendors","superMetricRiders","superMetricBuyers","superMetricAdmins"];
+ ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent="—";});
+ const name=adminProfile?.name||adminProfile?.full_name||"Super Admin";
+ const welcome=document.getElementById("superAdminWelcomeName"),side=document.getElementById("superAdminSidebarName"),avatar=document.getElementById("superAdminAvatar");
+ if(welcome)welcome.textContent=name;if(side)side.textContent=name;if(avatar)avatar.textContent=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"SA";
+ const request=async(path,key)=>{const r=await fetch(API_URL+path,{headers:{Authorization:"Bearer "+adminToken}});const data=await r.json();if(!r.ok||!data.success)throw new Error(data.message||"API unavailable");return Array.isArray(data[key])?data[key]:[];};
+ const jobs=await Promise.allSettled([
+  request("/api/admin/orders","orders"),
+  request("/api/admin/products?status=pending","products"),
+  request("/api/admin/vendor-profiles","vendor_profiles"),
+  request("/api/admin/delivery-profiles","delivery_profiles"),
+  request("/api/admin/buyer-profiles","buyer_profiles"),
+  request("/api/admin/admin-users","admins")
+ ]);
+ const keys=["superMetricOrders","superMetricProducts","superMetricVendors","superMetricRiders","superMetricBuyers","superMetricAdmins"];
+ const labels=["Orders","Pending products","Vendors","Riders","Buyers","Additional admins"];
+ const values=jobs.map((result,index)=>{const count=result.status==="fulfilled"?result.value.length:null;const el=document.getElementById(keys[index]);if(el)el.textContent=count===null?"—":String(count);return count;});
+ const orderResult=jobs[0];
+ const orderRows=orderResult.status==="fulfilled"?orderResult.value:[];
+ const activeOrders=orderRows.filter(order=>String(order.order_status||"").toLowerCase()!=="cancelled");
+ const delivered=activeOrders.filter(order=>String(order.order_status||"").toLowerCase()==="delivered").length;
+ const productivity=activeOrders.length?Math.round(delivered/activeOrders.length*100):null;
+ const productivityValue=document.getElementById("superProductivityValue");
+ const productivityRing=document.getElementById("superProductivityRing");
+ if(productivityValue)productivityValue.textContent=productivity===null?"—":productivity+"%";
+ if(productivityRing)productivityRing.style.setProperty("--ring-fill",productivity===null?"0%":productivity+"%");
+ const pendingDeliveryResult=await Promise.allSettled([fetch(API_URL+"/api/admin/orders/pending-delivery-count",{headers:{Authorization:"Bearer "+adminToken}}).then(async response=>{const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Pending delivery count unavailable");return Number(data.pending_delivery_count);})]);
+ const pendingDeliveryValue=document.getElementById("superPendingDeliveryValue");
+ if(pendingDeliveryValue)pendingDeliveryValue.textContent=pendingDeliveryResult[0].status==="fulfilled"&&Number.isFinite(pendingDeliveryResult[0].value)?String(pendingDeliveryResult[0].value):"—";
+ const trend=document.getElementById("superAdminTrendChart");
+ const trendTotal=document.getElementById("superTrendTotal");
+ const trendFoot=document.getElementById("superTrendFoot");
+ if(trend){
+  if(orderResult.status!=="fulfilled"){
+   trend.innerHTML='<div class="ob-super-loading">অর্ডার ডেটা পাওয়া যায়নি; চার্ট দেখানো সম্ভব নয়।</div>';
+   if(trendTotal)trendTotal.textContent="৳ —";
+  }else{
+   const dayKeys=[];const dayLabels=[];const now=new Date();
+   for(let offset=6;offset>=0;offset--){const date=new Date(now);date.setDate(now.getDate()-offset);const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");dayKeys.push(key);dayLabels.push(date.toLocaleDateString("bn-BD",{day:"numeric",month:"short"}));}
+   const totals=dayKeys.map(()=>0);
+   orderRows.forEach(order=>{
+    if(String(order.order_status||"").toLowerCase()==="cancelled"||!order.created_at)return;
+    const date=new Date(order.created_at);if(Number.isNaN(date.getTime()))return;
+    const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+    const index=dayKeys.indexOf(key);if(index>=0)totals[index]+=Math.max(0,Number(order.total_amount)||0);
+   });
+   const max=Math.max(1,...totals),sum=totals.reduce((a,b)=>a+b,0);
+   if(trendTotal)trendTotal.textContent="৳ "+sum.toLocaleString("en-BD",{maximumFractionDigits:0});
+   const points=totals.map((v,i)=>({x:34+i*102,y:164-(v/max)*126}));
+   const polyline=points.map(p=>p.x+","+p.y).join(" ");
+   const grid=[0,1,2,3].map(n=>{const y=38+n*42;return '<line x1="30" y1="'+y+'" x2="660" y2="'+y+'" stroke="#e9eef4" stroke-width="1"/>';}).join("");
+   const dots=points.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4.5" fill="#fff" stroke="#2b9d94" stroke-width="3"><title>'+dayLabels[i]+': ৳ '+totals[i].toLocaleString("en-BD")+'</title></circle>').join("");
+   const labels=dayLabels.map((label,i)=>'<text x="'+points[i].x+'" y="190" text-anchor="middle" font-size="10" fill="#8190a5">'+label+'</text>').join("");
+   trend.innerHTML='<svg viewBox="0 0 690 205" role="img" aria-label="সাত দিনের মোট অর্ডার মূল্য"><defs><linearGradient id="obTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3da99f" stop-opacity=".22"/><stop offset="100%" stop-color="#3da99f" stop-opacity="0"/></linearGradient></defs>'+grid+'<polygon points="34,164 '+polyline+' 646,164" fill="url(#obTrendFill)"/><polyline points="'+polyline+'" fill="none" stroke="#2b9d94" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
+   if(trendFoot)trendFoot.textContent="সাম্প্রতিক ১০০টি অর্ডারের মধ্যে গত ৭ দিনে পাওয়া বাতিল নয় এমন অর্ডারের মোট মূল্য; এটি কোম্পানির নিট আয় বা লাভ নয়।";
+  }
+ }
+ const bars=document.getElementById("superAdminActivityBars");
+ if(bars){
+  bars.innerHTML="";
+  values.forEach((value,index)=>{
+   const row=document.createElement("div");row.className="ob-super-bar-row";
+   const label=document.createElement("span");label.className="ob-super-bar-label";label.textContent=labels[index];
+   const track=document.createElement("div");track.className="ob-super-bar-track";
+   const fill=document.createElement("div");fill.className="ob-super-bar-fill";track.appendChild(fill);
+   const number=document.createElement("strong");number.className="ob-super-bar-value";number.textContent=value===null?"—":String(value);
+   row.append(label,track,number);bars.appendChild(row);
+  });
+  const valid=values.filter(v=>v!==null),max=Math.max(1,...valid);
+  bars.querySelectorAll(".ob-super-bar-row").forEach((row,index)=>{const value=values[index];const fill=row.querySelector(".ob-super-bar-fill");if(fill)fill.style.width=value===null?"0%":Math.max(value===0?0:4,value/max*100)+"%";});
+ }
+ [["superRingBuyers",values[4]],["superRingAdmins",values[5]]].forEach(([id,value])=>{const ring=document.getElementById(id);if(ring)ring.style.setProperty("--ring-fill",value===null?"0%":Math.min(100,value/Math.max(1,...values.filter(v=>v!==null))*100)+"%");});
+}
+
+
+const EMPLOYEE_ROLES=[{"value":"sales_manager","label":"Sales Manager"},{"value":"sales_supervisor","label":"Sales Supervisor"},{"value":"manager","label":"Manager"},{"value":"assistant_manager","label":"Assistant Manager"},{"value":"marketing_manager","label":"Marketing Manager"},{"value":"assistant_marketing_manager","label":"Assistant Marketing Manager"},{"value":"hr_manager","label":"HR Manager"},{"value":"operations_manager","label":"Operations Manager"},{"value":"accounts_manager","label":"Accounts Manager"},{"value":"hr_assistant","label":"HR Assistant"},{"value":"marketing_assistant","label":"Marketing Assistant"},{"value":"general_assistant","label":"General Assistant"},{"value":"customer_support_assistant","label":"Customer Support Assistant"},{"value":"accounts_assistant","label":"Accounts Assistant"},{"value":"inventory_assistant","label":"Inventory Assistant"},{"value":"staff","label":"Staff"},{"value":"staff_supervisor","label":"Staff Supervisor"},{"value":"transport_manager","label":"Transport Manager"}];
+async function loadStaffAccounts(){
+ const root=document.getElementById("staffAccountsList");if(!root||adminProfile?.admin_type!=="super_admin")return;
+ root.classList.add("staff-account-grid");root.textContent="Employee account list loading...";
+ try{
+  const r=await fetch(API_URL+"/api/admin/staff-accounts",{headers:{Authorization:"Bearer "+adminToken}}),d=await r.json();
+  if(!r.ok||!d.success)throw Error(d.message||"Employee list load failed");
+  root.replaceChildren();
+  if(!d.staff.length){root.textContent="এখনো কোনো Employee Account তৈরি হয়নি।";return;}
+  d.staff.forEach(person=>{
+   const card=document.createElement("article");card.className="staff-account-card";
+   const name=document.createElement("input");name.type="text";name.value=person.full_name;name.maxLength=100;name.required=true;name.className="staff-account-role-editor";name.setAttribute("aria-label","Full name");
+   const username=document.createElement("input");username.type="text";username.value=person.username;username.maxLength=32;username.pattern="[A-Za-z0-9._-]+";username.required=true;username.className="staff-account-role-editor";username.setAttribute("aria-label","Username");username.autocomplete="off";
+   const email=document.createElement("input");email.type="email";email.value=person.email;email.required=true;email.className="staff-account-role-editor";email.setAttribute("aria-label","Email");email.autocomplete="off";
+   const mobile=document.createElement("input");mobile.type="text";mobile.value=person.mobile_number||"";mobile.maxLength=40;mobile.required=true;mobile.className="staff-account-role-editor";mobile.setAttribute("aria-label","Mobile Number");
+   const newPassword=document.createElement("input");newPassword.type="password";newPassword.value="";newPassword.minLength=10;newPassword.maxLength=128;newPassword.placeholder="নতুন Password (ঐচ্ছিক)";newPassword.className="staff-account-role-editor";newPassword.setAttribute("aria-label","Set a new password");newPassword.autocomplete="new-password";
+   const role=document.createElement("select");role.className="staff-account-role-editor";role.setAttribute("aria-label","Employee Role");
+   EMPLOYEE_ROLES.forEach(x=>{const o=document.createElement("option");o.value=x.value;o.textContent=x.label;o.selected=x.value===person.job_role;role.append(o)});
+   const h=document.createElement("h3");h.textContent=person.full_name+" · "+(EMPLOYEE_ROLES.find(x=>x.value===person.job_role)?.label||person.job_role);
+   const p=document.createElement("p");p.className="staff-account-meta";p.textContent="@"+person.username+" · "+person.email+" · "+(person.mobile_number||"No mobile")+" · "+(person.account_status==="active"?"Active":"Disabled")+" · #"+person.id;
+   const controls=document.createElement("div");controls.className="staff-account-actions";
+   const edit=document.createElement("button");edit.type="button";edit.className="staff-edit";edit.textContent="Edit";
+   const update=document.createElement("button");update.type="button";update.className="staff-update";update.textContent="Update";update.disabled=true;
+   const editors=[name,username,email,mobile,newPassword,role];
+   edit.addEventListener("click",()=>{const opening=name.style.display!=="block";editors.forEach(el=>el.style.display=opening?"block":"none");update.disabled=!opening;edit.textContent=opening?"Cancel":"Edit";});
+   update.addEventListener("click",async()=>{if(update.disabled)return;update.disabled=true;await updateStaffAccount(person.id,{full_name:name.value.trim(),username:username.value.trim(),email:email.value.trim(),mobile_number:mobile.value.trim(),job_role:role.value,...(newPassword.value?{password:newPassword.value}:{})});});
+   const status=document.createElement("button");status.type="button";status.textContent=person.account_status==="active"?"Disable":"Enable";status.addEventListener("click",()=>updateStaffAccount(person.id,{account_status:person.account_status==="active"?"disabled":"active"}));
+   const remove=document.createElement("button");remove.type="button";remove.className="staff-remove";remove.textContent="Remove";remove.addEventListener("click",()=>removeStaffAccount(person.id,person.full_name));
+   controls.append(edit,update,status,remove);card.append(h,p,name,username,email,mobile,newPassword,role,controls);root.append(card);
+  });
+ }catch(e){root.textContent=e.message}
+}
+async function updateStaffAccount(id,body){
+ if(adminProfile?.admin_type!=="super_admin"){alert("শুধু Super Admin এই কাজ করতে পারবেন");return}
+ try{const r=await fetch(API_URL+"/api/admin/staff-accounts/"+id,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify(body)}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Update failed");await loadStaffAccounts()}catch(e){alert(e.message)}
+}
+async function removeStaffAccount(id,name){
+ if(adminProfile?.admin_type!=="super_admin")return;
+ if(!confirm(name+" — এই Employee Account স্থায়ীভাবে Remove করবেন? সংশ্লিষ্ট Login Session, Team Assignment ও Access Grant-ও মুছে যাবে।"))return;
+ try{const r=await fetch(API_URL+"/api/admin/staff-accounts/"+id,{method:"DELETE",headers:{Authorization:"Bearer "+adminToken}}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Remove failed");await loadStaffAccounts()}catch(e){alert(e.message)}
+}
+document.getElementById("staffAccountCreateForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(adminProfile?.admin_type!=="super_admin")return;
+ const msg=document.getElementById("staffAccountCreateMessage"),button=e.submitter||e.currentTarget.querySelector('button[type="submit"]');
+ const body={full_name:document.getElementById("staffNewFullName").value.trim(),username:document.getElementById("staffNewUsername").value.trim(),email:document.getElementById("staffNewEmail").value.trim(),mobile_number:document.getElementById("staffNewMobile").value.trim(),password:document.getElementById("staffNewPassword").value,job_role:document.getElementById("staffNewRole").value};
+ button.disabled=true;msg.textContent="Account তৈরি হচ্ছে...";
+ try{const r=await fetch(API_URL+"/api/admin/staff-accounts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify(body)}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Account create failed");msg.textContent=d.message;e.currentTarget.reset();await loadStaffAccounts()}catch(err){msg.textContent=err.message}finally{button.disabled=false}
+});
+
+/* Employee list loads automatically when its panel is opened; no manual refresh control. */
+
+async function loadStaffAccessAdminPanel(){
+ if(!adminToken||!adminProfile)return;
+ let root=document.getElementById("staffAccessAdminPanel");
+ if(!root){
+  root=document.createElement("section");root.id="staffAccessAdminPanel";root.className="panel";
+  root.innerHTML='<h2>Staff Access Requests & Team Assignment</h2><p>Super Admin ও Additional Admin সাধারণ কর্মী Access Request পর্যালোচনা এবং অনুমোদিত Manager-এর অধীনে কর্মী বরাদ্দ করতে পারবেন।</p><div id="staffAccessRequestsList">লোড হচ্ছে...</div><hr><h3>Manager-এর অধীনে কর্মী বরাদ্দ</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><select id="staffManagerSelect"><option value="">Manager নির্বাচন</option></select><select id="staffMemberSelect"><option value="">কর্মী নির্বাচন</option></select><button type="button" id="assignStaffMember">Assign Staff</button></div><div id="staffAssignmentList"></div><hr><section id="additionalAdminAccessPanel" style="display:none"><a href="staff-history.html" class="btn" style="display:inline-block;margin:8px 0">Staff History</a><h3>Additional Admin Access Requests</h3><div id="additionalAdminAccessRequestsSummary" aria-live="polite"></div><div id="additionalAdminAccessRequestsList">লোড হচ্ছে...</div></section>';
+  document.getElementById("adminDashboardHome")?.append(root);
+  document.getElementById("assignStaffMember").addEventListener("click",assignStaffToManager);
+ }
+ const list=document.getElementById("staffAccessRequestsList");list.textContent="লোড হচ্ছে...";
+ try{
+  const ar=await fetch(API_URL+"/api/admin/staff-assignments",{headers:{Authorization:"Bearer "+adminToken}});
+  const ad=await ar.json();if(!ar.ok||!ad.success)throw Error(ad.message||"Staff assignment list লোড হয়নি");
+  if(adminProfile.admin_type==="super_admin"||adminProfile.admin_type==="additional_admin"){
+   const rr=await fetch(API_URL+"/api/admin/staff-access-requests",{headers:{Authorization:"Bearer "+adminToken}});
+   const rd=await rr.json();if(!rr.ok||!rd.success)throw Error(rd.message||"Access Request লোড হয়নি");
+   list.replaceChildren();
+   if(!rd.requests.length)list.textContent="কোনো অপেক্ষমাণ Access Request নেই।";
+   rd.requests.forEach(req=>{
+    const card=document.createElement("article");card.className="order-card";
+    const h=document.createElement("h3");h.textContent=req.full_name+" · "+(req.job_role||"Staff")+" · @"+req.username;
+    const p=document.createElement("p");p.textContent=req.email+" · Request #"+req.id;
+    const choices=document.createElement("div");choices.className="permission-grid";
+    let requested=[];try{requested=JSON.parse(req.requested_permissions_json||"[]")}catch{}
+    requested.forEach(key=>{const label=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.checked=true;cb.value=key;const span=document.createElement("span");span.textContent=rd.permissions?.[key]||key;label.append(cb,span);choices.append(label)});
+    const approve=document.createElement("button");approve.textContent="নির্বাচিত Access অনুমোদন";
+    approve.addEventListener("click",()=>reviewStaffAccess(req.id,"approved",[...choices.querySelectorAll("input:checked")].map(x=>x.value)));
+    const reject=document.createElement("button");reject.textContent="Request প্রত্যাখ্যান";reject.style.background="#a83232";reject.addEventListener("click",()=>reviewStaffAccess(req.id,"rejected",[]));
+    card.append(h,p,choices,approve,reject);list.append(card);
+   });
+  }else{
+   list.textContent="Access Request পর্যালোচনা করতে Admin অনুমতি প্রয়োজন।";
+  }
+  if(adminProfile.admin_type==="super_admin") await loadAdditionalAdminAccessRequests();
+  const managers=document.getElementById("staffManagerSelect"),members=document.getElementById("staffMemberSelect");
+  managers.innerHTML='<option value="">Manager নির্বাচন</option>';members.innerHTML='<option value="">কর্মী নির্বাচন</option>';
+  const managerRoles=["manager","assistant_manager","marketing_manager","assistant_marketing_manager","hr_manager","operations_manager","accounts_manager","staff_supervisor","transport_manager","sales_manager","sales_supervisor"];
+  ad.staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+" · "+x.job_role+" (#"+x.id+")";(managerRoles.includes(x.job_role)?managers:members).append(o)});
+  const assignments=document.getElementById("staffAssignmentList");assignments.replaceChildren();
+  (ad.assignments||[]).forEach(x=>{const p=document.createElement("p");p.textContent=x.manager_name+" → "+x.member_name+" ("+x.job_role+")";assignments.append(p)});
+ }catch(e){list.textContent=e.message}
+}
+async function loadAdditionalAdminAccessRequests(){
+  const panel=document.getElementById("additionalAdminAccessPanel");
+  const list=document.getElementById("additionalAdminAccessRequestsList");
+  const summary=document.getElementById("additionalAdminAccessRequestsSummary");
+  if(!panel||!list||adminProfile?.admin_type!=="super_admin")return;
+  panel.style.display="block";list.textContent="লোড হচ্ছে...";
+  try{
+    const r=await fetch(API_URL+"/api/admin/access-requests?status=all",{headers:{Authorization:"Bearer "+adminToken}});
+    const data=await r.json();if(!r.ok||!data.success)throw Error(data.message||"Additional Admin Request লোড হয়নি");
+    const requests=Array.isArray(data.requests)?data.requests:[];
+    const counts={pending:0,approved:0,rejected:0};
+    for(const req of requests)if(Object.hasOwn(counts,req.status))counts[req.status]++;
+    if(summary)summary.textContent="অপেক্ষমাণ "+counts.pending+" · অনুমোদিত "+counts.approved+" · প্রত্যাখ্যাত "+counts.rejected;
+    list.replaceChildren();
+    if(!requests.length){list.textContent="কোনো Additional Admin Access Request পাওয়া যায়নি।";return;}
+    requests.forEach(req=>{
+      const card=document.createElement("article");card.className="order-card";
+      const h=document.createElement("h3");h.textContent=(req.name||"Additional Admin")+" · @"+(req.username||"");
+      const p=document.createElement("p");p.textContent=(req.email||"")+" · Request #"+req.id+" · "+(req.created_at||"");
+      let requested=[];try{requested=JSON.parse(req.requested_permissions_json||"[]")}catch{}
+      const detail=document.createElement("p");detail.textContent="Requested permissions: "+(requested.length?requested.join(", "):"—");
+      const state=document.createElement("p");
+      const labels={pending:"অপেক্ষমাণ",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত"};
+      state.textContent="অবস্থা: "+(labels[req.status]||req.status)+(req.reviewed_by_name?" · পর্যালোচক: "+req.reviewed_by_name:"")+(req.reviewed_at?" · "+req.reviewed_at:"");
+      card.append(h,p,detail,state);
+      if(req.status==="pending"){
+        const choices=document.createElement("div");choices.className="permission-grid";
+        requested.forEach(key=>{
+          const label=document.createElement("label"),cb=document.createElement("input"),span=document.createElement("span");
+          cb.type="checkbox";cb.checked=true;cb.value=key;span.textContent=key;label.append(cb,span);choices.append(label);
+        });
+        const approve=document.createElement("button");approve.type="button";approve.textContent="নির্বাচিত Access অনুমোদন";
+        approve.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"approved",[...choices.querySelectorAll("input:checked")].map(x=>x.value)));
+        const reject=document.createElement("button");reject.type="button";reject.textContent="Request প্রত্যাখ্যান";reject.style.background="#a83232";
+        reject.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"rejected",[]));
+        card.append(choices,approve,reject);
+      }
+      list.append(card);
+    });
+  }catch(e){if(summary)summary.textContent="";list.textContent=e.message;}
+}
+async function reviewAdditionalAdminAccess(id,status,permissions){
+ if(status==="approved"&&!permissions.length){alert("কমপক্ষে একটি Access নির্বাচন করুন");return}
+ try{
+  const r=await fetch(API_URL+"/api/admin/access-requests/"+id,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify({status,grant_permissions:permissions})});
+  const data=await r.json();if(!r.ok||!data.success)throw Error(data.message||"Additional Admin Request review failed");
+  await loadAdditionalAdminAccessRequests();
+ }catch(e){alert(e.message)}
+}
+async function reviewStaffAccess(id,status,permissions){
+ if(status==="approved"&&!permissions.length){alert("কমপক্ষে একটি Access নির্বাচন করুন");return}
+ try{const r=await fetch(API_URL+"/api/admin/staff-access-requests/"+id,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify({status,grant_permissions:permissions})}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Review failed");await loadStaffAccessAdminPanel()}catch(e){alert(e.message)}
+}
+async function assignStaffToManager(){
+ const manager=Number(document.getElementById("staffManagerSelect").value),member=Number(document.getElementById("staffMemberSelect").value);
+ if(!manager||!member){alert("Manager এবং Staff নির্বাচন করুন");return}
+ try{const r=await fetch(API_URL+"/api/admin/staff-assignments",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify({manager_staff_id:manager,member_staff_id:member})}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Assignment failed");await loadStaffAccessAdminPanel()}catch(e){alert(e.message)}
+}
+
+async function loadAdminWorkspace(){
+  if(adminProfile?.admin_type==="super_admin"){
+   const roleSelect=document.getElementById("staffNewRole");if(roleSelect&&roleSelect.options.length===1)EMPLOYEE_ROLES.forEach(x=>{const o=document.createElement("option");o.value=x.value;o.textContent=x.label;roleSelect.append(o)});
+   loadStaffAccounts();
+  }
+ // The authenticated view has already rendered its role-specific groups in setAdminView().
+ // Restore the requested Control panel before waiting for optional data panels.
+ applyAdminPermissions();
+ restoreRequestedSuperAdminControl();
+ await loadStaffAccessAdminPanel();
+ const jobs=[];
+ if(can("orders.all.view"))jobs.push(loadOrders());
+ if(can("products.view"))jobs.push(loadAdminProducts());
+ if(can("payments.view"))jobs.push(loadPayments());
+ if(can("vendors.view"))jobs.push(loadVendorProfiles());
+ if(can("riders.manage"))jobs.push(loadDeliveryProfiles());
+ if(can("delivery.assign"))jobs.push(loadDeliveryAssignments());
+ if(can("cod.view"))jobs.push(loadCollections());
+ if(can("riders.earnings.view")||can("riders.payout"))jobs.push(loadRiderAccounting());
+
+ await Promise.all(jobs);
+ if(adminProfile?.admin_type==="super_admin") await loadSuperAdminOverview();
+}
+const statusNames = {
+  pending: "অপেক্ষমাণ",
+  confirmed: "অর্ডার নিশ্চিত",
+  packed: "পণ্য প্যাক করা হয়েছে",
+  shipped: "কুরিয়ারের কাছে হস্তান্তর",
+  picked_up: "ডেলিভারি ম্যান পণ্য সংগ্রহ করেছেন",
+  out_for_delivery: "পণ্য ডেলিভারির পথে",
+  delivered: "ডেলিভারি সম্পন্ন",
+  cancelled: "অর্ডার বাতিল"
+};
+
+function showMessage(text, color = "#087d46") {
+  // Successful background API loads should not leave a stale banner over the Super Admin home.
+  if(adminProfile?.admin_type==="super_admin" && color==="#087d46") { message.textContent=""; return; }
+  message.textContent = text;
+  message.style.color = color;
+}
+
+async function loadPayments() {
+  if (!adminToken) return;
+  const list = document.getElementById("paymentsList");
+  list.textContent = "পেমেন্টের তথ্য লোড হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/admin/payments", {
+      headers: {"Authorization":"Bearer "+adminToken}
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "পেমেন্ট লোড করা যায়নি");
+    list.innerHTML = "";
+    if (!result.orders || result.orders.length === 0) {
+      list.textContent = "এখনো কোনো পেমেন্ট রেকর্ড নেই।";
+      return;
+    }
+    result.orders.forEach(payment => {
+      const card = document.createElement("article");
+      card.className = "order-card";
+      const heading = document.createElement("h3");
+      heading.textContent = "অর্ডার #" + payment.id + " — ৳" + Number(payment.total_amount || 0).toLocaleString("en-BD");
+      card.appendChild(heading);
+      [
+        "পেমেন্ট পদ্ধতি: " + (payment.payment_method || "-"),
+        "পেমেন্ট অবস্থা: " + (payment.payment_status || "-"),
+        "অর্ডার অবস্থা: " + (payment.order_status || "-"),
+        "Transaction ID: " + (payment.transaction_id || "এখনো নেই"),
+        "তারিখ: " + (payment.created_at || "-")
+      ].forEach(value => {
+        const p = document.createElement("p");
+        p.textContent = value;
+        card.appendChild(p);
+      });
+      list.appendChild(card);
+    });
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+
+async function loadAdminProducts() {
+  if (!adminToken) return;
+  const list = document.getElementById("productsList");
+  const statusFilter = document.getElementById("productStatusFilter");
+  const status = statusFilter.value;
+  list.textContent = "পণ্যের তালিকা লোড হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/admin/products?status=" + encodeURIComponent(status), {
+      headers: { "Authorization": "Bearer " + adminToken }
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "পণ্য লোড করা যায়নি");
+    list.innerHTML = "";
+    if (!result.products || result.products.length === 0) {
+      list.textContent = "এই বিভাগে কোনো পণ্য নেই।";
+      return;
+    }
+    result.products.forEach(product => {
+      const card = document.createElement("article");
+      card.className = "order-card";
+      const heading = document.createElement("h3");
+      heading.textContent = product.name + " — ৳" + Number(product.price).toLocaleString("en-BD");
+      card.appendChild(heading);
+      [
+        "পণ্য ID: " + product.id,
+        "বিক্রেতা: " + (product.vendor_name || "-") + " / " + (product.shop_name || "-"),
+        "ক্যাটাগরি: " + (product.category || "-"),
+        "স্টক: " + Number(product.stock || 0),
+        "বর্তমান অবস্থা: " + product.status,
+        "বিবরণ: " + (product.description || "-")
+      ].forEach(value => {
+        const p = document.createElement("p");
+        p.textContent = value;
+        card.appendChild(p);
+      });
+      if(!can("products.approve")){list.appendChild(card);return;}
+      const controls = document.createElement("div");
+      controls.className = "status-controls";
+      const select = document.createElement("select");
+      [["approved","অনুমোদন করুন"],["rejected","প্রত্যাখ্যান করুন"],["pending","অপেক্ষমাণ রাখুন"]].forEach(([value,label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        option.selected = value === product.status;
+        select.appendChild(option);
+      });
+      const save = document.createElement("button");
+      save.textContent = "পণ্যের সিদ্ধান্ত সংরক্ষণ";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          const update = await fetch(API_URL + "/api/admin/products/" + product.id + "/status", {
+            method: "PATCH",
+            headers: {"Content-Type":"application/json","Authorization":"Bearer "+adminToken},
+            body: JSON.stringify({status:select.value})
+          });
+          const data = await update.json();
+          if (!update.ok || !data.success) throw new Error(data.message || "পণ্যের অবস্থা আপডেট হয়নি");
+          await loadAdminProducts();
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          save.disabled = false;
+        }
+      });
+      controls.append(select,save);
+      card.appendChild(controls);
+      list.appendChild(card);
+    });
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+
+async function loadBuyerProfilesHistory(){
+ const list=document.getElementById("buyerProfilesList");if(!list)return;list.textContent="বায়ার প্রোফাইল লোড হচ্ছে...";
+ try{const response=await fetch(API_URL+"/api/admin/buyer-profiles",{headers:{"Authorization":"Bearer "+adminToken}});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"বায়ার তালিকা লোড করা যায়নি");
+ const buyers=Array.isArray(data.buyer_profiles)?data.buyer_profiles:[];list.textContent="";if(!buyers.length){list.textContent="কোনো বায়ার পাওয়া যায়নি।";return;}
+ buyers.forEach(buyer=>{const card=document.createElement("article");card.className="order-card";const title=document.createElement("h3");title.textContent=(buyer.name||"নাম নেই")+" · #"+buyer.user_id;const details=document.createElement("p");details.textContent="ইমেইল: "+(buyer.email||"-")+" | ফোন: "+(buyer.phone||"-");const address=document.createElement("p");address.textContent="সর্বশেষ ডেলিভারি ঠিকানা: "+(buyer.address||"-");const joined=document.createElement("p");joined.textContent="যোগদানের তারিখ: "+(buyer.created_at||"-");card.append(title,details,address,joined);list.append(card);});
+ }catch(error){list.textContent=error.message||"বায়ার তালিকা লোড করা যায়নি।";}
+}
+async function loadVendorProfiles() {
+  if (!adminToken) return;
+  const list = document.getElementById("vendorsList");
+  list.textContent = "বিক্রেতার তালিকা লোড হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/admin/vendor-profiles", {
+      headers: { "Authorization": "Bearer " + adminToken }
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      list.textContent = result.message || "বিক্রেতার তালিকা লোড করা যায়নি।";
+      return;
+    }
+    list.innerHTML = "";
+    if (!result.vendor_profiles || result.vendor_profiles.length === 0) {
+      list.textContent = "কোনো বিক্রেতার আবেদন পাওয়া যায়নি।";
+      return;
+    }
+    result.vendor_profiles.forEach(vendor => {
+      const card = document.createElement("div");
+      card.className = "order-card";
+      const title = document.createElement("h3");
+      title.textContent = vendor.shop_name + " — " + vendor.name;
+      card.appendChild(title);
+      [
+        "User ID: " + vendor.user_id,
+        "ইমেইল: " + (vendor.email || "-"),
+        "ফোন: " + (vendor.phone || "-"),
+        "ঠিকানা: " + (vendor.address || "-"),
+        "বর্তমান অনুমোদন: " + vendor.approval_status,
+        "কমিশন: " + Number(vendor.commission_rate || 0) + "%"
+      ].forEach(value => {
+        const p = document.createElement("p");
+        p.textContent = value;
+        card.appendChild(p);
+      });
+      if(!can("vendors.manage")){list.appendChild(card);return;}
+      const status = document.createElement("select");
+      ["pending", "approved", "rejected"].forEach(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value === "approved" ? "অনুমোদন করুন" : value === "rejected" ? "প্রত্যাখ্যান করুন" : "অপেক্ষমাণ";
+        option.selected = value === vendor.approval_status;
+        status.appendChild(option);
+      });
+      const commission = document.createElement("input");
+      commission.type = "number";
+      commission.min = "0";
+      commission.max = "100";
+      commission.step = "0.01";
+      commission.value = Number(vendor.commission_rate || 0);
+      commission.placeholder = "কমিশন (%)";
+      const save = document.createElement("button");
+      save.textContent = "পরিবর্তন সংরক্ষণ";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          const response = await fetch(API_URL + "/api/admin/vendor-profiles/" + vendor.user_id + "/status", {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + adminToken
+            },
+            body: JSON.stringify({ status: status.value, commission_rate: Number(commission.value) })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success) {
+            alert(result.message || "বিক্রেতার তথ্য আপডেট হয়নি।");
+            return;
+          }
+          alert("বিক্রেতার অনুমোদন ও কমিশন আপডেট হয়েছে।");
+          await loadVendorProfiles();
+    await loadDeliveryProfiles();
+    await loadDeliveryAssignments();
+    await loadCollections();
+        } catch (error) {
+          console.error(error);
+          alert("সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।");
+        } finally {
+          save.disabled = false;
+        }
+      });
+      card.append(status, commission, save);
+      list.appendChild(card);
+    });
+  } catch (error) {
+    console.error(error);
+    list.textContent = "সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।";
+  }
+}
+
+async function loadDeliveryProfiles() {
+  if (!adminToken) return;
+  const list = document.getElementById("deliveryList");
+  list.textContent = "ডেলিভারি আবেদন লোড হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/admin/delivery-profiles", {
+      headers: { "Authorization": "Bearer " + adminToken }
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      list.textContent = result.message || "ডেলিভারি আবেদন লোড করা যায়নি।";
+      return;
+    }
+    list.innerHTML = "";
+    if (!result.delivery_profiles || result.delivery_profiles.length === 0) {
+      list.textContent = "কোনো ডেলিভারি আবেদন পাওয়া যায়নি।";
+      return;
+    }
+    result.delivery_profiles.forEach(person => {
+      const card = document.createElement("div");
+      card.className = "order-card";
+      const title = document.createElement("h3");
+      title.textContent = person.name + " — User #" + person.id;
+      card.appendChild(title);
+      [
+        "ইমেইল: " + (person.email || "-"),
+        "ফোন: " + (person.phone || "-"),
+        "যানবাহন: " + (person.vehicle_type || "-"),
+        "গাড়ির নম্বর: " + (person.vehicle_number || "-"),
+        "ঠিকানা: " + (person.address || "-"),
+        "বর্তমান অনুমোদন: " + person.approval_status
+      ].forEach(value => {
+        const p = document.createElement("p");
+        p.textContent = value;
+        card.appendChild(p);
+      });
+      if(!can("riders.manage")){list.appendChild(card);return;}
+      const status = document.createElement("select");
+      [["pending","অপেক্ষমাণ"],["approved","অনুমোদন করুন"],["rejected","প্রত্যাখ্যান করুন"]].forEach(([value,label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        option.selected = value === person.approval_status;
+        status.appendChild(option);
+      });
+      const save = document.createElement("button");
+      save.textContent = "অনুমোদন আপডেট";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          const response = await fetch(API_URL + "/api/admin/delivery-profiles/" + person.id + "/status", {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + adminToken
+            },
+            body: JSON.stringify({ status: status.value })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success) {
+            alert(result.message || "ডেলিভারি অনুমোদন আপডেট হয়নি।");
+            return;
+          }
+          alert("ডেলিভারি অনুমোদন আপডেট হয়েছে।");
+          await loadDeliveryProfiles();
+        } catch (error) {
+          console.error(error);
+          alert("সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।");
+        } finally {
+          save.disabled = false;
+        }
+      });
+      card.append(status, save);
+      list.appendChild(card);
+    });
+  } catch (error) {
+    console.error(error);
+    list.textContent = "সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।";
+  }
+}
+
+async function loadDeliveryAssignments() {
+  if (!adminToken) return;
+  const root = document.getElementById("assignmentsList");
+  root.textContent = "অর্ডার ও অনুমোদিত ডেলিভারি ম্যান লোড হচ্ছে...";
+  try {
+    const [ordersResponse, peopleResponse] = await Promise.all([
+      fetch(API_URL + "/api/admin/orders", { headers: { "Authorization": "Bearer " + adminToken } }),
+      fetch(API_URL + "/api/admin/delivery-profiles", { headers: { "Authorization": "Bearer " + adminToken } })
+    ]);
+    const ordersData = await ordersResponse.json();
+    const peopleData = await peopleResponse.json();
+    if (!ordersResponse.ok || !ordersData.success) throw new Error(ordersData.message || "অর্ডার লোড হয়নি");
+    if (!peopleResponse.ok || !peopleData.success) throw new Error(peopleData.message || "ডেলিভারি তালিকা লোড হয়নি");
+    const people = (peopleData.delivery_profiles || []).filter(person => person.approval_status === "approved");
+    const orders = (ordersData.orders || []).filter(order => order.order_status === "shipped");
+    root.innerHTML = "";
+    if (!orders.length) { root.textContent = "এখন কোনো Shipped অর্ডার নেই। অর্ডার Confirmed → Packed → Shipped হলে এখানে রাইডার বরাদ্দের জন্য দেখাবে।"; return; }
+    if (!people.length) { root.textContent = "এখনো কোনো ডেলিভারি ম্যান Admin দ্বারা অনুমোদিত হননি।"; return; }
+    orders.forEach(order => {
+      const card = document.createElement("div"); card.className = "order-card";
+      const title = document.createElement("h3"); title.textContent = "অর্ডার #" + order.id; card.appendChild(title);
+      const detail = document.createElement("p"); detail.textContent = "ক্রেতা: " + (order.buyer_name || "-") + " | অবস্থা: " + order.order_status + " | বরাদ্দ: " + (order.delivery_man_id || "নেই"); card.appendChild(detail);
+      const select = document.createElement("select");
+      people.forEach(person => { const option=document.createElement("option"); option.value=person.id; option.textContent=person.name+" (#"+person.id+")"; option.selected=Number(order.delivery_man_id)===Number(person.id); select.appendChild(option); });
+      const assign = document.createElement("button"); assign.textContent = "ডেলিভারি ম্যান বরাদ্দ করুন";
+      assign.addEventListener("click", async () => {
+        assign.disabled = true;
+        try {
+          const response = await fetch(API_URL + "/api/admin/orders/assign-delivery", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + adminToken },
+            body: JSON.stringify({ order_id: order.id, delivery_man_id: Number(select.value) })
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success) throw new Error(result.message || "বরাদ্দ করা যায়নি");
+          alert("ডেলিভারি ম্যান বরাদ্দ হয়েছে।"); await loadDeliveryAssignments();
+        } catch (error) { alert(error.message); }
+        finally { assign.disabled = false; }
+      });
+      card.append(select,assign); root.append(card);
+    });
+  } catch (error) { root.textContent = error.message; }
+}
+
+async function loadCollections() {
+  if (!adminToken) return;
+  const root = document.getElementById("collectionsList");
+  root.textContent = "COD সংগ্রহ লোড হচ্ছে...";
+  try {
+    const response = await fetch(API_URL + "/api/admin/delivery-collections", { headers: { "Authorization": "Bearer " + adminToken } });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "COD তালিকা লোড হয়নি");
+    root.innerHTML = "";
+    if (!result.collections || !result.collections.length) { root.textContent = "কোনো COD সংগ্রহ রেকর্ড নেই।"; return; }
+    result.collections.forEach(item => {
+      const card = document.createElement("div"); card.className = "order-card";
+      const title = document.createElement("h3"); title.textContent = "অর্ডার #" + item.order_id + " — COD " + Number(item.amount).toFixed(2) + " টাকা"; card.appendChild(title);
+      const detail = document.createElement("p"); detail.textContent = "ডেলিভারি ম্যান: " + (item.delivery_name || item.delivery_man_id) + " | অবস্থা: " + item.collection_status + " | তারিখ: " + item.collected_at; card.appendChild(detail);
+      if (item.collection_status === "submitted" && can("cod.verify")) {
+        const verify = document.createElement("button"); verify.textContent = "COD যাচাই ও পেমেন্ট সম্পন্ন করুন";
+        verify.addEventListener("click", async () => {
+          verify.disabled = true;
+          try {
+            const response = await fetch(API_URL + "/api/admin/delivery-collections/" + item.id + "/status", {
+              method: "PATCH", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + adminToken },
+              body: JSON.stringify({ status: "verified" })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || "COD যাচাই হয়নি");
+            alert("COD যাচাই হয়েছে এবং পেমেন্ট Paid করা হয়েছে।"); await loadCollections(); await loadOrders();
+          } catch (error) { alert(error.message); }
+          finally { verify.disabled = false; }
+        });
+        card.append(verify);
+      }
+      root.append(card);
+    });
+  } catch (error) { root.textContent = error.message; }
+}
+
+async function loadOrders() {
+  if (!adminToken) {
+    showMessage("আগে Admin Login করুন।", "red");
+    return;
+  }
+
+  ordersList.textContent = "অর্ডার লোড হচ্ছে...";
+
+  try {
+    const response = await fetch(
+      API_URL + "/api/admin/orders",
+      {
+        headers: {
+          "Authorization": "Bearer " + adminToken
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      ordersList.textContent =
+        result.message || "অর্ডার লোড করা যায়নি।";
+      return;
+    }
+
+    ordersList.innerHTML = "";
+
+    if (!result.orders || result.orders.length === 0) {
+      ordersList.textContent = "কোনো অর্ডার পাওয়া যায়নি।";
+      showMessage("Admin Login সফল হয়েছে।");
+      return;
+    }
+
+    const orderStatusFilter=document.getElementById("orderStatusFilter")?.value||"all";
+    const visibleOrders=result.orders.filter(order=>orderStatusFilter==="all"||order.order_status===orderStatusFilter);
+    if(!visibleOrders.length){ordersList.textContent="এই অবস্থার কোনো অর্ডার নেই।";return;}
+    visibleOrders.forEach(order => {
+      const card = document.createElement("div");
+      card.className = "order-card";
+
+      const title = document.createElement("h3");
+      title.textContent = "অর্ডার #" + order.id;
+      card.appendChild(title);
+
+      const details = [
+        "ক্রেতার নাম: " + (order.buyer_name || "-"),
+        "ফোন: " + order.phone,
+        "ঠিকানা: " + order.delivery_address,
+        "তারিখ: " + order.created_at,
+        "মোট মূল্য: ৳" + Number(order.total_amount).toFixed(2),
+        "পেমেন্ট পদ্ধতি: " + order.payment_method,
+        "পেমেন্ট স্ট্যাটাস: " + order.payment_status
+      ];
+
+      details.forEach(value => {
+        const p = document.createElement("p");
+        p.textContent = value;
+        card.appendChild(p);
+      });
+
+      const productHeading = document.createElement("strong");
+      productHeading.textContent = "অর্ডার করা পণ্য:";
+      card.appendChild(productHeading);
+
+      (order.items || []).forEach(item => {
+        const p = document.createElement("p");
+        p.textContent =
+          item.product_name + " — " +
+          item.quantity + " টি × ৳" +
+          Number(item.unit_price).toFixed(2);
+        card.appendChild(p);
+      });
+
+      const current = document.createElement("p");
+      current.className = "status";
+      current.textContent =
+        "বর্তমান অবস্থা: " +
+        (statusNames[order.order_status] || order.order_status);
+
+      card.appendChild(current);
+      if(!can("orders.update")){ordersList.appendChild(card);return;}
+
+      const controls = document.createElement("div");
+      controls.className = "status-controls";
+
+      const select = document.createElement("select");
+
+      Object.entries(statusNames).forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        if (value === order.order_status) {
+          option.selected = true;
+        }
+        select.appendChild(option);
+      });
+
+      const updateButton = document.createElement("button");
+      updateButton.textContent = "স্ট্যাটাস আপডেট";
+
+      updateButton.addEventListener("click", async () => {
+        updateButton.disabled = true;
+        updateButton.textContent = "আপডেট হচ্ছে...";
+
+        try {
+          const response = await fetch(
+            API_URL + "/api/admin/orders/" +
+            order.id + "/status",
+            {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + adminToken
+              },
+              body: JSON.stringify({
+                status: select.value
+              })
+            }
+          );
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            alert(result.message || "স্ট্যাটাস আপডেট হয়নি।");
+            return;
+          }
+
+          alert("অর্ডারের স্ট্যাটাস সফলভাবে আপডেট হয়েছে।");
+          await loadOrders();
+
+        } catch (error) {
+          console.error(error);
+          alert("সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।");
+        } finally {
+          updateButton.disabled = false;
+          updateButton.textContent = "স্ট্যাটাস আপডেট";
+        }
+      });
+
+      controls.append(select, updateButton);
+      card.appendChild(controls);
+
+      ordersList.appendChild(card);
+    });
+
+    showMessage("অর্ডার সফলভাবে লোড হয়েছে।");
+
+  } catch (error) {
+    console.error(error);
+    ordersList.textContent =
+      "সার্ভারের সঙ্গে সংযোগ করা যাচ্ছে না।";
+  }
+}
+
+
+let riderAccountingData=null;
+async function loadRiderAccounting(){
+ if(!adminToken)return;
+ const root=document.getElementById("riderAccountingSummary");root.textContent="হিসাব লোড হচ্ছে...";
+ try{
+  const r=await fetch(API_URL+"/api/admin/delivery-earnings",{headers:{"Authorization":"Bearer "+adminToken}}),d=await r.json();
+  if(!r.ok||!d.success)throw Error(d.message||"হিসাব লোড হয়নি");riderAccountingData=d;root.innerHTML="";
+  (d.riders||[]).forEach(x=>{const c=document.createElement("article");c.className="order-card";const t=document.createElement("h3");t.textContent=(x.name||"রাইডার")+" (#"+x.delivery_man_id+")";c.append(t);
+   ["গৃহীত: "+x.total_accepted,"সম্পন্ন: "+x.completed,"বাকি: "+x.remaining,"মোট কমিশন: ৳"+Number(x.total_earned||0).toFixed(2),"পরিশোধিত: ৳"+Number(x.total_paid||0).toFixed(2),"বকেয়া: ৳"+Number(x.total_outstanding||0).toFixed(2),"COD সংগ্রহ: ৳"+Number(x.cod_collected||0).toFixed(2),"জমা: ৳"+Number(x.cod_submitted||0).toFixed(2),"যাচাইকৃত: ৳"+Number(x.cod_verified||0).toFixed(2),"জমা বাকি: ৳"+Number(x.cod_not_submitted||0).toFixed(2),"যাচাই বাকি: ৳"+Number(x.cod_awaiting_verification||0).toFixed(2)].forEach(s=>{let p=document.createElement("p");p.textContent=s;c.append(p)});root.append(c)});
+  const sel=document.getElementById("payoutRiderSelect"),old=sel.value;sel.innerHTML='<option value="">রাইডার নির্বাচন করুন</option>';
+  (d.riders||[]).forEach(x=>{let o=document.createElement("option");o.value=x.delivery_man_id;o.textContent=x.name+" (#"+x.delivery_man_id+")";sel.append(o)});if([...sel.options].some(o=>o.value===old))sel.value=old;
+  const ledger=document.getElementById("riderCommissionLedger");ledger.innerHTML="";
+  const paidIds=new Set((d.paid_commission_ids||[]).map(Number));
+  const ledgerRows=d.commissions||[];
+  if(!ledgerRows.length)ledger.textContent="কোনো কমিশন রেকর্ড নেই।";
+  ledgerRows.forEach(c=>{
+    const row=document.createElement("article");row.className="order-card";
+    const title=document.createElement("h4");title.textContent="Order #"+c.order_id+" — "+(c.delivery_name||("Rider #"+c.delivery_man_id));row.append(title);
+    const p=document.createElement("p");p.textContent="কমিশন: ৳"+Number(c.commission_amount||0).toFixed(2)+" | "+(paidIds.has(Number(c.id))?"পরিশোধিত":"বকেয়া")+" | "+(c.earned_at||(c.record_source==="legacy"?"পুরোনো রেকর্ড; তারিখ অজানা":"তারিখ অজানা"));row.append(p);ledger.append(row);
+  });
+  renderUnpaidCommissions();
+  renderAccountingRows("riderPayoutHistory",d.payouts||[],x=>"Payout #"+x.id+" — ৳"+Number(x.amount).toFixed(2)+" — "+(x.delivery_name||"")+" — "+(x.payment_method||"")+" — "+(x.transaction_reference||"")+" — "+(x.paid_at||""));
+  renderAccountingRows("riderCodAccountingHistory",d.cod_collections||[],x=>"Order #"+x.order_id+" — "+(x.delivery_name||"")+" — ৳"+Number(x.amount).toFixed(2)+" — "+x.collection_status+" — "+(x.order_payment_status||"")+" — "+(x.collected_at||""));
+ }catch(e){root.textContent=e.message;document.getElementById("unpaidCommissionsList").textContent="হিসাব লোড হয়নি; Payout বন্ধ।"}
+}
+function renderAccountingRows(id,rows,format){const root=document.getElementById(id);root.innerHTML="";if(!rows.length){root.textContent="কোনো রেকর্ড নেই।";return}rows.forEach(x=>{const p=document.createElement("p");p.textContent=format(x);root.append(p)})}
+function renderUnpaidCommissions(){
+ const root=document.getElementById("unpaidCommissionsList");root.innerHTML="";const rider=document.getElementById("payoutRiderSelect").value;
+ if(!rider){root.textContent="রাইডার নির্বাচন করুন।";return}
+ const paid=new Set((riderAccountingData.paid_commission_ids||[]).map(Number));
+ const rows=(riderAccountingData.commissions||[]).filter(x=>String(x.delivery_man_id)===rider&&!paid.has(Number(x.id)));
+ if(!rows.length){root.textContent="বকেয়া কমিশন নেই।";return}
+ rows.forEach(x=>{const l=document.createElement("label");l.style.display="flex";l.style.gap="8px";const b=document.createElement("input");b.type="checkbox";b.className="rider-commission-choice";b.value=x.id;b.dataset.amount=x.commission_amount;b.style.width="auto";const s=document.createElement("span");s.textContent="Order #"+x.order_id+" — ৳"+Number(x.commission_amount).toFixed(2)+" — "+(x.earned_at||(x.record_source==="legacy"?"পুরোনো রেকর্ড; তারিখ অজানা":"তারিখ অজানা"));l.append(b,s);root.append(l)});
+ const total=document.createElement("p");total.id="riderPayoutTotal";total.textContent="নির্বাচিত মোট: ৳0.00";root.append(total);
+ root.querySelectorAll("input").forEach(b=>b.addEventListener("change",()=>{total.textContent="নির্বাচিত মোট: ৳"+[...root.querySelectorAll("input:checked")].reduce((a,x)=>a+Number(x.dataset.amount),0).toFixed(2)}));
+}
+document.getElementById("payoutRiderSelect").addEventListener("change",renderUnpaidCommissions);
+document.getElementById("refreshRiderAccountingButton").addEventListener("click",loadRiderAccounting);
+document.getElementById("submitRiderPayoutButton").addEventListener("click",async()=>{
+ const rider=Number(document.getElementById("payoutRiderSelect").value),checks=[...document.querySelectorAll(".rider-commission-choice:checked")],ids=checks.map(x=>Number(x.value));
+ const method=document.getElementById("payoutPaymentMethod").value,reference=document.getElementById("payoutTransactionReference").value.trim(),notes=document.getElementById("payoutNotes").value.trim(),confirmPayment=document.getElementById("confirmRealRiderPayment").checked,msg=document.getElementById("riderPayoutMessage");
+ if(!adminToken||!rider||!ids.length||!method||reference.length<3||!confirmPayment){msg.textContent="সব তথ্য পূরণ করুন এবং প্রকৃত পেমেন্ট নিশ্চিত করুন।";return}
+ const amount=checks.reduce((a,x)=>a+Number(x.dataset.amount),0);if(!confirm("প্রকৃতপক্ষে ৳"+amount.toFixed(2)+" প্রদান করেছেন?"))return;
+ const btn=document.getElementById("submitRiderPayoutButton");btn.disabled=true;
+ try{const r=await fetch(API_URL+"/api/admin/delivery-payouts",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminToken},body:JSON.stringify({delivery_man_id:rider,commission_ids:ids,payment_method:method,transaction_reference:reference,confirm_payment:true,notes})}),d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Payout ব্যর্থ");
+ msg.textContent="Payout রেকর্ড সংরক্ষিত হয়েছে।";document.getElementById("payoutTransactionReference").value="";document.getElementById("payoutNotes").value="";document.getElementById("confirmRealRiderPayment").checked=false;await loadRiderAccounting();
+ }catch(e){msg.textContent=e.message}finally{btn.disabled=false}
+});
+
+// Authentication is handled only by the shared /login.html page.
+// This page restores and verifies the existing admin session; it never asks for credentials again.
+
+document.getElementById("refreshButton")
+.addEventListener("click", loadOrders);
+document.getElementById("orderStatusFilter")?.addEventListener("change",loadOrders);
+
+document.getElementById("refreshPaymentsButton")
+.addEventListener("click", loadPayments);
+document.getElementById("refreshProductsButton")
+.addEventListener("click", loadAdminProducts);
+document.getElementById("productStatusFilter")
+.addEventListener("change", loadAdminProducts);
+document.getElementById("refreshBuyerProfilesButton")?.addEventListener("click",loadBuyerProfilesHistory);
+document.getElementById("refreshVendorsButton")
+.addEventListener("click", loadVendorProfiles);
+
+document.getElementById("refreshDeliveryButton")
+.addEventListener("click", loadDeliveryProfiles);
+
+document.getElementById("refreshAssignmentsButton")
+.addEventListener("click", loadDeliveryAssignments);
+
+document.getElementById("refreshCollectionsButton")
+.addEventListener("click", loadCollections);
+
+function openSuperAdminProfileDialog(){
+  if(!adminProfile)return;
+  const dialog=document.getElementById("superAdminProfileDialog");if(!dialog)return;
+  document.getElementById("superAdminProfileName").value=adminProfile.name||"";
+  document.getElementById("superAdminProfileEmail").value=adminProfile.email||"";
+  document.getElementById("superAdminProfileMessage").textContent="";
+  dialog.hidden=false;dialog.style.display='grid';
+}
+document.getElementById("superAdminProfileButton")?.addEventListener("click",openSuperAdminProfileDialog);document.addEventListener("click",async event=>{
+  if(event.target.closest("#superAdminProfileCancel")){
+    const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";return;
+  }
+  if(!event.target.closest("#superAdminProfileSave"))return;
+  const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage"),button=document.getElementById("superAdminProfileSave");
+  if(name.length<2||name.length>100||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+  button.disabled=true;message.textContent="Saving...";
+  try{
+    const response=await fetch(API_URL+"/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+adminToken,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
+    const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Profile update failed");
+    adminProfile={...adminProfile,...(data.profile||{name,email})};
+    sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+    document.getElementById("superAdminSidebarName").textContent=name;
+    document.getElementById("superAdminWelcomeName").textContent=name;
+    message.textContent="Profile updated successfully.";
+  }catch(error){message.textContent=error.message||"Profile update failed.";}
+  finally{button.disabled=false;}
+});
+
+document.getElementById("superAdminProfileCancel")?.addEventListener("click",()=>{const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";});
+document.getElementById("superAdminProfileSave")?.addEventListener("click",async()=>{
+  const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage"),button=document.getElementById("superAdminProfileSave");
+  if(name.length<2||name.length>100||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+  button.disabled=true;message.textContent="Saving...";
+  try{
+    const response=await fetch(API_URL+"/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+adminToken,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
+    const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Profile update failed");
+    adminProfile={...adminProfile,...(data.profile||{name,email})};
+    sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+    document.getElementById("superAdminSidebarName").textContent=name;
+    document.getElementById("superAdminWelcomeName").textContent=name;
+    message.textContent="Profile updated successfully.";
+  }catch(error){message.textContent=error.message||"Profile update failed.";}
+  finally{button.disabled=false;}
+});
+let adminLogoutInProgress=false;
+async function performAdminLogout(){
+  if(adminLogoutInProgress)return;
+  adminLogoutInProgress=true;
+  const tokenToRevoke=adminToken;
+  try { if(tokenToRevoke) await fetch(API_URL+"/api/auth/logout",{method:"POST",headers:{"Authorization":"Bearer "+tokenToRevoke}}); }
+  catch(error){ console.warn("Server-side admin logout request failed",error); }
+  adminToken="";adminProfile=null;setAdminView(false);applyAdminPermissions();showAdminHome();
+  sessionStorage.removeItem("onlinebazar_staging_token");sessionStorage.removeItem("onlinebazar_staging_user");
+  window.location.replace("login.html");
+}
+document.getElementById("logoutButton")?.addEventListener("click",performAdminLogout);
+document.getElementById("superAdminLogoutButton")?.addEventListener("click",performAdminLogout);document.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:null;if(target?.closest("#superAdminLogoutButton"))performAdminLogout();});
+document.getElementById("additionalAdminLogoutButton")?.addEventListener("click",performAdminLogout);
+if(adminToken){
+ const restoreToken=adminToken,restoreRevision=++adminSessionRevision;
+ let cachedProfile=null;
+ try{cachedProfile=JSON.parse(sessionStorage.getItem("onlinebazar_staging_user")||"null");}catch{}
+ // Cached profile is display-only; it must never invalidate an otherwise valid per-tab session.
+  if(cachedProfile&&cachedProfile.role==="admin"&&isKnownAdminType(cachedProfile.admin_type)){adminProfile=cachedProfile;setAdminView(true);}
+ fetch(API_URL+"/api/auth/me",{headers:{"Authorization":"Bearer "+restoreToken}})
+ .then(async response=>{
+  const data=await response.json();
+  if(restoreRevision!==adminSessionRevision||adminToken!==restoreToken)return;
+  if(!response.ok||!data.success||!data.user||data.user.role!=="admin"){
+   const authError=new Error(data.message||"Admin session যাচাই করা যায়নি।");authError.status=response.status;throw authError;
+  }
+  adminProfile=data.user;
+  if(!isKnownAdminType(adminProfile.admin_type)) adminProfile.admin_type="additional_admin";
+  sessionStorage.setItem("onlinebazar_staging_token",restoreToken);
+  sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+  // Authentication success must reveal the dashboard independently of data-panel
+  // loading. A failing optional panel must never send a valid Admin back to Login.
+  setAdminView(true);
+  loadAdminWorkspace().catch(error=>{
+   // Keep the requested section accessible even if optional workspace data fails.
+   restoreRequestedSuperAdminControl();
+   showMessage("ড্যাশবোর্ড খোলা হয়েছে, তবে কিছু তথ্য লোড হয়নি: "+(error.message||"Network error"),"red");
+  });
+  if(restoreRevision!==adminSessionRevision||adminToken!==restoreToken)return;
+ })
+ .catch(error=>{
+  if(restoreRevision!==adminSessionRevision||adminToken!==restoreToken)return;
+  if(error.status===401||error.status===403){
+   adminToken="";adminProfile=null;setAdminView(false);
+   sessionStorage.removeItem("onlinebazar_staging_token");sessionStorage.removeItem("onlinebazar_staging_user");
+   window.location.replace("login.html");
+  }else if(cachedProfile&&cachedProfile.role==="admin"&&isKnownAdminType(cachedProfile.admin_type)){
+   adminProfile=cachedProfile;setAdminView(true);
+  }else{setAdminView(false);}
+  showMessage(error.message||"সার্ভার থেকে Admin session যাচাই করা যাচ্ছে না।","red");
+ });
+}else{window.location.replace("login.html");}
+</script> <script src="assets/my-profile.js"></script> <script src="assets/language-switch.js"></script>
+<script>
+(()=>{const label=document.querySelector(".ob-super-department-title[data-bn]");if(!label)return;
+const paint=()=>{const en=localStorage.getItem("onlinebazar_language")==="en";label.textContent=en?label.dataset.en:label.dataset.bn;label.parentElement.setAttribute("aria-label",label.textContent);};
+paint();window.addEventListener("storage",paint);document.addEventListener("click",e=>{if(e.target.closest(".language-control,.ob-top-language,[data-language],[data-lang]"))setTimeout(paint,0);});
+})();
+</script>
+<script id="ob-open-menu-pages-in-new-tab">
+(()=>{const selectors="a.ob-super-department-link,a.ob-super-rule-right-link,a.dashboard-menu-tile,button[data-page-src]";
+document.addEventListener("click",e=>{const el=e.target.closest(selectors);if(!el)return;
+const href=el.tagName==="A"?el.href:(el.dataset.pageSrc?new URL(el.dataset.pageSrc,location.href).href:"");if(!href)return;
+e.preventDefault();e.stopImmediatePropagation();
+const child=window.open("about:blank","_blank");if(!child){alert("নতুন ট্যাব খোলা যায়নি। Browser-এর pop-up অনুমতি চালু করুন।");return;}
+try{["onlinebazar_staging_token","onlinebazar_staging_user"].forEach(k=>{const v=sessionStorage.getItem(k);if(v!==null)child.sessionStorage.setItem(k,v);});
+child.opener=null;child.location.replace(href);
+}catch(err){try{child.close()}catch(_){}alert("নতুন ট্যাবে সেশন পাঠানো যায়নি। আবার চেষ্টা করুন।");}
+},true);})();
+</script>
+
+<style id="project32-department-label-no-wrap">
+body.super-admin-redesign-active .ob-super-department-heading{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  white-space:nowrap!important;letter-spacing:0!important;
+  font-size:12px!important;line-height:1.35!important;
+  overflow:visible!important;
+}
+body.super-admin-redesign-active .ob-super-department-heading .ob-super-department-title{
+  display:block!important;flex:0 0 auto!important;min-width:0!important;
+  white-space:nowrap!important;letter-spacing:0!important;
+  font-size:12px!important;line-height:1.35!important;
+}
+ .ob-super-profile-edit{border:1px solid #6d83a3;background:#1c3558;color:#eaf1fb;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:700;cursor:pointer;margin-top:5px}.ob-super-profile-edit:hover{background:#2b4a72} #superAdminProfileDialog[hidden]{display:none!important}</style>
+<script id="ob-additional-iframe-height">
+window.addEventListener("message",function(event){
+  if(event.origin!==location.origin)return;
+  if(!event.data||event.data.type!=="ONLINEBAZAR_ADDITIONAL_HEIGHT")return;
+  var frame=document.querySelector(
+    '#additionalAdminDashboard iframe[title="OnlineBazar Additional Admin Dashboard"]'
+  );
+  if(!frame||event.source!==frame.contentWindow)return;
+  var height=Number(event.data.height);
+  if(Number.isFinite(height)&&height>0){
+    frame.style.height=Math.ceil(height+8)+"px";
+  }
+});
+</script>
+<div id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:none;place-items:center;padding:16px">
+  <section role="dialog" aria-modal="true" aria-labelledby="superAdminProfileTitle" style="width:min(440px,100%);background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px #0004;color:#18334f">
+    <h2 id="superAdminProfileTitle">Super Admin Profile</h2>
+    <label style="display:block;margin:12px 0">Name<input id="superAdminProfileName" type="text" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label>
+    <label style="display:block;margin:12px 0">Email<input id="superAdminProfileEmail" type="email" maxlength="160" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label>
+    <p id="superAdminProfileMessage" role="status" aria-live="polite"></p>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="superAdminProfileCancel" class="btn" onclick="event.stopPropagation();closeSuperAdminProfileDialog()">Cancel</button><button type="button" id="superAdminProfileSave" class="btn primary" onclick="event.stopPropagation();saveSuperAdminProfile()">Save</button></div>
+  </section>
+</div>
+<script>
+window.closeSuperAdminProfileDialog=function(){
+  const dialog=document.getElementById("superAdminProfileDialog");
+  if(dialog){dialog.hidden=true;dialog.style.display="none";}
+};
+window.saveSuperAdminProfile=async function(){
+  const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage"),button=document.getElementById("superAdminProfileSave");
+  if(name.length<2||name.length>100||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+  button.disabled=true;message.textContent="Saving...";
+  try{
+    const token=sessionStorage.getItem("onlinebazar_staging_token")||"";
+    const response=await fetch("https://royal-cloud-1518.mhasanshafi700.workers.dev/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
+    const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Profile update failed");
+    const current=JSON.parse(sessionStorage.getItem("onlinebazar_staging_user")||"{}");
+    sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify({...current,...(data.profile||{name,email})}));
+    document.getElementById("superAdminSidebarName").textContent=name;
+    document.getElementById("superAdminWelcomeName").textContent=name;
+    message.textContent="Profile updated successfully.";
+  }catch(error){message.textContent=error.message||"Profile update failed.";}
+  finally{button.disabled=false;}
+};
+</script>
+</body>
+</html>
+
