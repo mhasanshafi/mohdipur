@@ -1,0 +1,86 @@
+name: Project-33A Phase 8 Super Admin profile inline action fix
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase8-profile-inline-fix.yml"
+permissions:
+  contents: write
+jobs:
+  inline-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup Parent Dashboard and make profile dialog actions explicit
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/admin-dashboard.html"
+          backup="backups/admin-dashboard-before-phase8-profile-inline-actions-20261224.html"
+          with ZipFile(archive,"r") as zin:
+            entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+            if zin.testzip():raise SystemExit("ZIP integrity failure")
+          if path not in entries or backup in entries:raise SystemExit("Parent source missing or backup exists")
+          source=entries[path][1].decode("utf-8-sig")
+          old='<button type="button" id="superAdminProfileCancel" class="btn">Cancel</button><button type="button" id="superAdminProfileSave" class="btn primary">Save</button>'
+          new='<button type="button" id="superAdminProfileCancel" class="btn" onclick="closeSuperAdminProfileDialog()">Cancel</button><button type="button" id="superAdminProfileSave" class="btn primary" onclick="saveSuperAdminProfile()">Save</button>'
+          if source.count(old)!=1:raise SystemExit("Profile dialog buttons marker mismatch")
+          source=source.replace(old,new,1)
+          start=source.find('document.addEventListener("click",async event=>{',source.find("openSuperAdminProfileDialog"))
+          end=source.find('          });',start)
+          if start<0 or end<0:raise SystemExit("Delegated profile handler boundaries missing")
+          functions="""window.closeSuperAdminProfileDialog=function(){
+            const dialog=document.getElementById("superAdminProfileDialog");
+            if(dialog){dialog.hidden=true;dialog.style.display="none";}
+          };
+          window.saveSuperAdminProfile=async function(){
+            const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage"),button=document.getElementById("superAdminProfileSave");
+            if(name.length<2||name.length>100||! /^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+            button.disabled=true;message.textContent="Saving...";
+            try{
+              const response=await fetch(API_URL+"/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+adminToken,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
+              const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Profile update failed");
+              adminProfile={...adminProfile,...(data.profile||{name,email})};
+              sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+              document.getElementById("superAdminSidebarName").textContent=name;
+              document.getElementById("superAdminWelcomeName").textContent=name;
+              message.textContent="Profile updated successfully.";
+            }catch(error){message.textContent=error.message||"Profile update failed.";}
+            finally{button.disabled=false;}
+          };
+          """
+          source=source[:start]+functions+source[end+len("          });"):]
+          entries[backup]=(ZipInfo(backup),entries[path][1])
+          entries[path]=(entries[path][0],source.encode("utf-8"))
+          tmp=archive.with_suffix(".phase8-profile-inline.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+            for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+            if check.testzip():raise SystemExit("ZIP integrity failure")
+            updated=check.read(path).decode("utf-8-sig")
+            if "window.saveSuperAdminProfile=async function()" not in updated or "onclick=\"saveSuperAdminProfile()\"" not in updated:raise SystemExit("Inline profile save action missing")
+            print("BACKUP_CREATED",backup)
+            print("PROFILE_SAVE_CANCEL_INLINE_ACTIONS","PASS")
+          tmp.replace(archive)
+          PY
+          python - <<'PY'
+          import zipfile,re,pathlib
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          s=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
+          pathlib.Path("/tmp/project33a-parent-profile-inline.js").write_text("\n;\n".join(re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',s,re.I)),encoding="utf-8")
+          PY
+          node --check /tmp/project33a-parent-profile-inline.js
+      - name: Commit inline profile actions
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Make Super Admin profile dialog save and cancel explicit"
+          git push origin onlinebazar/project-33a-audit
