@@ -1,0 +1,53 @@
+name: Project-33A Phase 3 Summary Card audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase3-audit.yml"
+permissions:
+  contents: read
+jobs:
+  summary-card-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect four Summary Cards and their Worker data contracts
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip(): raise SystemExit("ZIP integrity failure")
+          html=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          class Cards(HTMLParser):
+              def __init__(self): super().__init__(); self.stack=[]; self.cards=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=="article" and "stat" in a.get("class","").split():
+                      card={"id":a.get("id",""),"text":""};self.cards.append(card);self.stack.append(card)
+              def handle_data(self,data):
+                  if self.stack:self.stack[-1]["text"]+=data.strip()+" "
+              def handle_endtag(self,tag):
+                  if tag=="article" and self.stack:self.stack.pop()
+          x=Cards();x.feed(html)
+          print("SUMMARY_CARDS",x.cards)
+          for marker in ["function renderPages","function loadTeam","function init","function api"]:
+              pos=html.find(marker)
+              print("CHILD_FUNCTION",marker,html[pos:pos+5000].replace(chr(10)," ") if pos>=0 else "NOT FOUND")
+          for term in ["/api/admin/staff-access-requests","/api/admin/staff-assignments","/api/auth/me","/api/auth/logout"]:
+              pos=worker.find(term)
+              print("WORKER_ROUTE_CONTEXT",term,worker[max(0,pos-300):pos+2600].replace(chr(10)," ") if pos>=0 else "NOT FOUND")
+          for table in ["staff_access_requests","staff_accounts","staff_team_assignments","staff_account_audit_events","auth_sessions","admin_access"]:
+              found=[]
+              for p in [n for n in z.namelist() if n.endswith(".sql")]:
+                  raw=z.read(p).decode("utf-8-sig","replace")
+                  pos=raw.find("CREATE TABLE "+table)
+                  if pos<0:pos=raw.find("CREATE TABLE IF NOT EXISTS "+table)
+                  if pos>=0:
+                      end=raw.find(");",pos)
+                      found.append((p,raw[pos:end+2 if end>=0 else pos+3000].replace(chr(10)," ")))
+              print("DB_SCHEMA",table,found[:2] if found else "NO DDL IN PROJECT SQL")
+          PY
