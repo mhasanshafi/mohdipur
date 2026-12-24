@@ -637,31 +637,44 @@ if(url.pathname==="/api/admin/access-requests"&&request.method==="POST"){
 }
 const adminAccessRequestMatch=url.pathname.match(/^\/api\/admin\/access-requests\/(\d+)$/);
       if(adminAccessRequestMatch&&request.method==="PATCH"){
-        const actor=await readAuthToken();if(!actor||!(await isSuperAdmin()))return json({success:false,message:"à¦¶à§à¦§à§ Super Admin Request à¦…à¦¨à§à¦®à§‹à¦¦à¦¨ à¦¬à¦¾ à¦ªà§à¦°à¦¤à§à¦¯à¦¾à¦–à§à¦¯à¦¾à¦¨ à¦•à¦°à¦¤à§‡ à¦ªà¦¾à¦°à¦¬à§‡à¦¨"},403);
-        const id=Number(adminAccessRequestMatch[1]),body=await readJson(request),status=String(body.status||"");
-        if(!["approved","rejected"].includes(status))return json({success:false,message:"approved à¦…à¦¥à¦¬à¦¾ rejected à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨"},400);
+        const actor=await readAuthToken();
+        if(!actor||!(await isSuperAdmin())) return json({success:false,message:"শুধু Super Admin Access Request অনুমোদন বা প্রত্যাখ্যান করতে পারবেন"},403);
+        const id=Number(adminAccessRequestMatch[1]);
+        if(!Number.isSafeInteger(id)||id<1) return json({success:false,message:"Access Request ID সঠিক নয়"},400);
+        const body=await readJson(request);
+        const status=String(body.status||"").trim().toLowerCase();
+        if(!["approved","rejected"].includes(status)) return json({success:false,message:"অনুমোদন অথবা প্রত্যাখ্যান নির্বাচন করুন"},400);
         const req=await env.DB.prepare("SELECT id,requester_admin_id,parent_super_admin_id,requested_permissions_json,status FROM admin_access_requests WHERE id=?").bind(id).first();
-        if(!req||req.status!=="pending")return json({success:false,message:"Pending Access Request à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿"},404);
-        if(Number(req.parent_super_admin_id)!==Number(actor.sub))return json({success:false,message:"à¦à¦‡ Request à¦†à¦ªà¦¨à¦¾à¦° à¦…à¦§à§€à¦¨à§‡ à¦¨à§Ÿ"},403);
-        let requested=[];try{requested=JSON.parse(req.requested_permissions_json||"[]")}catch(_){}
+        if(!req||req.status!=="pending") return json({success:false,message:"এই Pending Access Request পাওয়া যায়নি বা ইতিমধ্যে পর্যালোচনা হয়েছে"},404);
+        if(Number(req.parent_super_admin_id)!==Number(actor.sub)) return json({success:false,message:"এই Access Request আপনার অধীনে নয়"},403);
+        let requested=[];
+        try{requested=JSON.parse(req.requested_permissions_json||"[]")}catch(_){}
+        if(!Array.isArray(requested)) requested=[];
         const chosen=Array.isArray(body.grant_permissions)?[...new Set(body.grant_permissions.map(String))]:[];
-        if(status==="approved"&&(!chosen.length||chosen.some(key=>!requested.includes(key)||!ADMIN_PAGE_ACCESS_REQUEST_KEYS.includes(key))))return json({success:false,message:"à¦¶à§à¦§à§ à¦…à¦¨à§à¦°à§‹à¦§ à¦•à¦°à¦¾ à§¨à§¦à¦Ÿà¦¿ à¦ªà§ƒà¦·à§à¦ à¦¾à¦° à¦®à¦§à§à¦¯ à¦¥à§‡à¦•à§‡ à¦…à¦¨à§à¦¤à¦¤ à¦à¦•à¦Ÿà¦¿ à¦…à¦¨à§à¦®à§‹à¦¦à¦¨ à¦•à¦°à§à¦¨"},400);
-        const auditBefore={request_id:id,status:"pending",requested_permissions:requested};
-const auditAfter={request_id:id,status,granted_permissions:chosen,reviewed_by:Number(actor.sub)};
-const auditAction=status==="approved"?"additional_admin_access_request_approved":"additional_admin_access_request_rejected";
-const statements=[
-  env.DB.prepare("UPDATE admin_access_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,Number(actor.sub),id),
-  env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,?,?,?)").bind(Number(actor.sub),Number(req.requester_admin_id),auditAction,JSON.stringify(auditBefore),JSON.stringify(auditAfter))
-];
+        if(status==="approved"&&(!chosen.length||chosen.some(key=>!requested.includes(key)||!ADMIN_PAGE_ACCESS_REQUEST_KEYS.includes(key)))) return json({success:false,message:"অনুমোদনের জন্য অনুরোধ করা তালিকা থেকে অন্তত একটি বৈধ Access নির্বাচন করুন"},400);
+        let merged=[];
         if(status==="approved"){
           const target=await env.DB.prepare("SELECT permissions_json FROM admin_access WHERE user_id=? AND admin_type='additional_admin'").bind(Number(req.requester_admin_id)).first();
-          if(!target)return json({success:false,message:"Additional Admin à¦…à§à¦¯à¦¾à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿"},404);
-          let existing=[];try{existing=JSON.parse(target.permissions_json||"[]")}catch(_){};if(!Array.isArray(existing))existing=[];
-          const merged=[...new Set([...existing,...chosen])];
-          statements.push(env.DB.prepare("UPDATE admin_access SET permissions_json=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(JSON.stringify(merged),Number(req.requester_admin_id)));
+          if(!target) return json({success:false,message:"অনুরোধকারী Additional Admin অ্যাকাউন্ট পাওয়া যায়নি"},404);
+          try{merged=JSON.parse(target.permissions_json||"[]")}catch(_){}
+          if(!Array.isArray(merged)) merged=[];
+          merged=[...new Set([...merged,...chosen])];
         }
-        await env.DB.batch(statements);
-        return json({success:true,message:status==="approved"?"à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¿à¦¤ à¦…à§à¦¯à¦¾à¦•à§à¦¸à§‡à¦¸ à¦…à¦¨à§à¦®à§‹à¦¦à¦¿à¦¤ à¦¹à§Ÿà§‡à¦›à§‡":"Access Request à¦ªà§à¦°à¦¤à§à¦¯à¦¾à¦–à§à¦¯à¦¾à¦¨ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡",granted:chosen});
+        const auditBefore={request_id:id,status:"pending",requested_permissions:requested};
+        const auditAfter={request_id:id,status,granted_permissions:chosen,reviewed_by:Number(actor.sub)};
+        const auditAction=status==="approved"?"additional_admin_access_request_approved":"additional_admin_access_request_rejected";
+        const statements=[
+          env.DB.prepare("UPDATE admin_access_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,Number(actor.sub),id),
+          env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,?,?,?)").bind(Number(actor.sub),Number(req.requester_admin_id),auditAction,JSON.stringify(auditBefore),JSON.stringify(auditAfter))
+        ];
+        if(status==="approved") statements.push(env.DB.prepare("UPDATE admin_access SET permissions_json=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND admin_type='additional_admin'").bind(JSON.stringify(merged),Number(req.requester_admin_id)));
+        try{
+          await env.DB.batch(statements);
+        }catch(error){
+          console.error("Additional Admin access request review failed",error);
+          return json({success:false,message:"Access Request সংরক্ষণ করা যায়নি। প্রয়োজনীয় Staging database migration ও audit table যাচাই করুন।"},500);
+        }
+        return json({success:true,message:status==="approved"?"নির্বাচিত Access অনুমোদিত হয়েছে":"Access Request প্রত্যাখ্যান করা হয়েছে",granted:chosen});
       }
 
       // SUPER ADMIN ONLY: manage additional administrators and granular permissions.
