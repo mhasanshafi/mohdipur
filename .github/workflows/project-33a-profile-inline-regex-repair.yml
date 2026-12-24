@@ -1,0 +1,65 @@
+name: Project-33A Phase 8 Super Admin inline profile regex repair
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-profile-inline-regex-repair.yml"
+permissions:
+  contents: write
+jobs:
+  regex-repair:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up and fix inline Super Admin profile email validation
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/admin-dashboard.html"
+          backup="backups/admin-dashboard-before-profile-inline-regex-repair2-20261224.html"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Parent source missing or backup exists")
+          source=files[path].decode("utf-8-sig")
+          old=r'/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/'
+          new=r'/^[^\s@]+@[^\s@]+\.[^\s@]+$/'
+          count=source.count(old)
+          if count!=1:raise SystemExit("Expected one double-escaped profile regex, found "+str(count))
+          source=source.replace(old,new,1)
+          if old in source or new not in source:raise SystemExit("Profile email regex repair did not validate")
+          files[backup]=files[path]
+          files[path]=source.encode("utf-8")
+          Path("/tmp/phase8-inline-profile-regex.js").write_text("\n;\n".join(re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",source,re.I)),encoding="utf-8")
+          tmp=archive.with_suffix(".profile-inline-regex-repair2.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            assert backup in z.namelist()
+            print("INLINE_PROFILE_EMAIL_REGEX_PASS")
+            print("PROFILE_REGEX_BACKUP_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase8-inline-profile-regex.js
+      - name: Commit inline profile regex repair
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Repair inline Super Admin profile email validation"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload inline profile regex ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase8-Inline-Profile-Regex-Repair
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
