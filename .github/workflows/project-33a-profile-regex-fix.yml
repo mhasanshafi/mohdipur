@@ -1,0 +1,65 @@
+name: Project-33A Phase 8 Super Admin profile email regex correction
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-profile-regex-fix.yml"
+permissions:
+  contents: write
+jobs:
+  regex-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up Parent Dashboard and correct delegated profile email regex
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/admin-dashboard.html"
+          backup="backups/admin-dashboard-before-phase8-profile-regex-20261224.html"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Parent source missing or backup already exists")
+          source=files[path].decode("utf-8-sig")
+          old=r'/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/'
+          new=r'/^[^\s@]+@[^\s@]+\.[^\s@]+$/'
+          if source.count(old)!=1:raise SystemExit("Expected exactly one double-escaped delegated profile email regex; found "+str(source.count(old)))
+          source=source.replace(old,new,1)
+          if new not in source:raise SystemExit("Correct profile email regex missing")
+          if old in source:raise SystemExit("Double-escaped profile email regex remains")
+          files[backup]=files[path]
+          files[path]=source.encode("utf-8")
+          Path("/tmp/phase8-profile-regex.js").write_text("\n;\n".join(re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",source,re.I)),encoding="utf-8")
+          tmp=archive.with_suffix(".phase8-profile-regex.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("Updated ZIP integrity failure")
+            assert backup in z.namelist()
+            print("SUPER_ADMIN_PROFILE_EMAIL_VALIDATION_REGEX_PASS")
+            print("PARENT_PROFILE_BACKUP_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase8-profile-regex.js
+      - name: Commit profile regex correction
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Correct Super Admin profile email validation regex"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload profile regex ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase8-Profile-Regex-Fix
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
