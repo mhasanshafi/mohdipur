@@ -40,6 +40,27 @@ jobs:
           test -s "build/project/staging/Additional-Admin-Dashboard.html"
           test -s "build/project/staging/admin-dashboard.html"
           test -s "build/project/backend/OnlineBazar-Worker-Phase3.candidate.js"
+      - name: Add the combined Staff Access and Team Assignment section to Manager Dashboard
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("build/project/staging/employee-manager.html")
+          content = path.read_text(encoding="utf-8")
+          open_tag = '<section class="access-panel" id="accessPanel"'
+          close_marker = '</section><div class="status" id="status"'
+          assert content.count(open_tag) == 1, "Manager Access Request panel marker must be unique"
+          assert content.count(close_marker) == 1, "Manager Team panel closing marker must be unique"
+          content = content.replace(open_tag, '<section class="staff-access-team-section" id="staffAccessTeamSection"><h2>স্টাফ অ্যাক্সেস অনুরোধ এবং টিম অ্যাসাইনমেন্ট</h2>' + open_tag, 1)
+          content = content.replace(close_marker, '</section></section><div class="status" id="status"', 1)
+          style = '<style id="staff-access-team-section-style">.staff-access-team-section{margin:20px 0 22px}.staff-access-team-section>h2{margin:0 0 12px;color:#17384c;font-size:20px;font-weight:800}</style>'
+          assert content.count('</head>') == 1, "Manager Dashboard head marker must be unique"
+          content = content.replace('</head>', style + '</head>', 1)
+          path.write_text(content, encoding="utf-8")
+          assert content.count('id="staffAccessTeamSection"') == 1
+          assert 'স্টাফ অ্যাক্সেস অনুরোধ এবং টিম অ্যাসাইনমেন্ট' in content
+          PY
+          grep -q "স্টাফ অ্যাক্সেস অনুরোধ এবং টিম অ্যাসাইনমেন্ট" "build/project/staging/employee-manager.html"
       - name: Package complete project ZIP
         shell: bash
         run: |
