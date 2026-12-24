@@ -1,0 +1,35 @@
+name: Project-33A Phase 7 Existing History Center audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase7-audit.yml"
+permissions:
+  contents: read
+jobs:
+  phase7-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Vendor Buyer Rider History links and existing endpoint
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          child=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          center=z.read("staging/super-admin-history-center.html").decode("utf-8-sig")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          print("HISTORY_CENTER_EXISTS", "staging/super-admin-history-center.html" in z.namelist())
+          for term in ["Vendor History","Buyer History","Rider History","super-admin-history-center.html?kind=vendor","super-admin-history-center.html?kind=buyer","super-admin-history-center.html?kind=delivery"]:
+            print("CHILD_LINK_TERM",term,child.count(term))
+          for term in ["URLSearchParams","kind","vendor","buyer","delivery","rider","profile-history"]:
+            positions=[m.start() for m in re.finditer(re.escape(term),center,re.I)]
+            print("CENTER_TERM",term,"COUNT",len(positions))
+            for pos in positions[:3]:print("CENTER_CONTEXT",term,center[max(0,pos-250):pos+900].replace(chr(10)," "))
+          for term in ["/api/admin/profile-history","profile-history","pages.vendors.view","pages.buyers.view","pages.riders.view","pages.delivery.view"]:
+            positions=[m.start() for m in re.finditer(re.escape(term),worker,re.I)]
+            print("WORKER_TERM",term,"COUNT",len(positions))
+            for pos in positions[-2:]:print("WORKER_CONTEXT",term,worker[max(0,pos-350):pos+2500].replace(chr(10)," "))
+          PY
