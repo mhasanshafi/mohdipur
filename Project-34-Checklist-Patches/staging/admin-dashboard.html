@@ -277,9 +277,9 @@ body.additional-admin-active{margin:0!important;padding:0!important;min-height:1
 body.additional-admin-active #message{display:none!important}
 body.additional-admin-active #adminDashboardHome{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
 body.additional-admin-active #additionalAdminDashboard.dashboard-shell.additional{display:block!important;width:100%!important;max-width:none!important;min-height:100vh!important;box-sizing:border-box;padding:0 0 38px!important;border:0!important;border-radius:0!important;color:#172b49!important;background-color:#b9d3e9!important;background-image:linear-gradient(125deg,#b8d2ef 0%,#b9dfc8 52%,#ead49a 100%)!important;box-shadow:none!important;overflow:visible!important}
-body.additional-admin-active #additionalAdminDashboard .additional-header{position:relative;left:50%;width:100vw;max-width:none;box-sizing:border-box;margin:0 0 24px -50vw;padding:16px clamp(24px,4vw,56px);display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,1.4fr) minmax(120px,1fr);align-items:center;gap:20px;min-height:104px;background-color:#dceaf8!important;background-image:linear-gradient(105deg,#c7def5 0%,#f7fbff 48%,#c9eadf 100%)!important;border:0;border-radius:0;box-shadow:0 8px 24px #173b5c20}
+body.additional-admin-active #additionalAdminDashboard .additional-header{position:relative;left:50%;width:100vw;max-width:none;box-sizing:border-box;margin:0 0 10px -50vw;padding:16px clamp(12px,2vw,28px);display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,1.4fr) minmax(120px,1fr);align-items:center;gap:20px;min-height:104px;background-color:#dceaf8!important;background-image:linear-gradient(105deg,#c7def5 0%,#f7fbff 48%,#c9eadf 100%)!important;border:0;border-radius:0;box-shadow:0 8px 24px #173b5c20}
 #additionalAdminDashboard .dashboard-brand{grid-column:1;flex:initial;width:100%;min-width:0;justify-content:flex-start}
-#additionalAdminDashboard .dashboard-brand img{width:min(100%,190px);height:68px;object-position:left center}
+#additionalAdminDashboard .dashboard-brand img{width:min(100%,220px);height:78px;object-position:left center}
 #additionalAdminDashboard .dashboard-heading{grid-column:2;grid-row:1;text-align:center}
 #additionalAdminDashboard .dashboard-heading h1{margin:0;text-align:center;font-size:clamp(22px,3vw,32px);font-weight:900;letter-spacing:-.025em;color:#18385f}
 #additionalAdminDashboard .additional-admin-logout{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px;padding:11px 17px;border-radius:12px;background:linear-gradient(135deg,#d94c58,#a9253e);box-shadow:0 6px 15px #a9253e2c;transition:transform .18s,box-shadow .18s}
@@ -307,7 +307,7 @@ body.additional-admin-active #additionalAdminDashboard .additional-welcome-panel
  body.additional-admin-active #additionalAdminDashboard.dashboard-shell.additional{padding:0 0 26px}
  body.additional-admin-active #additionalAdminDashboard .additional-header{position:relative;left:50%;width:100vw;max-width:none;box-sizing:border-box;grid-template-columns:1fr auto;gap:12px;min-height:90px;margin:0 0 20px -50vw;padding:12px 18px}
  #additionalAdminDashboard .dashboard-brand{grid-column:1;grid-row:1}
- #additionalAdminDashboard .dashboard-brand img{width:135px;height:52px}
+ #additionalAdminDashboard .dashboard-brand img{width:150px;height:58px}
  #additionalAdminDashboard .dashboard-heading{grid-column:1/-1;grid-row:2;text-align:center;padding:4px 0}
  #additionalAdminDashboard .dashboard-heading h1{text-align:center;font-size:23px}
  #additionalAdminDashboard .additional-admin-logout{grid-column:2;grid-row:1;padding:9px 11px;font-size:12px}
@@ -2142,7 +2142,7 @@ window.addEventListener("message",function(event){
   }
 });
 </script>
-<div id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:none;place-items:center;padding:16px">
+<div id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10001;background:#0b1e35aa;display:none;place-items:center;padding:16px">
   <section role="dialog" aria-modal="true" aria-labelledby="superAdminProfileTitle" style="width:min(440px,100%);background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px #0004;color:#18334f">
     <h2 id="superAdminProfileTitle">Super Admin Profile</h2>
     <label style="display:block;margin:12px 0">Name<input id="superAdminProfileName" type="text" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label>
