@@ -142,13 +142,18 @@ jobs:
             assert.equal(pageTargets.length,22);
             for(let i=0;i<pageTargets.length;i++){
               assert.ok(fs.existsSync(path.join(root,pageTargets[i])),"missing permitted page: "+pageTargets[i]);
+              console.log("TEST_PERMISSION_PAGE",i,pageTargets[i]);
               const [popup]=await Promise.all([
                 page.waitForEvent("popup"),
                 page.locator("#permissionPages a").nth(i).click()
               ]);
-              await popup.waitForLoadState("domcontentloaded");
-              assert.equal(await popup.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),"QA-ONLY-TOKEN");
-              assert.equal(new URL(popup.url()).pathname.split("/").pop(),pageTargets[i]);
+              await popup.waitForURL(url=>url.pathname.split("/").pop()===pageTargets[i],{timeout:10000});
+              await popup.waitForLoadState("load").catch(()=>{});
+              await popup.waitForTimeout(150);
+              let popupToken="";
+              try{popupToken=await popup.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token"));}
+              catch(e){throw new Error("Popup session check failed for "+pageTargets[i]+" at "+popup.url()+": "+e.message);}
+              assert.equal(popupToken,"QA-ONLY-TOKEN","missing session token for "+pageTargets[i]);
               await popup.close();
             }
             qaPermissions=["pages.earnings.view","pages.staff.view"];
