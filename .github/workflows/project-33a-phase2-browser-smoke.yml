@@ -64,6 +64,7 @@ jobs:
             const calls=[];
             let qaPermissions=["pages.earnings.view","pages.staff.view"];
             let qaAuthMode="valid";
+            let accessRequestSubmissions=0;
             const pendingStaffRequests=[
               {id:77,full_name:"QA Staff Approve",job_role:"staff",username:"qa-approve",email:"approve@example.test",status:"pending",created_at:"2026-12-24 00:00:00",requested_permissions_json:"[\"team.members.view\"]"},
               {id:78,full_name:"QA Staff Reject",job_role:"staff",username:"qa-reject",email:"reject@example.test",status:"pending",created_at:"2026-12-24 00:01:00",requested_permissions_json:"[\"team.members.view\"]"},
@@ -100,7 +101,9 @@ jobs:
                 const item=pendingStaffRequests.find(x=>x.id===id);if(item){item.status=body.status;item.reviewed_by_name="QA Super Admin";item.reviewed_at="2026-12-24 00:10:00";}
                 data={success:true,message:"QA staff request reviewed"};
               }else if(p==="/api/admin/access-requests"&&method==="POST"){
-                const body=req.postDataJSON();calls.push({path:p,method,body});data={success:true,message:"QA request accepted"};
+                const body=req.postDataJSON();calls.push({path:p,method,body});accessRequestSubmissions++;
+                if(accessRequestSubmissions>1){await route.fulfill({status:409,headers,body:JSON.stringify({success:false,message:"A pending request already exists"})});return;}
+                data={success:true,message:"QA request accepted"};
               }else if(p==="/api/admin/staff-assignments"&&method==="POST"){
                 const body=req.postDataJSON();calls.push({path:p,method,body});data={success:true,message:"QA assignment accepted"};
               }else if(p==="/api/auth/logout"&&method==="POST"){
@@ -215,6 +218,15 @@ jobs:
             const accessCall=calls.find(x=>x.path==="/api/admin/access-requests");
             assert.deepEqual(accessCall.body.permissions,["pages.earnings.view"]);
             console.log("ACCESS_REQUEST_SUBMISSION_UI PASS");
+            await page.locator("#requestAccess").click();
+            await page.locator('input[value="pages.earnings.view"]').check();
+            const duplicateResponse=page.waitForResponse(r=>r.url().includes("/api/admin/access-requests")&&r.request().method()==="POST"&&r.status()===409);
+            await page.locator("#sendAccess").click();
+            await duplicateResponse;
+            await page.waitForFunction(()=>document.body.innerText.includes("A pending request already exists"));
+            assert.equal(accessRequestSubmissions,2);
+            await page.locator("#cancelAccess").click();
+            console.log("DUPLICATE_ACCESS_REQUEST_BLOCKED_UI PASS");
 
             const staffReqLoad=page.waitForResponse(r=>r.url().includes("/api/admin/staff-access-requests")&&r.request().method()==="GET");
             await page.locator("#staffAccessOpen").click();
@@ -290,6 +302,58 @@ jobs:
             console.log("LOGOUT_AND_TOKEN_CLEAR PASS");
             assert.deepEqual(pageErrors,[]);
             console.log("CHILD_BROWSER_PAGE_ERRORS 0");
+
+            const parentPage=await browser.newPage();
+            await parentPage.addInitScript(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-SUPER-TOKEN"));
+            const parentRequests=[
+              {id:91,requester_admin_id:901,parent_super_admin_id:1,name:"QA Additional Admin",username:"qa-additional",email:"qa-additional@example.test",status:"pending",created_at:"2026-12-24 00:00:00",requested_permissions_json:'["pages.earnings.view","pages.staff.view"]'},
+              {id:92,requester_admin_id:902,parent_super_admin_id:1,name:"QA Additional Admin 2",username:"qa-additional-2",email:"qa-additional-2@example.test",status:"pending",created_at:"2026-12-24 00:01:00",requested_permissions_json:'["pages.payroll.view"]'},
+              {id:93,requester_admin_id:903,parent_super_admin_id:1,name:"QA Approved Admin",username:"qa-approved",email:"approved@example.test",status:"approved",created_at:"2026-12-23 00:00:00",reviewed_by_name:"QA Super Admin",reviewed_at:"2026-12-23 00:10:00",requested_permissions_json:'["pages.staff.view"]'},
+              {id:94,requester_admin_id:904,parent_super_admin_id:1,name:"QA Rejected Admin",username:"qa-rejected",email:"rejected@example.test",status:"rejected",created_at:"2026-12-22 00:00:00",reviewed_by_name:"QA Super Admin",reviewed_at:"2026-12-22 00:10:00",requested_permissions_json:'["pages.bank.view"]'}
+            ];
+            const parentCalls=[];
+            await parentPage.route("**/*",async route=>{
+              const req=route.request(),u=new URL(req.url());
+              if(u.hostname!=="royal-cloud-1518.mhasanshafi700.workers.dev"){await route.continue();return;}
+              const method=req.method(),p=u.pathname;
+              const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS","content-type":"application/json"};
+              if(method==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+              let data={success:true};
+              if(p==="/api/auth/me"&&method==="GET"){
+                data={success:true,user:{id:1,name:"QA Super Admin",email:"super@example.test",role:"admin",admin_type:"super_admin",permissions:[]}};
+              }else if(p==="/api/admin/staff-assignments"&&method==="GET"){
+                data={success:true,staff:[],assignments:[]};
+              }else if(p==="/api/admin/staff-access-requests"&&method==="GET"){
+                data={success:true,requests:[],permissions:{}};
+              }else if(p==="/api/admin/access-requests"&&method==="GET"){
+                data={success:true,requests:[...parentRequests]};
+              }else if(p.startsWith("/api/admin/access-requests/")&&method==="PATCH"){
+                const body=req.postDataJSON(),id=Number(p.split("/").pop());parentCalls.push({path:p,method,body});
+                const item=parentRequests.find(x=>x.id===id);if(item){item.status=body.status;item.reviewed_by_name="QA Super Admin";item.reviewed_at="2026-12-24 00:10:00";}
+                data={success:true,message:"QA Additional Admin request reviewed"};
+              }else{
+                parentCalls.push({path:p,method});
+              }
+              await route.fulfill({status:200,headers,body:JSON.stringify(data)});
+            });
+            await parentPage.goto("http://127.0.0.1:8765/admin-dashboard.html");
+            await parentPage.waitForFunction(()=>typeof loadStaffAccessAdminPanel==="function"&&typeof adminProfile!=="undefined"&&adminProfile?.admin_type==="super_admin",{timeout:12000});
+            await parentPage.evaluate(async()=>await loadStaffAccessAdminPanel());
+            await parentPage.waitForFunction(()=>document.querySelector("#additionalAdminAccessRequestsList article")!==null);
+            assert.equal(await parentPage.locator("#additionalAdminAccessRequestsList article").count(),4);
+            assert.match(await parentPage.locator("#additionalAdminAccessRequestsSummary").innerText(),/অপেক্ষমাণ 2.*অনুমোদিত 1.*প্রত্যাখ্যাত 1/);
+            const parentApprove=parentPage.waitForResponse(r=>r.url().includes("/api/admin/access-requests/91")&&r.request().method()==="PATCH");
+            await parentPage.locator("#additionalAdminAccessRequestsList article").filter({hasText:"Request #91"}).locator("button").filter({hasText:"অনুমোদন"}).click();
+            await parentApprove;
+            await parentPage.waitForFunction(()=>document.querySelector("#additionalAdminAccessRequestsSummary")?.textContent.includes("অপেক্ষমাণ 1"));
+            const parentReject=parentPage.waitForResponse(r=>r.url().includes("/api/admin/access-requests/92")&&r.request().method()==="PATCH");
+            await parentPage.locator("#additionalAdminAccessRequestsList article").filter({hasText:"Request #92"}).locator("button").filter({hasText:"প্রত্যাখ্যান"}).click();
+            await parentReject;
+            await parentPage.waitForFunction(()=>document.querySelector("#additionalAdminAccessRequestsSummary")?.textContent.includes("অপেক্ষমাণ 0"));
+            assert.match(await parentPage.locator("#additionalAdminAccessRequestsSummary").innerText(),/অপেক্ষমাণ 0.*অনুমোদিত 2.*প্রত্যাখ্যাত 2/);
+            assert.deepEqual(parentCalls.filter(x=>x.path.includes("/api/admin/access-requests/")).map(x=>x.body.status),["approved","rejected"]);
+            console.log("SUPER_ADMIN_ACCESS_REQUEST_APPROVE_REJECT_HISTORY PASS");
+            await parentPage.close();
 
             const framePage=await browser.newPage();
             await framePage.goto("http://127.0.0.1:8765/iframe-test-harness.html");
