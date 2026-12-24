@@ -1,0 +1,31 @@
+name: Inspect Project-33B Additional Admin
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Inspect archive
+        run: |
+          python - <<'PY'
+          import zipfile, re, os
+          zpath='Last-Updated-Project-33B.zip'
+          with zipfile.ZipFile(zpath) as z:
+              names=z.namelist()
+              hits=[n for n in names if n.lower().endswith('additional-admin-dashboard.html')]
+              print('MATCHING_FILES:', hits)
+              for name in hits:
+                  data=z.read(name).decode('utf-8',errors='replace')
+                  print('FILE_BYTES:',len(data.encode()))
+                  for pattern in ['sidebar','menu','history','renderHistory','ob-session-ready','width','max-width','Staff History','Vendor History','Rider History','Buyer History']:
+                      print('--- MATCH',pattern,'---')
+                      for m in list(re.finditer(pattern,data,re.I))[:8]:
+                          print(data[max(0,m.start()-500):min(len(data),m.end()+900)].replace('\n',' ')[:1600])
+          PY
