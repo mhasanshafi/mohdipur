@@ -104,6 +104,12 @@ jobs:
                 const body=req.postDataJSON();calls.push({path:p,method,body});accessRequestSubmissions++;
                 if(accessRequestSubmissions>1){await route.fulfill({status:409,headers,body:JSON.stringify({success:false,message:"A pending request already exists"})});return;}
                 data={success:true,message:"QA request accepted"};
+              }else if(p==="/api/admin/profile-history/vendors"&&method==="GET"){
+                data={success:true,history:[{id:1,user_id:501,profile_role:"vendor",event_type:"registered",before_json:null,after_json:'{"name":"QA Vendor"}',actor_user_id:1,occurred_at:"2026-12-24 08:00:00",name:"QA Vendor",email:"vendor@example.test",phone:""}]};
+              }else if(p==="/api/admin/profile-history/buyers"&&method==="GET"){
+                data={success:true,history:[{id:2,user_id:502,profile_role:"buyer",event_type:"registered",before_json:null,after_json:'{"name":"QA Buyer"}',actor_user_id:1,occurred_at:"2026-12-24 08:00:00",name:"QA Buyer",email:"buyer@example.test",phone:""}]};
+              }else if(p==="/api/admin/profile-history/delivery"&&method==="GET"){
+                data={success:true,history:[{id:3,user_id:503,profile_role:"delivery_man",event_type:"registered",before_json:null,after_json:'{"name":"QA Rider"}',actor_user_id:1,occurred_at:"2026-12-24 08:00:00",name:"QA Rider",email:"rider@example.test",phone:""}]};
               }else if(p==="/api/admin/staff-assignments"&&method==="POST"){
                 const body=req.postDataJSON();calls.push({path:p,method,body});data={success:true,message:"QA assignment accepted"};
               }else if(p==="/api/auth/logout"&&method==="POST"){
@@ -164,6 +170,37 @@ jobs:
             await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
             assert.equal((await page.locator("#approvedCount").textContent()).trim(),"2");
             console.log("ALL_22_PERMISSION_LINKS_TARGET_AND_SESSION_TRANSFER PASS");
+
+            qaPermissions=["pages.staff.view","history.vendor.view"];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            await page.evaluate(()=>renderHistory());
+            let historyHrefs=await page.locator("#history + .history-grid a.history").evaluateAll(as=>as.map(a=>a.getAttribute("href")));
+            assert.deepEqual(historyHrefs,["staff-history.html","super-admin-history-center.html?kind=vendors"]);
+            qaPermissions=["pages.staff.view","history.vendor.view","history.buyer.view","history.delivery.view"];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            await page.evaluate(()=>renderHistory());
+            historyHrefs=await page.locator("#history + .history-grid a.history").evaluateAll(as=>as.map(a=>a.getAttribute("href")));
+            assert.deepEqual(historyHrefs,["staff-history.html","super-admin-history-center.html?kind=delivery","super-admin-history-center.html?kind=buyers","super-admin-history-center.html?kind=vendors"]);
+            const centerTests=[
+              {href:"super-admin-history-center.html?kind=vendors",title:"ভেন্ডর প্রোফাইল হিস্ট্রি"},
+              {href:"super-admin-history-center.html?kind=buyers",title:"বায়ার প্রোফাইল হিস্ট্রি"},
+              {href:"super-admin-history-center.html?kind=delivery",title:"রাইডার প্রোফাইল হিস্ট্রি"}
+            ];
+            for(const test of centerTests){
+              const [popup]=await Promise.all([page.waitForEvent("popup"),page.locator('#history + .history-grid a[href="'+test.href+'"]').click()]);
+              await popup.waitForLoadState("domcontentloaded");
+              await popup.waitForFunction(()=>document.querySelector("#profilesGrid")!==null);
+              assert.equal((await popup.locator("#historyTitle").textContent()).trim(),test.title);
+              await popup.waitForFunction(()=>document.querySelectorAll("#profilesGrid .profile-card").length===1);
+              assert.ok(popup.url().includes(test.href));
+              await popup.close();
+            }
+            console.log("VENDOR_BUYER_RIDER_HISTORY_KIND_PERMISSION_AND_CLICK_FLOW PASS");
+            qaPermissions=["pages.earnings.view","pages.staff.view"];
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
             let profileDialog="";
             page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
             await page.locator("#profileButton").click();
@@ -171,7 +208,7 @@ jobs:
             assert.match(profileDialog,/qa-additional@example.test/);
             console.log("PROFILE_BUTTON PASS");
 
-            assert.equal(await page.locator(".history-grid a").count(),4);
+            assert.equal(await page.locator(".history-grid a").count(),1);
             const historyTargets=await page.locator(".history-grid a").evaluateAll(links=>links.map(a=>a.getAttribute("href")));
             for(const href of historyTargets){const target=path.join(root,href.split("?")[0]);assert.ok(fs.existsSync(target),"missing History target: "+href);}
             console.log("HISTORY_GRID_RENDER_AND_TARGET_FILES PASS",historyTargets);
