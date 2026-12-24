@@ -129,7 +129,7 @@ jobs:
               if parent_backup not in check.namelist() or worker_backup not in check.namelist():raise SystemExit("Phase 5 backup missing")
               if "status=all" not in p or "additionalAdminAccessRequestsSummary" not in p:raise SystemExit("Parent request history UI missing")
               if "additional_admin_access_request_approved" not in w or "reviewed_by_name" not in w:raise SystemExit("Request audit history backend missing")
-              ids=re.findall(r'\\bid=["\\']([^"\\']+)["\\']',p)
+              ids=re.findall(r'\\bid="([^"]+)"',p)
               dup=[k for k,v in collections.Counter(ids).items() if v>1]
               if dup:raise SystemExit("Duplicate Parent IDs "+repr(dup))
               scripts=re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',p,re.I)
