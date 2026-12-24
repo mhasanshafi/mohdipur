@@ -183,6 +183,16 @@ jobs:
             await page.evaluate(()=>renderHistory());
             historyHrefs=await page.locator("#history + .history-grid a.history").evaluateAll(as=>as.map(a=>a.getAttribute("href")));
             assert.deepEqual(historyHrefs,["staff-history.html","super-admin-history-center.html?kind=delivery","super-admin-history-center.html?kind=buyers","super-admin-history-center.html?kind=vendors"]);
+            await context.route("**/*",async route=>{
+              const u=new URL(route.request().url());
+              if(u.hostname==="royal-cloud-1518.mhasanshafi700.workers.dev"&&u.pathname.startsWith("/api/admin/profile-history/")){
+                const kind=u.pathname.split("/").pop();
+                const rows={vendors:[{id:1,user_id:501,profile_role:"vendor",event_type:"registered",before_json:null,after_json:'{"name":"QA Vendor"}',actor_user_id:1,occurred_at:"2026-12-24 08:00:00",name:"QA Vendor",email:"vendor@example.test",phone:""}],buyers:[{id:2,user_id:502,profile_role:"buyer",event_type:"registered",before_json:null,after_json:'{"name":"QA Buyer"}',actor_user_id:1,occurred_at:"2026-12-24 08:00:00",name:"QA Buyer",email:"buyer@example.test",phone:""}],delivery:[{id:3,user_id:503,profile_role:"delivery_man",event_type:"registered",before_json:null,after_json:'{"name":"QA Rider"}',actor_user_id:1,occurred_at:"2026-12-24 08:00:00",name:"QA Rider",email:"rider@example.test",phone:""}]};
+                const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","content-type":"application/json"};
+                await route.fulfill({status:200,headers,body:JSON.stringify({success:true,history:rows[kind]||[]})});return;
+              }
+              await route.continue();
+            });
             const centerTests=[
               {href:"super-admin-history-center.html?kind=vendors",title:"ভেন্ডর প্রোফাইল হিস্ট্রি"},
               {href:"super-admin-history-center.html?kind=buyers",title:"বায়ার প্রোফাইল হিস্ট্রি"},
