@@ -513,7 +513,7 @@ body.super-admin-redesign-active .ob-super-trend-head>strong{
   <div class="ob-super-layout">
     <aside class="ob-super-sidebar" aria-label="Super Admin navigation">
       <a class="ob-super-brand" href="index.html"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></a>
-      <div class="ob-super-profile"><div class="ob-super-avatar" id="superAdminAvatar">SA</div><div><strong id="superAdminSidebarName">Super Admin</strong><small>SUPER ADMIN</small></div><button type="button" id="superAdminProfileButton" class="ob-super-profile-edit">Edit Profile</button></div>
+      <div class="ob-super-profile"><div class="ob-super-avatar" id="superAdminAvatar">SA</div><div><strong id="superAdminSidebarName">Super Admin</strong><small>SUPER ADMIN</small></div></div>
       <!-- Removed duplicate WORKSPACE sidebar heading as requested. -->
       <div class="ob-super-side-label">CONTROL</div>
       <button class="ob-super-side-link" type="button" data-page-target="superGroup-admin"><span>⚙</span> Admin Management</button>
@@ -1308,32 +1308,37 @@ async function loadAdditionalAdminAccessRequests(){
       let requested=[];try{requested=JSON.parse(req.requested_permissions_json||"[]")}catch{}
       const detail=document.createElement("p");detail.textContent="Requested permissions: "+(requested.length?requested.join(", "):"—");
       const state=document.createElement("p");
+      const requestStatus=String(req.status||"").trim().toLowerCase();
       const labels={pending:"অপেক্ষমাণ",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত"};
-      state.textContent="অবস্থা: "+(labels[req.status]||req.status)+(req.reviewed_by_name?" · পর্যালোচক: "+req.reviewed_by_name:"")+(req.reviewed_at?" · "+req.reviewed_at:"");
+      state.textContent="অবস্থা: "+(labels[requestStatus]||"অজানা অবস্থা")+(req.reviewed_by_name?" · পর্যালোচক: "+req.reviewed_by_name:"")+(req.reviewed_at?" · "+req.reviewed_at:"");
       card.append(h,p,detail,state);
-      if(req.status==="pending"){
+      if(requestStatus==="pending"){
         const choices=document.createElement("div");choices.className="permission-grid";
         requested.forEach(key=>{
           const label=document.createElement("label"),cb=document.createElement("input"),span=document.createElement("span");
           cb.type="checkbox";cb.checked=true;cb.value=key;span.textContent=key;label.append(cb,span);choices.append(label);
         });
         const approve=document.createElement("button");approve.type="button";approve.textContent="নির্বাচিত Access অনুমোদন";
-        approve.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"approved",[...choices.querySelectorAll("input:checked")].map(x=>x.value)));
+        approve.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"approved",[...choices.querySelectorAll("input:checked")].map(x=>x.value),approve));
         const reject=document.createElement("button");reject.type="button";reject.textContent="Request প্রত্যাখ্যান";reject.style.background="#a83232";
-        reject.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"rejected",[]));
+        reject.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"rejected",[],reject));
         card.append(choices,approve,reject);
       }
       list.append(card);
     });
   }catch(e){if(summary)summary.textContent="";list.textContent=e.message;}
 }
-async function reviewAdditionalAdminAccess(id,status,permissions){
+async function reviewAdditionalAdminAccess(id,status,permissions,button){
+ if(!["approved","rejected"].includes(status)){alert("সঠিক সিদ্ধান্ত নির্বাচন করুন");return}
  if(status==="approved"&&!permissions.length){alert("কমপক্ষে একটি Access নির্বাচন করুন");return}
+ const originalText=button?.textContent||"";
+ if(button){button.disabled=true;button.textContent=status==="approved"?"অনুমোদন হচ্ছে…":"প্রত্যাখ্যান হচ্ছে…"}
  try{
-  const r=await fetch(API_URL+"/api/admin/access-requests/"+id,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify({status,grant_permissions:permissions})});
-  const data=await r.json();if(!r.ok||!data.success)throw Error(data.message||"Additional Admin Request review failed");
+  const r=await fetch(API_URL+"/api/admin/access-requests/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+adminToken},body:JSON.stringify({status,grant_permissions:permissions})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.success)throw Error(data.message||("Request review failed (HTTP "+r.status+")"));
   await loadAdditionalAdminAccessRequests();
- }catch(e){alert(e.message)}
+ }catch(e){alert(e.message);if(button){button.disabled=false;button.textContent=originalText}}
 }
 async function reviewStaffAccess(id,status,permissions){
  if(status==="approved"&&!permissions.length){alert("কমপক্ষে একটি Access নির্বাচন করুন");return}
@@ -1996,7 +2001,7 @@ function openSuperAdminProfileDialog(){
   document.getElementById("superAdminProfileMessage").textContent="";
   dialog.hidden=false;dialog.style.display='grid';
 }
-document.getElementById("superAdminProfileButton")?.addEventListener("click",openSuperAdminProfileDialog);document.addEventListener("click",async event=>{
+document.addEventListener("click",async event=>{
   if(event.target.closest("#superAdminProfileCancel")){
     const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";return;
   }
