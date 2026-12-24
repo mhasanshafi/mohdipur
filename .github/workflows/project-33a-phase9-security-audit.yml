@@ -1,0 +1,73 @@
+name: Project-33A Phase 9 security and audit coverage verification
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase9-security-audit.yml"
+      - "Last-Updated-Project-33A.zip"
+permissions:
+  contents: read
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify authentication, permissions, scope, audit writers and migration
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip():raise SystemExit("ZIP integrity failure")
+          w=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          c=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          h=z.read("staging/staff-history.html").decode("utf-8-sig")
+          def between(src,start,end):
+            a=src.find(start)
+            if a<0:raise SystemExit("Missing source marker "+start)
+            b=src.find(end,a+len(start))
+            if b<0:raise SystemExit("Missing end marker "+end)
+            return src[a:b]
+          checks=[]
+          def ok(label,condition):
+            if not condition:raise SystemExit("SECURITY_FAIL "+label)
+            checks.append(label);print("SECURITY_PASS",label)
+          ok("Worker JavaScript syntax source is present",len(w)>300000)
+          ok("Staff History permission is registered",'"staff.history.view"' in w)
+          ok("Staff page dependency includes history read permission",'"pages.staff.view": ["staff.access.review", "staff.team.assign", "staff.history.view"]' in w)
+          for key in ["staff.history.view","history.delivery.view","history.buyer.view","history.vendor.view"]:
+            ok("Access request allowlist "+key,'"'+key+'"' in w)
+            ok("Client access request label "+key,key in c)
+          route=between(w,'if(url.pathname==="/api/admin/staff-history"&&request.method==="GET"){',"// EMPLOYEE WORK MANAGEMENT")
+          ok("Staff History requires a live auth token",'readAuthToken()' in route)
+          ok("Staff History enforces permission",'isAdmin("staff.history.view")' in route)
+          ok("Staff History caps result count", "Math.min(500" in route)
+          ok("Staff History excludes password and secret fields",all(x not in route.lower() for x in ["password_hash","auth_secret","access_token","refresh_token"]))
+          ok("Staff History covers staff and workforce events","staff_account_audit_events" in route and "workforce_audit_events" in route)
+          ok("Staff History covers both admin audit stores","admin_audit_log" in route and "admin_audit_logs" in route)
+          ok("Admin identities are dynamically numbered","Additional Admin " in route and "admin_labels" in route)
+          profile=between(w,'if(url.pathname==="/api/admin/profile"&&request.method==="PATCH"){',"const adminUserProfileMatch")
+          ok("Self profile requires authenticated admin",'readAuthToken()' in profile and 'actor.role!=="admin"' in profile)
+          ok("Self profile requires active admin_access", "getAdminAccess(actor.sub)" in profile and 'Number(access.is_active)!==1' in profile and "isKnownAdminType" in profile)
+          ok("Self profile validates and deduplicates email","duplicate" in profile and "email" in profile)
+          admin_profile=between(w,"const adminUserProfileMatch=url.pathname.match","const adminUserMatch =")
+          ok("Additional Admin profile update is Super Admin only","isSuperAdmin()" in admin_profile)
+          ok("Additional Admin profile update enforces parent ownership","parent_super_admin_id" in admin_profile)
+          ok("Admin profile changes are audited","profile_updated" in profile and "profile_updated" in admin_profile)
+          logout=between(w,'if (url.pathname === "/api/auth/logout" && request.method === "POST") {','if (url.pathname === "/api/auth/logout-all"')
+          ok("Logout validates active session","readAuthToken()" in logout)
+          ok("Logout revokes auth session","revoked_at" in logout)
+          ok("Logout records workforce event","recordWorkforceEvent" in logout)
+          ok("Login records workforce event",w.count('action:"login"')>=2)
+          ok("Team assignment create/remove records events","team_assignment_created" in w and "team_assignment_removed" in w)
+          ok("Staff hard-delete is blocked", "Staff History সংরক্ষণের জন্য স্থায়ীভাবে Delete করা যাবে না" in w)
+          ok("Access requests prevent duplicate pending requests","status='pending' LIMIT 1" in w)
+          ok("Access request review is Super Admin only","isSuperAdmin()" in w)
+          ok("History Center routes are permission protected",all(x in w for x in ['"history.delivery.view"','"history.vendor.view"','"history.buyer.view"']))
+          migration=z.read("migrations/staging/0029_workforce_audit_events.sql").decode("utf-8-sig")
+          ok("Workforce migration contains actor and subject snapshots",all(x in migration for x in ["actor_label","subject_label","subject_role","metadata_json"]))
+          ok("Workforce migration has query indexes","idx_workforce_audit_subject_time" in migration and "idx_workforce_audit_action_time" in migration)
+          print("PHASE9_SECURITY_CHECKS_TOTAL",len(checks))
+          PY
+          node --check <(python -c 'import zipfile,sys;sys.stdout.buffer.write(zipfile.ZipFile("Last-Updated-Project-33A.zip").read("backend/OnlineBazar-Worker-Phase3.candidate.js"))')
