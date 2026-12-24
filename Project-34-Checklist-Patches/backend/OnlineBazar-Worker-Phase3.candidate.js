@@ -1469,9 +1469,10 @@ const adminUserMatch = url.pathname.match(/^\/api\/admin\/admin-users\/(\d+)$/);
         }
         const user=await env.DB.prepare("SELECT id,name,email,phone,phone_verified,role FROM users WHERE id=? AND role='buyer'").bind(auth.sub).first();
         if (current.name!==user.name || current.phone!==user.phone) {
-          const latest=await env.DB.prepare("SELECT after_json FROM account_profile_history WHERE user_id=? ORDER BY id DESC LIMIT 1").bind(auth.sub).first();
-          let previous={};try{previous=JSON.parse(latest?.after_json||"{}")}catch{}
-          const next={...previous,name:user.name,email:user.email,phone:user.phone};
+          // The current row is the authoritative Before snapshot; a previous
+          // history entry may not exist for a buyer's first profile edit.
+          const previous={name:current.name,email:current.email,phone:current.phone};
+          const next={name:user.name,email:user.email,phone:user.phone};
           await env.DB.prepare("INSERT INTO account_profile_history(user_id,profile_role,event_type,before_json,after_json,actor_user_id,occurred_at) VALUES(?,'buyer','profile_updated',?,?,?,datetime('now'))")
             .bind(auth.sub,JSON.stringify(previous),JSON.stringify(next),auth.sub).run();
         }
@@ -3744,8 +3745,17 @@ if(memberRow)await recordWorkforceEvent({actor_type:identity.actor_type,actor_id
         if (!(await isAdmin())) return json({success:false,message:"Admin access required"},403);
         const body = await readJson(request); const status = String(body.status||"");
         if (!["approved","rejected","pending"].includes(status)) return json({success:false,message:"Invalid approval status"},400);
-        const updated = await env.DB.prepare("UPDATE delivery_profiles SET approval_status=? WHERE user_id=? RETURNING *").bind(status,Number(deliveryApprovalMatch[1])).first();
+        const riderId=Number(deliveryApprovalMatch[1]);
+        const before=await env.DB.prepare("SELECT vehicle_type,vehicle_number,address,approval_status FROM delivery_profiles WHERE user_id=?").bind(riderId).first();
+        const updated = await env.DB.prepare("UPDATE delivery_profiles SET approval_status=? WHERE user_id=? RETURNING *").bind(status,riderId).first();
         if (!updated) return json({success:false,message:"Delivery profile not found"},404);
+        if(before && before.approval_status!==updated.approval_status){
+          const actor=await readAuthToken();
+          await env.DB.prepare(`
+            INSERT INTO account_profile_history(user_id,profile_role,event_type,before_json,after_json,actor_user_id,occurred_at)
+            VALUES(?,'delivery_man','profile_updated',?,?,?,datetime('now'))
+          `).bind(riderId,JSON.stringify(before),JSON.stringify({vehicle_type:updated.vehicle_type,vehicle_number:updated.vehicle_number,address:updated.address,approval_status:updated.approval_status}),actor?.sub||null).run();
+        }
         return json({success:true,delivery_profile:updated});
       }
 
