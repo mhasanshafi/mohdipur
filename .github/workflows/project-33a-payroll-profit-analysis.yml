@@ -1,0 +1,68 @@
+name: Project-33A Payroll and Loss-Profit deep analysis
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-payroll-profit-analysis.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and deeply inspect both finance pages, worker APIs and SQL
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re,os
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip(): raise SystemExit("AUTHORITATIVE_ZIP_INTEGRITY_FAIL")
+          names=z.namelist()
+          print("ZIP_OK",len(names))
+          targets=[n for n in names if re.search(r'(profit|loss|payroll|salary|finance|expense)',n,re.I)]
+          print("TARGET_FILES",targets)
+          for n in targets:
+            if n.lower().endswith(('.html','.js','.css','.sql','.json','.md')):
+              s=z.read(n).decode('utf-8-sig','replace')
+              print("\\n===== FILE",n,"CHARS",len(s),"=====")
+              if n.lower().endswith('.html'):
+                class P(HTMLParser):
+                  def __init__(self):super().__init__();self.controls=[];self.ids=[];self.forms=[];self.scripts=[]
+                  def handle_starttag(self,t,attrs):
+                    a=dict(attrs)
+                    if a.get('id'):self.ids.append(a['id'])
+                    if t in ('button','a','input','select','textarea','form'):
+                      self.controls.append((t,a.get('id'),a.get('type'),a.get('href'),a.get('onclick'),a.get('name'),a.get('required'),a.get('placeholder')))
+                    if t=='script':self.scripts.append(a.get('src','INLINE'))
+                    if t=='form':self.forms.append(a)
+                p=P();p.feed(s)
+                from collections import Counter
+                print("IDS",p.ids)
+                print("DUPLICATE_IDS",[k for k,v in Counter(p.ids).items() if v>1])
+                print("CONTROLS",p.controls)
+                print("FORMS",p.forms)
+                print("SCRIPTS",p.scripts)
+              for term in ['fetch(','/api/','function ','async function','addEventListener','onclick','innerHTML','localStorage','sessionStorage','TODO','demo','mock','hardcoded','payment','approve','reject','salary','payroll','profit','expense','revenue','commission','paisa','amount','status','permission']:
+                hits=[m.start() for m in re.finditer(re.escape(term),s,re.I)]
+                if hits:
+                  print("TERM",term,"COUNT",len(hits))
+                  for p in hits[:5]:print("CTX",s[max(0,p-220):p+650].replace('\\n',' ')[:900])
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode('utf-8-sig','replace')
+          print("\\n===== WORKER FINANCE ROUTES =====")
+          for term in ['company_expenses','payroll','company-profit','company-profit-loss','profit-loss','/api/admin/payroll','/api/admin/company-expenses','/api/admin/company-profit']:
+            hits=[m.start() for m in re.finditer(re.escape(term),worker,re.I)]
+            print("WORKER_TERM",term,"COUNT",len(hits))
+            for p in hits[:10]:print("WORKER_CTX",worker[max(0,p-400):p+1600].replace('\\n',' ')[:2100])
+          print("\\n===== SQL FINANCE SCHEMAS =====")
+          for n in names:
+            if n.lower().endswith('.sql'):
+              s=z.read(n).decode('utf-8-sig','replace')
+              if re.search(r'payroll|company_expenses|profit|salary|employee',s,re.I):
+                print("SQL_FILE",n)
+                for m in re.finditer(r'CREATE\\s+TABLE[\\s\\S]{0,1800}?;',s,re.I):
+                  block=m.group(0)
+                  if re.search(r'payroll|company_expenses|profit|salary|employee',block,re.I):print(block[:2400])
+          PY
