@@ -65,6 +65,7 @@ jobs:
             let qaPermissions=["pages.earnings.view","pages.staff.view"];
             let qaAuthMode="valid";
             let accessRequestSubmissions=0;
+            const profileUpdates=[];
             const pendingStaffRequests=[
               {id:77,full_name:"QA Staff Approve",job_role:"staff",username:"qa-approve",email:"approve@example.test",status:"pending",created_at:"2026-12-24 00:00:00",requested_permissions_json:"[\"team.members.view\"]"},
               {id:78,full_name:"QA Staff Reject",job_role:"staff",username:"qa-reject",email:"reject@example.test",status:"pending",created_at:"2026-12-24 00:01:00",requested_permissions_json:"[\"team.members.view\"]"},
@@ -100,6 +101,8 @@ jobs:
                 const body=req.postDataJSON(),id=Number(p.split("/").pop());calls.push({path:p,method,body});
                 const item=pendingStaffRequests.find(x=>x.id===id);if(item){item.status=body.status;item.reviewed_by_name="QA Super Admin";item.reviewed_at="2026-12-24 00:10:00";}
                 data={success:true,message:"QA staff request reviewed"};
+              }else if(p==="/api/admin/profile"&&method==="PATCH"){
+                const body=req.postDataJSON();profileUpdates.push(body);data={success:true,profile:body};
               }else if(p==="/api/admin/access-requests"&&method==="POST"){
                 const body=req.postDataJSON();calls.push({path:p,method,body});accessRequestSubmissions++;
                 if(accessRequestSubmissions>1){await route.fulfill({status:409,headers,body:JSON.stringify({success:false,message:"A pending request already exists"})});return;}
@@ -219,12 +222,24 @@ jobs:
             qaPermissions=["pages.earnings.view","pages.staff.view"];
             await page.reload();
             await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
-            let profileDialog="";
-            page.once("dialog",async dialog=>{profileDialog=dialog.message();await dialog.accept();});
             await page.locator("#profileButton").click();
-            assert.match(profileDialog,/QA Additional Admin/);
-            assert.match(profileDialog,/qa-additional@example.test/);
-            console.log("PROFILE_BUTTON PASS");
+            await page.waitForFunction(()=>document.getElementById("profileDialog")!==null);
+            await page.locator("#profileName").fill("X");
+            await page.locator("#profileEmail").fill("invalid-email");
+            await page.locator("#saveProfile").click();
+            assert.match(await page.locator("#profileMessage").innerText(),/সঠিক নাম ও ইমেইল/);
+            assert.equal(profileUpdates.length,0);
+            await page.locator("#profileName").fill("QA Updated Additional Admin");
+            await page.locator("#profileEmail").fill("qa-updated-additional@example.test");
+            await page.locator("#saveProfile").click();
+            await page.waitForFunction(()=>document.querySelector("#profileMessage")?.textContent.includes("প্রোফাইল সফলভাবে আপডেট"));
+            assert.deepEqual(profileUpdates,[{name:"QA Updated Additional Admin",email:"qa-updated-additional@example.test"}]);
+            assert.equal(await page.locator("#userName").innerText(),"QA Updated Additional Admin");
+            const cachedChildProfile=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("onlinebazar_staging_user")||"null"));
+            assert.equal(cachedChildProfile.name,"QA Updated Additional Admin");
+            await page.locator("#cancelProfile").click();
+            assert.equal(await page.locator("#profileDialog").count(),0);
+            console.log("ADDITIONAL_ADMIN_PROFILE_VIEW_VALIDATE_SAVE_CANCEL PASS");
 
             assert.equal(await page.locator(".history-grid a").count(),1);
             const historyTargets=await page.locator(".history-grid a").evaluateAll(links=>links.map(a=>a.getAttribute("href")));
@@ -368,7 +383,7 @@ jobs:
               {id:93,requester_admin_id:903,parent_super_admin_id:1,name:"QA Approved Admin",username:"qa-approved",email:"approved@example.test",status:"approved",created_at:"2026-12-23 00:00:00",reviewed_by_name:"QA Super Admin",reviewed_at:"2026-12-23 00:10:00",requested_permissions_json:'["pages.staff.view"]'},
               {id:94,requester_admin_id:904,parent_super_admin_id:1,name:"QA Rejected Admin",username:"qa-rejected",email:"rejected@example.test",status:"rejected",created_at:"2026-12-22 00:00:00",reviewed_by_name:"QA Super Admin",reviewed_at:"2026-12-22 00:10:00",requested_permissions_json:'["pages.bank.view"]'}
             ];
-            const parentCalls=[];
+            const parentCalls=[],parentProfileUpdates=[];
             await parentPage.route("**/*",async route=>{
               const req=route.request(),u=new URL(req.url());
               if(u.hostname!=="royal-cloud-1518.mhasanshafi700.workers.dev"){await route.continue();return;}
@@ -378,6 +393,8 @@ jobs:
               let data={success:true};
               if(p==="/api/auth/me"&&method==="GET"){
                 data={success:true,user:{id:1,name:"QA Super Admin",email:"super@example.test",role:"admin",admin_type:"super_admin",permissions:[]}};
+              }else if(p==="/api/admin/profile"&&method==="PATCH"){
+                const body=req.postDataJSON();parentProfileUpdates.push(body);data={success:true,profile:body};
               }else if(p==="/api/admin/staff-assignments"&&method==="GET"){
                 data={success:true,staff:[],assignments:[]};
               }else if(p==="/api/admin/staff-access-requests"&&method==="GET"){
@@ -395,6 +412,22 @@ jobs:
             });
             await parentPage.goto("http://127.0.0.1:8765/admin-dashboard.html");
             await parentPage.waitForFunction(()=>typeof loadStaffAccessAdminPanel==="function"&&typeof adminProfile!=="undefined"&&adminProfile?.admin_type==="super_admin",{timeout:12000});
+            await parentPage.locator("#superAdminProfileButton").click();
+            await parentPage.waitForFunction(()=>document.getElementById("superAdminProfileDialog")&&!document.getElementById("superAdminProfileDialog").hidden);
+            await parentPage.locator("#superAdminProfileName").fill("X");
+            await parentPage.locator("#superAdminProfileEmail").fill("invalid-email");
+            await parentPage.locator("#superAdminProfileSave").click();
+            assert.match(await parentPage.locator("#superAdminProfileMessage").innerText(),/valid name and email/);
+            assert.equal(parentProfileUpdates.length,0);
+            await parentPage.locator("#superAdminProfileName").fill("QA Updated Super Admin");
+            await parentPage.locator("#superAdminProfileEmail").fill("qa-updated-super@example.test");
+            await parentPage.locator("#superAdminProfileSave").click();
+            await parentPage.waitForFunction(()=>document.querySelector("#superAdminProfileMessage")?.textContent.includes("Profile updated successfully"));
+            assert.deepEqual(parentProfileUpdates,[{name:"QA Updated Super Admin",email:"qa-updated-super@example.test"}]);
+            assert.equal(await parentPage.locator("#superAdminWelcomeName").innerText(),"QA Updated Super Admin");
+            await parentPage.locator("#superAdminProfileCancel").click();
+            assert.equal(await parentPage.locator("#superAdminProfileDialog").evaluate(el=>el.hidden),true);
+            console.log("SUPER_ADMIN_PROFILE_VALIDATE_SAVE_CANCEL PASS");
             await parentPage.evaluate(async()=>await loadStaffAccessAdminPanel());
             await parentPage.waitForFunction(()=>document.querySelector("#additionalAdminAccessRequestsList article")!==null);
             assert.equal(await parentPage.locator("#additionalAdminAccessRequestsList article").count(),4);
@@ -410,6 +443,10 @@ jobs:
             assert.match(await parentPage.locator("#additionalAdminAccessRequestsSummary").innerText(),/অপেক্ষমাণ 0.*অনুমোদিত 2.*প্রত্যাখ্যাত 2/);
             assert.deepEqual(parentCalls.filter(x=>x.path.includes("/api/admin/access-requests/")).map(x=>x.body.status),["approved","rejected"]);
             console.log("SUPER_ADMIN_ACCESS_REQUEST_APPROVE_REJECT_HISTORY PASS");
+            await parentPage.locator("#superAdminLogoutButton").click();
+            await parentPage.waitForURL(url=>url.pathname.endsWith("/login.html"),{timeout:10000});
+            assert.equal(await parentPage.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),null);
+            console.log("SUPER_ADMIN_LOGOUT_AND_SESSION_CLEAR PASS");
             await parentPage.close();
 
             const historyPage=await browser.newPage();
