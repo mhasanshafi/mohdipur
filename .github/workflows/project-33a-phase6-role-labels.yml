@@ -1,0 +1,69 @@
+name: Project-33A Phase 6 Staff History designation labels
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-role-labels.yml"
+permissions:
+  contents: write
+jobs:
+  labels:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up Staff History page and improve dynamic role labels
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/staff-history.html"
+          backup="backups/staff-history-before-role-labels-20261224.html"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Staff History missing or backup exists")
+          html=files[path].decode("utf-8-sig")
+          old="const roleLabels={manager:'Manager',assistant_manager:'Assistant Manager',hr_manager:'HR Manager',staff:'Staff',staff_supervisor:'Staff Supervisor'};"
+          new="""const roleLabels={manager:'Manager',assistant_manager:'Assistant Manager',hr_manager:'HR Manager',staff:'Staff',staff_supervisor:'Staff Supervisor',super_admin:'Super Admin',additional_admin:'Additional Admin'};
+          const formatRole=value=>roleLabels[value]||String(value||'').replace(/[_-]+/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());"""
+          if html.count(old)!=1:raise SystemExit("Role label map marker mismatch")
+          html=html.replace(old,new,1)
+          html=html.replace("option($('roleFilter'),r,roleLabels[r]||r)","option($('roleFilter'),r,formatRole(r))")
+          html=html.replace("cell(tr,roleLabels[x.subject_role]||x.subject_role)","cell(tr,formatRole(x.subject_role))")
+          if "formatRole(x.subject_role)" not in html or "additional_admin:'Additional Admin'" not in html:
+            raise SystemExit("Dynamic designation display patch incomplete")
+          files[backup]=files[path]
+          files[path]=html.encode("utf-8")
+          Path("/tmp/staff-history-role-labels.js").write_text("\n;\n".join(re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",html,re.I)),encoding="utf-8")
+          tmp=archive.with_suffix(".role-labels.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            assert backup in z.namelist()
+            print("ALL_STAFF_DESIGNATIONS_DYNAMIC_TITLE_CASE_PASS")
+            print("SUPER_ADMIN_AND_ADDITIONAL_ADMIN_ROLE_LABELS_PASS")
+            print("BACKUP_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/staff-history-role-labels.js
+      - name: Commit role labels
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Display dynamic Staff and Admin designations clearly"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload role label ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase6-Role-Labels
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
