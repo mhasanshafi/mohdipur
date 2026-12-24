@@ -1,0 +1,37 @@
+name: Project-33A finance source extract for review
+on:
+  push:
+    branches: [onlinebazar/project-33a-audit]
+    paths: [.github/workflows/project-33a-finance-source-extract.yml]
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract focused source and database definitions
+        run: |
+          python - <<'PY'
+          import zipfile,re,pathlib
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          out=pathlib.Path("/tmp/finance-review");out.mkdir()
+          wanted=["staging/company-profit.html","staging/payroll-management.html","backend/OnlineBazar-Worker-Phase3.candidate.js","migrations/staging/0026_company_profit_expenses.sql","migrations/staging/0027_payroll_management.sql"]
+          for n in wanted:
+            p=out/pathlib.Path(n).name;p.write_bytes(z.read(n));print("EXTRACTED",n,p.stat().st_size)
+          w=z.read(wanted[2]).decode("utf-8-sig","replace")
+          for label,pat in [("profit_route",r'if\(url\.pathname==="/api/admin/company-profit"[\s\S]*?if\(url\.pathname==="/api/admin/company-expenses"'),
+                            ("payroll_routes",r'const payrollMoney[\s\S]*?// UNKNOWN ROUTE')]:
+            m=re.search(pat,w)
+            if m:(out/(label+".txt")).write_text(m.group(0))
+          for n in z.namelist():
+            if n.endswith(".sql"):
+              s=z.read(n).decode("utf-8-sig","replace")
+              if re.search(r'CREATE\s+TABLE[\s\S]{0,2500}vendor_earnings_ledger|CREATE\s+TABLE[\s\S]{0,2500}delivery_commissions|CREATE\s+TABLE[\s\S]{0,2500}rider_weekly_bonuses',s,re.I):
+                (out/pathlib.Path(n).name).write_text(s)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-source-review
+          path: /tmp/finance-review/
+          retention-days: 2
