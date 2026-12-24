@@ -100,7 +100,7 @@ window.addEventListener("ob-language-updated",updateBackDashboardLabel);
 
 function cell(value){return value===null||value===undefined||value===""?"—":String(value)}
 function parseSnapshot(value){try{return value?JSON.parse(value):{}}catch{return {}}}
-const fieldLabels={name:"নাম",email:"ইমেইল",phone:"মোবাইল নম্বর",address:"ঠিকানা",shop_name:"দোকানের নাম",shop_description:"দোকানের বিবরণ",vehicle_type:"যানের ধরন",vehicle_number:"যানের নম্বর",approval_status:"অনুমোদনের অবস্থা",commission_rate:"কমিশন হার"};
+const fieldLabels={name:"নাম",email:"ইমেইল",phone:"মোবাইল নম্বর",address:"ঠিকানা",shop_name:"দোকানের নাম",shop_description:"দোকানের বিবরণ",vehicle_type:"যানের ধরন",vehicle_number:"যানের নম্বর",approval_status:"অনুমোদনের অবস্থা",commission_rate:"কমিশন হার",account_status:"অ্যাকাউন্টের অবস্থা",status:"অবস্থা",username:"ইউজারনেম",job_role:"পদবি",full_name:"পূর্ণ নাম",mobile_number:"মোবাইল নম্বর"};
 function snapshotBlock(snapshot,title){
  const block=document.createElement("div");block.className="snapshot-block";
  const heading=document.createElement("div");heading.className="snapshot-title";heading.textContent=title;block.append(heading);
@@ -136,7 +136,7 @@ function render(rows){
   events.forEach(eventRow=>{
    const event=document.createElement("section");event.className="profile-event";
    const eventHeading=document.createElement("div");eventHeading.className="event-heading";
-   const eventType=document.createElement("span");const beforeReview=parseSnapshot(eventRow.before_json);const afterReview=parseSnapshot(eventRow.after_json);const isVendorReview=kind==="vendors"&&["approval_status","commission_rate"].some(key=>Object.prototype.hasOwnProperty.call(beforeReview,key)||Object.prototype.hasOwnProperty.call(afterReview,key));eventType.textContent=eventRow.event_type==="registered"?"প্রোফাইল তৈরি":isVendorReview?"ভেন্ডর যাচাই ও কমিশন আপডেট":"প্রোফাইল আপডেট";
+   const eventType=document.createElement("span");const beforeReview=parseSnapshot(eventRow.before_json);const afterReview=parseSnapshot(eventRow.after_json);const isVendorReview=kind==="vendors"&&["approval_status","commission_rate"].some(key=>Object.prototype.hasOwnProperty.call(beforeReview,key)||Object.prototype.hasOwnProperty.call(afterReview,key));eventType.textContent=eventRow.event_type==="registered"?"প্রোফাইল তৈরি":eventRow.event_type==="status_changed"?"অ্যাকাউন্টের অবস্থা পরিবর্তন":isVendorReview?"ভেন্ডর যাচাই ও কমিশন আপডেট":"প্রোফাইল আপডেট";
    const date=document.createElement("time");date.className="event-date";date.textContent=cell(eventRow.occurred_at);
    eventHeading.append(eventType,date);event.append(eventHeading);
    const snapshots=document.createElement("div");snapshots.className="snapshot";
@@ -160,11 +160,11 @@ async function load(){
   backDashboard.href=adminUser.admin_type==="super_admin"?"admin-dashboard.html":"Additional-Admin-Dashboard.html";
   const response=await fetch(API_URL+"/api/admin/profile-history/"+kind+"?limit=250",{headers:{Authorization:"Bearer "+token}});
   const data=await response.json();
-  if(!response.ok||!data.success)throw Error(data.message||"ইতিহাস লোড করা যায়নি");
+  if(!response.ok||!data.success){const failure=Error(data.message||"ইতিহাস লোড করা যায়নি");failure.status=response.status;throw failure;}
   const rows=Array.isArray(data.history)?data.history:[];
   render(rows);
   status.textContent=rows.length+"টি প্রোফাইল রেকর্ড দেখানো হচ্ছে।"+(rows.length===250?" সর্বোচ্চ ২৫০টি সাম্প্রতিক রেকর্ড।":"");
- }catch(error){status.textContent="ইতিহাস লোড হয়নি: "+error.message+". প্রয়োজনীয় Staging migration প্রয়োগ হয়েছে কি না যাচাই করুন."}
+ }catch(error){status.textContent=error.status===403?"এই হিস্ট্রি দেখার অনুমতি আপনার Admin Account-এ নেই। Super Admin-কে Access Request অনুমোদন করে "+config.permission+" দিতে হবে।": "ইতিহাস লোড হয়নি: "+error.message+". প্রয়োজনীয় Staging migration প্রয়োগ হয়েছে কি না যাচাই করুন."}
 }
 load();
 </script>
