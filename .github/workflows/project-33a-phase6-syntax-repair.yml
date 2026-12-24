@@ -1,0 +1,74 @@
+name: Project-33A Phase 6 Worker syntax repair
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-syntax-repair.yml"
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Repair only the permission separator and verify source ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          with ZipFile(archive) as z:
+              if z.testzip():raise SystemExit("Source ZIP corrupt")
+              files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          if path not in files:raise SystemExit("Worker missing")
+          worker=files[path].decode("utf-8-sig")
+          before=worker
+          worker,n=re.subn(r'("pages\.vendors\.view")\s+("staff\.history\.view")',r'\1,\n  \2',worker,count=1)
+          if n==0 and re.search(r'"pages\.vendors\.view"\s*,\s*"staff\.history\.view"',worker):
+              print("PERMISSION_SEPARATOR_ALREADY_VALID")
+          elif n==1:
+              print("PERMISSION_SEPARATOR_REPAIRED")
+          else:
+              raise SystemExit("Could not safely identify permission separator")
+          if "staff.history.view" not in worker:raise SystemExit("Staff history permission missing")
+          files[path]=worker.encode("utf-8")
+          tmp=archive.with_suffix(".syntax-repair.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+              for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+              if z.testzip():raise SystemExit("Repaired ZIP integrity failure")
+              Path("/tmp/worker-syntax-repair.js").write_bytes(z.read(path))
+              required=[
+                "backups/Additional-Admin-Dashboard-before-phase6-staff-history-20261224.html",
+                "backups/admin-dashboard-before-phase6-staff-history-20261224.html",
+                "backups/OnlineBazar-Worker-Phase3.candidate-before-phase6-staff-history-20261224.js",
+                "migrations/staging/0029_workforce_audit_events.sql",
+                "staging/staff-history.html"
+              ]
+              missing=[p for p in required if p not in z.namelist()]
+              if missing:raise SystemExit("Missing Phase 6 backup/source: "+repr(missing))
+              print("PHASE6_BACKUPS_MIGRATION_PAGE_PRESENT")
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY_PASS","FILES",len(files))
+          PY
+          node --check /tmp/worker-syntax-repair.js
+      - name: Commit syntax repair
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Repair Staff History permission syntax and validate ZIP"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload repaired project archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase6-Syntax-Repaired
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
