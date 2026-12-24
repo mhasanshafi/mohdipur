@@ -55,8 +55,9 @@ jobs:
           </script>
           """
           if "window.saveSuperAdminProfile=async function()" not in source:
-            if source.count("</body>")!=1:raise SystemExit("Parent body insertion marker mismatch")
-            source=source.replace("</body>",profile_script+"</body>",1)
+            pos=source.rfind("</body>")
+            if pos<0:raise SystemExit("Parent body insertion marker missing")
+            source=source[:pos]+profile_script+source[pos:]
           if 'onclick="saveSuperAdminProfile()"' not in source:raise SystemExit("Save button inline action missing")
           if "window.saveSuperAdminProfile=async function()" not in source:raise SystemExit("Profile save function missing")
           entries[backup]=(ZipInfo(backup),entries[path][1])
