@@ -1,0 +1,32 @@
+name: Project-33A finance logic and schema verification
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-finance-logic-audit.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print complete finance migrations and focused payroll/profit implementation
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          for n in ["migrations/staging/0026_company_profit_expenses.sql","migrations/staging/0027_payroll_management.sql","staging/company-profit.html","staging/payroll-management.html"]:
+            print("\\n===== COMPLETE FILE",n,"=====")
+            print(z.read(n).decode("utf-8-sig","replace"))
+          w=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig","replace")
+          print("\\n===== WORKER ROUTE MAP =====")
+          terms=["/api/admin/company-profit","/api/admin/company-expenses","/api/admin/payroll","/api/admin/payroll/employees","/api/admin/payroll/runs","/api/admin/payroll/items"]
+          for term in terms:
+            ps=[m.start() for m in re.finditer(re.escape(term),w)]
+            print("\\nROUTE",term,"positions",ps)
+            for p in ps[-5:]:
+              print(w[max(0,p-500):p+5000])
+          PY
