@@ -43,7 +43,7 @@ jobs:
                   additions.append('"' + key + '":"' + words + ' — অনুমতি"')
           if additions:
               label_text=label_text[:-1]+("," if not label_text.endswith("{") else "")+",".join(additions)+"}"
-              admin=admin[:lm.start(1)]+label_text+admin[lm.end(1):]
+              admin=admin[:lb]+label_text+admin[le+1:]
           # Additional Admin-only full-width and iframe-scroll treatment.
           style='''<style id="ob-additional-admin-viewport-fix">
           html,body{width:100%!important;max-width:none!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:hidden!important}
@@ -55,7 +55,7 @@ jobs:
           if 'id="ob-additional-admin-viewport-fix"' not in additional:
               additional=additional.replace("</head>",style+"</head>",1)
           # Render history links only after the authenticated profile has been loaded.
-          if "function renderHistory(){" in additional and "ob-session-ready" not in additional:
+          if "function renderHistory(){" in additional and "classList.add('ob-session-ready')" not in additional:
               additional=additional.replace("function renderHistory(){","function renderHistory(){document.body.classList.add('ob-session-ready');",1)
           # Remove unconditional department shortcuts; the permission-filtered directory above remains the sole entry point.
           additional=re.sub(r'<div class="section-head" id="departments">.*?</section>', '', additional, count=1, flags=re.S)
