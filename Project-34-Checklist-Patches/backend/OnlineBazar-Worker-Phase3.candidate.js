@@ -3416,7 +3416,7 @@ if(memberRow)await recordWorkforceEvent({actor_type:identity.actor_type,actor_id
         if(duplicate||userDuplicate||adminUsernameDuplicate)return json({success:false,message:"à¦à¦‡ Username à¦…à¦¥à¦¬à¦¾ Email à¦†à¦—à§‡ à¦¥à§‡à¦•à§‡à¦‡ à¦¬à§à¦¯à¦¬à¦¹à§ƒà¦¤ à¦¹à¦šà§à¦›à§‡"},409);
         const auth=await readAuthToken(),hash=await hashPassword(password);
         const result=await env.DB.prepare("INSERT INTO staff_accounts(full_name,username,email,mobile_number,password_hash,job_role,created_by) VALUES(?,?,?,?,?,?,?) RETURNING id,full_name,username,email,mobile_number,job_role,account_status,created_at").bind(fullName,username,email,mobileNumber,hash,jobRole,Number(auth.sub)).first();
-        await env.DB.prepare("INSERT INTO staff_account_audit_events(actor_admin_id,staff_id,action,after_json) VALUES(?,?,'created',?)").bind(Number(auth.sub),result.id,JSON.stringify({job_role:jobRole,username})).run();
+        await env.DB.prepare("INSERT INTO staff_account_audit_events(actor_admin_id,staff_id,action,after_json) VALUES(?,?,'created',?)").bind(Number(auth.sub),result.id,JSON.stringify({full_name:result.full_name,username:result.username,email:result.email,mobile_number:result.mobile_number,job_role:result.job_role,account_status:result.account_status})).run();
         return json({success:true,message:staffRoleLabels[jobRole]+" Dashboard-à¦¸à¦¹ à¦•à¦°à§à¦®à§€ à¦…à§à¦¯à¦¾à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¤à§ˆà¦°à¦¿ à¦¹à¦¯à¦¼à§‡à¦›à§‡",staff:result},201);
       }
       const staffAccountMatch=url.pathname.match(/^\/api\/admin\/staff-accounts\/(\d+)$/);
@@ -3531,14 +3531,24 @@ if(memberRow)await recordWorkforceEvent({actor_type:identity.actor_type,actor_id
         const actor=await readAuthToken();
         const action=nextStatus!==target.account_status?"account_status_changed":"account_updated";
         const profileChanged=name!==target.name||email!==target.email||phone!==target.phone;
-        const latestProfileRow=await env.DB.prepare("SELECT after_json FROM account_profile_history WHERE user_id=? ORDER BY id DESC LIMIT 1").bind(targetId).first();
-        let previousProfile={};try{previousProfile=JSON.parse(latestProfileRow?.after_json||"{}")}catch{}
-        const nextProfile={...previousProfile,name,email,phone};
+        // Build a complete, truthful snapshot from the current database row.
+        // Do not depend on an earlier history event existing: first-time edits
+        // must still have a populated Before snapshot.
+        const previousProfile={name:target.name,email:target.email,phone:target.phone,account_status:target.account_status};
+        if(target.role==="vendor"){
+          const profile=await env.DB.prepare("SELECT shop_name,shop_description,address,approval_status,commission_rate FROM vendor_profiles WHERE user_id=?").bind(targetId).first();
+          if(profile)Object.assign(previousProfile,profile);
+        }else if(target.role==="delivery_man"){
+          const profile=await env.DB.prepare("SELECT vehicle_type,vehicle_number,address,approval_status FROM delivery_profiles WHERE user_id=?").bind(targetId).first();
+          if(profile)Object.assign(previousProfile,profile);
+        }
+        const nextProfile={...previousProfile,name,email,phone,account_status:nextStatus};
+        const profileSnapshotChanged=JSON.stringify(previousProfile)!==JSON.stringify(nextProfile);
         const accountStatements=[
           env.DB.prepare("UPDATE users SET name=?,email=?,phone=?,account_status=?,account_status_updated_at=CASE WHEN account_status<>? THEN CURRENT_TIMESTAMP ELSE account_status_updated_at END,account_status_updated_by=CASE WHEN account_status<>? THEN ? ELSE account_status_updated_by END WHERE id=?").bind(name,email,phone,nextStatus,nextStatus,nextStatus,Number(actor.sub),targetId),
           env.DB.prepare("INSERT INTO admin_account_audit_events(actor_user_id,target_user_id,target_role,action,before_json,after_json) VALUES(?,?,?,?,?,?)").bind(Number(actor.sub),targetId,target.role,action,JSON.stringify(target),JSON.stringify({name,email,phone,account_status:nextStatus}))
         ];
-        if(profileChanged) accountStatements.push(env.DB.prepare("INSERT INTO account_profile_history(user_id,profile_role,event_type,before_json,after_json,actor_user_id,occurred_at) VALUES(?,?,'profile_updated',?,?,?,datetime('now'))").bind(targetId,target.role,JSON.stringify(previousProfile),JSON.stringify(nextProfile),Number(actor.sub)));
+        if(profileSnapshotChanged) accountStatements.push(env.DB.prepare("INSERT INTO account_profile_history(user_id,profile_role,event_type,before_json,after_json,actor_user_id,occurred_at) VALUES(?,?,?, ?,?,?,datetime('now'))").bind(targetId,target.role,action==="account_status_changed"?"status_changed":"profile_updated",JSON.stringify(previousProfile),JSON.stringify(nextProfile),Number(actor.sub)));
         await env.DB.batch(accountStatements);
         return json({success:true,message:nextStatus==="disabled"?"à¦…à§à¦¯à¦¾à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¨à¦¿à¦·à§à¦•à§à¦°à¦¿à¦¯à¦¼ à¦•à¦°à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡":nextStatus==="active"?"à¦…à§à¦¯à¦¾à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¸à¦•à§à¦°à¦¿à¦¯à¦¼ à¦•à¦°à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡":"à¦…à§à¦¯à¦¾à¦•à¦¾à¦‰à¦¨à§à¦Ÿà§‡à¦° à¦¤à¦¥à§à¦¯ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à¦¯à¦¼à§‡à¦›à§‡"});
       }
