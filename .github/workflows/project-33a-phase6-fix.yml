@@ -69,7 +69,9 @@ jobs:
           permission_end=worker.find("];",permission_start)
           if permission_start<0 or permission_end<0:raise SystemExit("ADMIN_PERMISSION_KEYS array not found")
           if '"staff.history.view"' not in worker[permission_start:permission_end]:
-              worker=worker[:permission_end]+'  "staff.history.view",\n'+worker[permission_end:]
+              before=worker[:permission_end].rstrip()
+              if before.endswith('"'):before+=','
+              worker=before+'\n  "staff.history.view",\n'+worker[permission_end:]
           old='"pages.staff.view": ["staff.access.review", "staff.team.assign"],'
           new='"pages.staff.view": ["staff.access.review", "staff.team.assign", "staff.history.view"],'
           if worker.count(old)!=1:raise SystemExit("Staff permission dependency marker mismatch")
