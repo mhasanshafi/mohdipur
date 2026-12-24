@@ -97,7 +97,7 @@ function updateBackDashboardLabel(){
 updateBackDashboardLabel();
 window.addEventListener("ob-language-updated",updateBackDashboardLabel);
 
-const allowed=adminUser?.admin_type==="super_admin"||(Array.isArray(adminUser?.permissions)&&adminUser.permissions.includes(config.permission));
+
 function cell(value){return value===null||value===undefined||value===""?"—":String(value)}
 function parseSnapshot(value){try{return value?JSON.parse(value):{}}catch{return {}}}
 const fieldLabels={name:"নাম",email:"ইমেইল",phone:"মোবাইল নম্বর",address:"ঠিকানা",shop_name:"দোকানের নাম",shop_description:"দোকানের বিবরণ",vehicle_type:"যানের ধরন",vehicle_number:"যানের নম্বর",approval_status:"অনুমোদনের অবস্থা",commission_rate:"কমিশন হার"};
@@ -152,8 +152,12 @@ async function load(){
  status.textContent="ইতিহাস লোড হচ্ছে...";
  document.getElementById("profilesGrid").replaceChildren();
  if(!token){status.textContent="Admin session পাওয়া যায়নি। Admin Dashboard-এ লগইন করে আবার খুলুন।";return}
- if(!allowed){status.textContent="এই ইতিহাস দেখার অনুমতি আপনার নেই।";return}
  try{
+  const meResponse=await fetch(API_URL+"/api/auth/me",{headers:{Authorization:"Bearer "+token}});
+  const meData=await meResponse.json();
+  if(!meResponse.ok||!meData.success||!meData.user||meData.user.role!=="admin")throw Error(meData.message||"Admin session যাচাই করা যায়নি");
+  adminUser=meData.user;
+  backDashboard.href=adminUser.admin_type==="super_admin"?"admin-dashboard.html":"Additional-Admin-Dashboard.html";
   const response=await fetch(API_URL+"/api/admin/profile-history/"+kind+"?limit=250",{headers:{Authorization:"Bearer "+token}});
   const data=await response.json();
   if(!response.ok||!data.success)throw Error(data.message||"ইতিহাস লোড করা যায়নি");
