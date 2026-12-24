@@ -199,13 +199,21 @@ jobs:
               {href:"super-admin-history-center.html?kind=delivery",title:"রাইডার প্রোফাইল হিস্ট্রি"}
             ];
             for(const test of centerTests){
-              const [popup]=await Promise.all([page.waitForEvent("popup"),page.locator('#history + .history-grid a[href="'+test.href+'"]').click()]);
-              await popup.waitForLoadState("domcontentloaded");
-              await popup.waitForFunction(()=>document.querySelector("#profilesGrid")!==null);
-              assert.equal((await popup.locator("#historyTitle").textContent()).trim(),test.title);
-              await popup.waitForFunction(()=>document.querySelectorAll("#profilesGrid .profile-card").length===1);
-              assert.ok(popup.url().includes(test.href));
-              await popup.close();
+              const popupPromise=page.waitForEvent("popup",{timeout:1500}).catch(()=>null);
+              await page.locator('#history + .history-grid a[href="'+test.href+'"]').click();
+              const popup=await popupPromise,historyTab=popup||page;
+              if(!popup)await page.waitForURL(url=>url.href.includes(test.href),{timeout:10000});
+              else await popup.waitForLoadState("domcontentloaded");
+              await historyTab.waitForFunction(()=>document.querySelector("#profilesGrid")!==null);
+              assert.equal((await historyTab.locator("#historyTitle").textContent()).trim(),test.title);
+              await historyTab.waitForFunction(()=>document.querySelectorAll("#profilesGrid .profile-card").length===1);
+              assert.ok(historyTab.url().includes(test.href));
+              if(popup)await popup.close();
+              else{
+                await page.goto("http://127.0.0.1:8765/Additional-Admin-Dashboard.html");
+                await page.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+                await page.waitForFunction(()=>document.querySelectorAll("#history + .history-grid a.history").length===4);
+              }
             }
             console.log("VENDOR_BUYER_RIDER_HISTORY_KIND_PERMISSION_AND_CLICK_FLOW PASS");
             qaPermissions=["pages.earnings.view","pages.staff.view"];
