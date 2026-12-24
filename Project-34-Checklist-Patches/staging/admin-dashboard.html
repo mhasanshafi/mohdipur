@@ -825,7 +825,7 @@ function setAdminView(isAuthenticated){
  if(logoutButton)logoutButton.style.display="none";
  if(welcome)welcome.style.display=isAuthenticated?"block":"none";
  if(menu)menu.style.display="none";
- if(!isAuthenticated){const home=document.getElementById("adminDashboardHome");if(home)home.style.display="none";showAdminHome();}
+ if(!isAuthenticated){document.getElementById("staffAccessAdminPanel")?.remove();const home=document.getElementById("adminDashboardHome");if(home)home.style.display="none";showAdminHome();}
  else {welcome.style.display="none";renderAdminMenu();showAdminHome();}
 }
 const SUPER_ADMIN_GROUPS=[
@@ -1251,7 +1251,10 @@ document.getElementById("staffAccountCreateForm")?.addEventListener("submit",asy
 /* Employee list loads automatically when its panel is opened; no manual refresh control. */
 
 async function loadStaffAccessAdminPanel(){
- if(!adminToken||!adminProfile)return;
+ if(!adminToken||adminProfile?.admin_type!=="super_admin"){
+  document.getElementById("staffAccessAdminPanel")?.remove();
+  return;
+ }
  let root=document.getElementById("staffAccessAdminPanel");
  if(!root){
   root=document.createElement("section");root.id="staffAccessAdminPanel";root.className="panel";
@@ -1360,7 +1363,8 @@ async function loadAdminWorkspace(){
  // Restore the requested Control panel before waiting for optional data panels.
  applyAdminPermissions();
  restoreRequestedSuperAdminControl();
- await loadStaffAccessAdminPanel();
+ if(adminProfile?.admin_type==="super_admin") await loadStaffAccessAdminPanel();
+ else document.getElementById("staffAccessAdminPanel")?.remove();
  const jobs=[];
  if(can("orders.all.view"))jobs.push(loadOrders());
  if(can("products.view"))jobs.push(loadAdminProducts());
@@ -2045,7 +2049,7 @@ async function performAdminLogout(){
   const tokenToRevoke=adminToken;
   try { if(tokenToRevoke) await fetch(API_URL+"/api/auth/logout",{method:"POST",headers:{"Authorization":"Bearer "+tokenToRevoke}}); }
   catch(error){ console.warn("Server-side admin logout request failed",error); }
-  adminToken="";adminProfile=null;setAdminView(false);applyAdminPermissions();showAdminHome();
+  adminToken="";adminProfile=null;document.getElementById("staffAccessAdminPanel")?.remove();setAdminView(false);applyAdminPermissions();showAdminHome();
   sessionStorage.removeItem("onlinebazar_staging_token");sessionStorage.removeItem("onlinebazar_staging_user");
   window.location.replace("login.html");
 }
