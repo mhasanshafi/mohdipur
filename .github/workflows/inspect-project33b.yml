@@ -59,3 +59,29 @@ jobs:
           git add PROJECT-33B-DIAGNOSTIC.txt
           git commit -m "chore: inspect Project-33B targeted source sections"
           git push
+
+      - name: Capture exact patch contexts
+        shell: python
+        run: |
+          import zipfile, pathlib
+          archive = pathlib.Path("Last-Updated-Project-33B.zip")
+          ranges = {
+              "staging/admin-dashboard.html": [(790,880),(2118,2145)],
+              "staging/Additional-Admin-Dashboard.html": [(1,120),(275,354)],
+              "backend/OnlineBazar-Worker-Phase3.candidate.js": [(85,220),(775,815)]
+          }
+          out=[]
+          with zipfile.ZipFile(archive) as z:
+              for name, spans in ranges.items():
+                  lines=z.read(name).decode("utf-8").splitlines()
+                  for start,end in spans:
+                      out.append(f"===== {name}:{start}-{end} =====")
+                      out.extend(f"{i+1}: {lines[i]}" for i in range(start-1,min(end,len(lines))))
+          pathlib.Path("PROJECT-33B-PATCH-CONTEXT.txt").write_text("\n".join(out),encoding="utf-8")
+      - name: Save exact patch contexts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PROJECT-33B-PATCH-CONTEXT.txt
+          git commit -m "chore: capture exact Project-33B patch contexts"
+          git push
