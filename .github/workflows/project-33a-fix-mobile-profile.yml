@@ -1,0 +1,80 @@
+name: Project-33A Phase 2 mobile profile visibility fix
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-fix-mobile-profile.yml"
+permissions:
+  contents: write
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup canonical dashboard and correct mobile topbar
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re,collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          target="staging/Additional-Admin-Dashboard.html"
+          backup="backups/Additional-Admin-Dashboard-before-phase2-mobile-profile-fix-20261224.html"
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip(): raise SystemExit("Source ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          if target not in entries: raise SystemExit("Canonical dashboard missing")
+          if backup in entries: raise SystemExit("Backup already exists; refusing overwrite")
+          info,raw=entries[target]
+          html=raw.decode("utf-8-sig")
+          hide=".top-actions .profile-btn{display:none}"
+          if html.count(hide)!=1: raise SystemExit("Expected exactly one mobile Profile hide rule; got "+str(html.count(hide)))
+          html=html.replace(hide,"",1)
+          mobile_css="@media(max-width:390px){.topbar{padding:0 8px;gap:4px}.top-left{min-width:0;flex:1;gap:6px}.top-title{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.top-actions{gap:3px;flex:0 0 auto}.top-actions .btn{padding:7px 6px;font-size:10px;white-space:nowrap}.menu-toggle{padding:7px 8px}}"
+          if "/* Phase 2 mobile topbar profile visibility */" in html: raise SystemExit("Mobile profile patch marker already present")
+          if html.count("</style>")!=1: raise SystemExit("Expected exactly one child style block")
+          html=html.replace("</style>","/* Phase 2 mobile topbar profile visibility */"+mobile_css+"</style>",1)
+          entries[backup]=(ZipInfo(backup),raw)
+          entries[target]=(info,html.encode("utf-8"))
+          tmp=archive.with_suffix(".phase2-mobile-profile.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(entry,data) in entries.items(): zout.writestr(entry,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip(): raise SystemExit("Patched ZIP integrity failure")
+              patched=check.read(target).decode("utf-8-sig")
+              if backup not in check.namelist(): raise SystemExit("Pre-change backup missing")
+              if hide in patched: raise SystemExit("Profile hide rule remains")
+              if mobile_css not in patched: raise SystemExit("Mobile layout CSS missing")
+              ids=re.findall(r'\bid=["\']([^"\']+)["\']',patched)
+              dup=[k for k,v in collections.Counter(ids).items() if v>1]
+              if dup: raise SystemExit("Duplicate IDs: "+repr(dup))
+              scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',patched,re.I)
+              Path("/tmp/project33a-child-inline.js").write_text("\n;\n".join(scripts),encoding="utf-8")
+              Path("/tmp/project33a-worker.js").write_bytes(check.read("backend/OnlineBazar-Worker-Phase3.candidate.js"))
+              print("BACKUP_CREATED",backup,"BYTES",len(raw))
+              print("PROFILE_HIDE_RULE_REMOVED","PASS")
+              print("MOBILE_TOPBAR_FIT_RULE_ADDED","PASS")
+              print("DUPLICATE_IDS","PASS")
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+          node --check /tmp/project33a-child-inline.js
+          node --check /tmp/project33a-worker.js
+      - name: Commit corrected Project-33A ZIP on audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Keep Additional Admin profile button visible on mobile"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload corrected Project-33A ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase2-Mobile-Profile-Fix
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
