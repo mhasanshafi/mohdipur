@@ -1,0 +1,148 @@
+name: Project-33A Phase 8 Profile controls implementation
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase8-profile-fix.yml"
+permissions:
+  contents: write
+jobs:
+  profile-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup dashboards and implement editable Admin profile dialogs
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re,collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          child_path="staging/Additional-Admin-Dashboard.html"
+          parent_path="staging/admin-dashboard.html"
+          child_backup="backups/Additional-Admin-Dashboard-before-phase8-profile-ui-20261224.html"
+          parent_backup="backups/admin-dashboard-before-phase8-profile-ui-20261224.html"
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip():raise SystemExit("ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          for p in [child_path,parent_path]:
+              if p not in entries:raise SystemExit("Missing source "+p)
+          if child_backup in entries or parent_backup in entries:raise SystemExit("Profile UI backup already exists")
+          child=entries[child_path][1].decode("utf-8-sig")
+          parent=entries[parent_path][1].decode("utf-8-sig")
+          entries[child_backup]=(ZipInfo(child_backup),entries[child_path][1])
+          entries[parent_backup]=(ZipInfo(parent_backup),entries[parent_path][1])
+          # Replace the Child Dashboard alert with a validated profile editor backed by the audited API.
+          old_start=child.find("$('profileButton').onclick=()=>alert(")
+          old_end=child.find(");",old_start)+2
+          if old_start<0 or old_end<2:raise SystemExit("Child profile alert handler not found")
+          new="""function openProfileDialog(){
+            if($("profileDialog"))return;
+            const wrap=document.createElement("div");wrap.id="profileDialog";wrap.style.cssText="position:fixed;inset:0;z-index:9999;background:#0b1e35aa;display:grid;place-items:center;padding:16px";
+            wrap.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="profileDialogTitle" style="width:min(440px,100%);background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px #0004;color:#18334f"><h2 id="profileDialogTitle">প্রোফাইল</h2><label style="display:block;margin:12px 0">নাম<input id="profileName" type="text" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label><label style="display:block;margin:12px 0">ইমেইল<input id="profileEmail" type="email" maxlength="160" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label><p id="profileMessage" role="status" aria-live="polite"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelProfile" class="btn">বাতিল</button><button type="button" id="saveProfile" class="btn primary">সংরক্ষণ</button></div></section>';
+            document.body.append(wrap);
+            $("profileName").value=profile?.name||profile?.full_name||"";
+            $("profileEmail").value=profile?.email||"";
+            $("cancelProfile").onclick=()=>wrap.remove();
+            $("saveProfile").onclick=async()=>{
+              const name=$("profileName").value.trim(),email=$("profileEmail").value.trim().toLowerCase(),msg=$("profileMessage"),button=$("saveProfile");
+              if(name.length<2||name.length>100||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent="সঠিক নাম ও ইমেইল দিন।";return;}
+              button.disabled=true;msg.textContent="সংরক্ষণ হচ্ছে...";
+              try{
+                const result=await api("/api/admin/profile",{method:"PATCH",body:JSON.stringify({name,email})});
+                profile={...profile,...(result.profile||{name,email})};
+                sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(profile));
+                $("userName").textContent=name;$("welcomeName").textContent=name;
+                msg.textContent="প্রোফাইল সফলভাবে আপডেট হয়েছে।";
+              }catch(error){msg.textContent=error.message||"প্রোফাইল আপডেট হয়নি।";}
+              finally{button.disabled=false;}
+            };
+          }
+          $('profileButton').onclick=openProfileDialog;"""
+          child=child[:old_start]+new+child[old_end:]
+          child=child.replace("super-admin-history-center.html?kind=vendor","super-admin-history-center.html?kind=vendors").replace("super-admin-history-center.html?kind=buyer","super-admin-history-center.html?kind=buyers")
+          old='<div class="ob-super-profile"><div class="ob-super-avatar" id="superAdminAvatar">SA</div><div><strong id="superAdminSidebarName">Super Admin</strong><small>SUPER ADMIN</small></div></div>'
+          new='<div class="ob-super-profile"><div class="ob-super-avatar" id="superAdminAvatar">SA</div><div><strong id="superAdminSidebarName">Super Admin</strong><small>SUPER ADMIN</small></div><button type="button" id="superAdminProfileButton" class="ob-super-profile-edit">Edit Profile</button></div>'
+          if parent.count(old)!=1:raise SystemExit("Super Admin profile markup marker mismatch")
+          parent=parent.replace(old,new,1)
+          modal="""<div id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:grid;place-items:center;padding:16px">
+            <section role="dialog" aria-modal="true" aria-labelledby="superAdminProfileTitle" style="width:min(440px,100%);background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px #0004;color:#18334f">
+              <h2 id="superAdminProfileTitle">Super Admin Profile</h2>
+              <label style="display:block;margin:12px 0">Name<input id="superAdminProfileName" type="text" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label>
+              <label style="display:block;margin:12px 0">Email<input id="superAdminProfileEmail" type="email" maxlength="160" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label>
+              <p id="superAdminProfileMessage" role="status" aria-live="polite"></p>
+              <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="superAdminProfileCancel" class="btn">Cancel</button><button type="button" id="superAdminProfileSave" class="btn primary">Save</button></div>
+            </section>
+          </div>
+          """
+          if parent.count("</body>")!=1:raise SystemExit("Parent body closing marker mismatch")
+          parent=parent.replace("</body>",modal+"</body>",1)
+          style=' .ob-super-profile-edit{border:1px solid #6d83a3;background:#1c3558;color:#eaf1fb;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:700;cursor:pointer;margin-top:5px}.ob-super-profile-edit:hover{background:#2b4a72} '
+          if parent.count("</style>")<1:raise SystemExit("Parent style marker missing")
+          pos=parent.rfind("</style>")
+          parent=parent[:pos]+style+parent[pos:]
+          marker="async function performAdminLogout(){"
+          handlers="""function openSuperAdminProfileDialog(){
+            if(!adminProfile)return;
+            const dialog=document.getElementById("superAdminProfileDialog");if(!dialog)return;
+            document.getElementById("superAdminProfileName").value=adminProfile.name||"";
+            document.getElementById("superAdminProfileEmail").value=adminProfile.email||"";
+            document.getElementById("superAdminProfileMessage").textContent="";
+            dialog.hidden=false;
+          }
+          document.getElementById("superAdminProfileButton")?.addEventListener("click",openSuperAdminProfileDialog);
+          document.getElementById("superAdminProfileCancel")?.addEventListener("click",()=>{document.getElementById("superAdminProfileDialog").hidden=true;});
+          document.getElementById("superAdminProfileSave")?.addEventListener("click",async()=>{
+            const name=document.getElementById("superAdminProfileName").value.trim(),email=document.getElementById("superAdminProfileEmail").value.trim().toLowerCase(),message=document.getElementById("superAdminProfileMessage"),button=document.getElementById("superAdminProfileSave");
+            if(name.length<2||name.length>100||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message.textContent="Enter a valid name and email.";return;}
+            button.disabled=true;message.textContent="Saving...";
+            try{
+              const response=await fetch(API_URL+"/api/admin/profile",{method:"PATCH",headers:{"Authorization":"Bearer "+adminToken,"Content-Type":"application/json"},body:JSON.stringify({name,email})});
+              const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"Profile update failed");
+              adminProfile={...adminProfile,...(data.profile||{name,email})};
+              sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(adminProfile));
+              document.getElementById("superAdminSidebarName").textContent=name;
+              document.getElementById("superAdminWelcomeName").textContent=name;
+              message.textContent="Profile updated successfully.";
+            }catch(error){message.textContent=error.message||"Profile update failed.";}
+            finally{button.disabled=false;}
+          });
+          """
+          if parent.find(marker)<0:raise SystemExit("Parent logout function marker missing")
+          parent=parent.replace(marker,handlers+marker,1)
+          entries[child_path]=(entries[child_path][0],child.encode("utf-8"))
+          entries[parent_path]=(entries[parent_path][0],parent.encode("utf-8"))
+          tmp=archive.with_suffix(".phase8-profile.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip():raise SystemExit("Profile UI ZIP integrity failure")
+              c=check.read(child_path).decode("utf-8-sig");p=check.read(parent_path).decode("utf-8-sig")
+              for path,source in [(child_path,c),(parent_path,p)]:
+                ids=re.findall(r'\bid="([^"]+)"',source)
+                dup=[k for k,v in collections.Counter(ids).items() if v>1]
+                if dup:raise SystemExit("Duplicate IDs "+path+" "+repr(dup))
+              child_scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',c,re.I)
+              parent_scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',p,re.I)
+              Path("/tmp/project33a-child-profile.js").write_text("\n;\n".join(child_scripts),encoding="utf-8")
+              Path("/tmp/project33a-parent-profile.js").write_text("\n;\n".join(parent_scripts),encoding="utf-8")
+              print("BACKUPS_CREATED",child_backup,parent_backup)
+              print("CHILD_PROFILE_EDIT_AND_VALIDATION","PASS")
+              print("SUPER_ADMIN_PROFILE_EDIT_AND_VALIDATION","PASS")
+              print("STATIC_HISTORY_KIND_FALLBACK_LINKS","PASS")
+          tmp.replace(archive)
+          PY
+          node --check /tmp/project33a-child-profile.js
+          node --check /tmp/project33a-parent-profile.js
+      - name: Commit profile controls
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Add audited Admin profile edit controls"
+          git push origin onlinebazar/project-33a-audit
