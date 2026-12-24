@@ -1,0 +1,16 @@
+import {readFileSync} from 'node:fs';
+import {strict as assert} from 'node:assert';
+const html=readFileSync('staging/admin-dashboard.html','utf8');
+const worker=readFileSync('backend/OnlineBazar-Worker-Phase3.candidate.js','utf8');
+for(const [id,label] of [['additionalAdminSidebarLinks','Management sidebar'],['openAdminAccessRequest','Access Request control'],['additionalAdminProfileButton','Profile action'],['additionalAdminLogoutButton','Logout action'],['additionalAdminStaffWorkspace','Staff access/team workspace']]) assert(html.includes(`id="${id}"`),`${label} missing`);
+for(const phrase of ['Admin Dashboard Panel','Management','Welcome to','Admin OnlineBazar','Additional Admin','Staff History','Rider History','Buyer History','Vendor History','Staff Access Requests &amp; Team Assignment','Employee allocation under Manager','Manager Selection','Personnel Selection','Assign Staffs','Assigned Staffs Names','Footer']) assert(html.includes(phrase),`${phrase} missing from PNG layout`);
+assert(!html.includes('additionalAdminApprovedPages'),'No duplicate approved-pages tile area allowed');
+assert(!html.includes('id="additionalAdminLanguageButton"'),'Header must match PNG; no extra language button');
+assert(html.includes('PAGE_ACCESS_ENTRIES.filter(item=>granted.has(item.permission))'),'Sidebar must contain only Super Admin approved permissions');
+assert(html.includes('a.className="additional-sidebar-link"'),'Approved page links must render in sidebar');
+assert(html.includes('additional-logo-placeholder'),'PNG logo placeholder must be retained');
+assert(worker.includes('"staff.access.review","staff.team.assign"'),'granular staff permissions missing');
+assert(worker.includes('return "staff.access.review"'),'staff access review API not protected by dedicated permission');
+assert(worker.includes('return "staff.team.assign"'),'team assignment API not protected by dedicated permission');
+assert(worker.includes('"pages.staff.view": ["staff.access.review", "staff.team.assign"]'),'Staff page grant must not imply broad account-management permission');
+console.log('PASS: PNG-based monochrome layout, permission-only Management sidebar, top Access Request, history cards, staff allocation UI, and granular backend authorization.');
