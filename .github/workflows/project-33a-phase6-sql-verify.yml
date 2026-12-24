@@ -63,6 +63,7 @@ jobs:
           assert "Additional Admin 1" in labels_found
           legacy_rows=db.execute(sqls["legacySql"],(500,)).fetchall()
           assert any(r[7]=="Additional Admin 2" for r in legacy_rows)
+          assert not any(r[7] in ["QA Vendor","QA Buyer","QA Rider"] for r in admin_rows+legacy_rows)
           super_rows=db.execute(sqls["superSql"]).fetchall()
           assert len(super_rows)==1 and super_rows[0][7]=="Super Admin"
           roles=db.execute("SELECT DISTINCT job_role FROM staff_accounts WHERE job_role IS NOT NULL AND TRIM(job_role)<>'' ORDER BY job_role").fetchall()
@@ -71,4 +72,5 @@ jobs:
           print("SUPER_ADMIN_REGISTRATION_PASS")
           print("FUTURE_DESIGNATION_FILTER_SOURCE_PASS")
           print("WORKFORCE_AUDIT_MIGRATION_PASS")
+          print("VENDOR_BUYER_RIDER_EXCLUDED_PASS")
           PY
