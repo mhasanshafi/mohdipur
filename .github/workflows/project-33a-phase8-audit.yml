@@ -1,0 +1,46 @@
+name: Project-33A Phase 8 Dashboard functions audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase8-audit.yml"
+permissions:
+  contents: read
+jobs:
+  phase8-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory dashboard controls, forms, search, filters, profile and session behavior
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re,collections
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          files=["staging/Additional-Admin-Dashboard.html","staging/admin-dashboard.html","staging/super-admin-history-center.html","staging/staff-history.html"]
+          class Scan(HTMLParser):
+            def __init__(self):super().__init__();self.controls=[];self.ids=[];self.forms=[];self.scripts=[];self.active=[]
+            def handle_starttag(self,t,attrs):
+              a=dict(attrs);self.active.append(t)
+              if a.get("id"):self.ids.append(a["id"])
+              if t in ["button","a","input","select","textarea","form"]:
+                self.controls.append((t,a.get("id"),a.get("type"),a.get("href"),a.get("onclick"),a.get("onsubmit"),a.get("name"),a.get("placeholder"),a.get("class")))
+                if t=="form":self.forms.append(a)
+              if t=="script":self.scripts.append(a.get("src","INLINE"))
+            def handle_endtag(self,t):
+              for i in range(len(self.active)-1,-1,-1):
+                if self.active[i]==t:self.active.pop(i);break
+          for path in files:
+            src=z.read(path).decode("utf-8-sig")
+            scan=Scan();scan.feed(src)
+            print("\\nFILE",path,"BYTES",len(src.encode()),"ID_COUNT",len(scan.ids),"DUPLICATE_IDS",[k for k,v in collections.Counter(scan.ids).items() if v>1])
+            print("CONTROLS",scan.controls)
+            print("FORMS",scan.forms)
+            for term in ["search","filter","sort","pagination","pageSize","refresh","reload","profileButton","logout","language","addEventListener","onsubmit","onclick","validate","required","sessionStorage","localStorage"]:
+              hits=[m.start() for m in re.finditer(term,src,re.I)]
+              if hits:
+                print("TERM",term,"COUNT",len(hits))
+                for p in hits[:2]:print("CONTEXT",src[max(0,p-180):p+480].replace(chr(10)," "))
+          PY
