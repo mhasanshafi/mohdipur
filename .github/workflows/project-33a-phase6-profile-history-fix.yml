@@ -1,0 +1,87 @@
+name: Project-33A Phase 6 Admin profile history correction
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-profile-history-fix.yml"
+permissions:
+  contents: write
+jobs:
+  profile-history:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up Worker and route profile changes into unified workforce audit
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          backup="backups/OnlineBazar-Worker-before-phase6-profile-history-20261224.js"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Worker missing or backup already exists")
+          worker=files[path].decode("utf-8-sig")
+          old1="""const before={name:current.name,email:current.email},after={name,email};
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET name=?,email=? WHERE id=?").bind(name,email,Number(actor.sub)),
+              env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,'profile_updated',?,?)").bind(Number(actor.sub),Number(actor.sub),JSON.stringify(before),JSON.stringify(after))
+            ]);"""
+          new1="""const before={name:current.name,email:current.email},after={name,email},label=await getAdminHistoryLabel(actor.sub);
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET name=?,email=? WHERE id=?").bind(name,email,Number(actor.sub)),
+              env.DB.prepare("INSERT INTO workforce_audit_events(actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("admin",Number(actor.sub),label,"admin",Number(actor.sub),label,access.admin_type,"profile_updated",JSON.stringify(before),JSON.stringify(after),JSON.stringify({source:"api/admin/profile"}))
+            ]);"""
+          old2="""const before={name:target.name,email:target.email},after={name,email};
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET name=?,email=? WHERE id=?").bind(name,email,targetId),
+              env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,'profile_updated',?,?)").bind(Number(actor.sub),targetId,JSON.stringify(before),JSON.stringify(after))
+            ]);"""
+          new2="""const before={name:target.name,email:target.email},after={name,email},actorLabel=await getAdminHistoryLabel(actor.sub),subjectLabel=await getAdminHistoryLabel(targetId);
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET name=?,email=? WHERE id=?").bind(name,email,targetId),
+              env.DB.prepare("INSERT INTO workforce_audit_events(actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("admin",Number(actor.sub),actorLabel,"admin",targetId,subjectLabel,"additional_admin","profile_updated",JSON.stringify(before),JSON.stringify(after),JSON.stringify({source:"api/admin/admin-users/:id/profile"}))
+            ]);"""
+          if worker.count(old1)!=1:raise SystemExit("Self profile audit batch marker mismatch")
+          if worker.count(old2)!=1:raise SystemExit("Additional Admin profile audit batch marker mismatch")
+          files[backup]=files[path]
+          worker=worker.replace(old1,new1,1).replace(old2,new2,1)
+          files[path]=worker.encode("utf-8")
+          Path("/tmp/phase6-profile-history-worker.js").write_text(worker,encoding="utf-8")
+          tmp=archive.with_suffix(".phase6-profile-history.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("Updated ZIP integrity failure")
+            updated=z.read(path).decode("utf-8-sig")
+            if updated.count('action:"profile_updated"')<0:raise SystemExit("Profile history writer check failed")
+            if "INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,'profile_updated'" in updated:raise SystemExit("Profile update still writes unsupported admin_audit_log action")
+            if updated.count("INSERT INTO workforce_audit_events(actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json)")<2:raise SystemExit("Both profile history event writers missing")
+            assert backup in z.namelist()
+            print("SUPER_ADMIN_SELF_PROFILE_WORKFORCE_AUDIT_PASS")
+            print("ADDITIONAL_ADMIN_PROFILE_WORKFORCE_AUDIT_PASS")
+            print("NO_UNSUPPORTED_ADMIN_AUDIT_ACTION_PASS")
+            print("WORKER_BACKUP_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase6-profile-history-worker.js
+      - name: Commit Admin profile history correction
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Write Admin profile history to unified workforce audit"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload profile history ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase6-Admin-Profile-History-Fix
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
