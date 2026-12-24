@@ -1,0 +1,63 @@
+name: Project-33A Phase 8 Super Admin profile overlay state fix
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase8-profile-overlay-fix.yml"
+permissions:
+  contents: write
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup and control profile overlay display explicitly
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/admin-dashboard.html"
+          backup="backups/admin-dashboard-before-phase8-profile-overlay-state-20261224.html"
+          with ZipFile(archive,"r") as zin:
+            entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+            if zin.testzip():raise SystemExit("ZIP integrity failure")
+          if path not in entries or backup in entries:raise SystemExit("Parent file missing or backup exists")
+          source=entries[path][1].decode("utf-8-sig")
+          old='id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:grid;'
+          new='id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:none;'
+          if source.count(old)!=1:raise SystemExit("Profile dialog inline display marker mismatch")
+          source=source.replace(old,new,1)
+          old='document.getElementById("superAdminProfileMessage").textContent="";\n            dialog.hidden=false;'
+          new='document.getElementById("superAdminProfileMessage").textContent="";\n            dialog.hidden=false;dialog.style.display="grid";'
+          if source.count(old)!=1:raise SystemExit("Profile open handler marker mismatch")
+          source=source.replace(old,new,1)
+          old='addEventListener("click",()=>{document.getElementById("superAdminProfileDialog").hidden=true;});'
+          new='addEventListener("click",()=>{const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";});'
+          if source.count(old)!=1:raise SystemExit("Profile cancel handler marker mismatch")
+          source=source.replace(old,new,1)
+          entries[backup]=(ZipInfo(backup),entries[path][1])
+          entries[path]=(entries[path][0],source.encode("utf-8"))
+          tmp=archive.with_suffix(".phase8-profile-overlay.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+            for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+            if check.testzip():raise SystemExit("ZIP integrity failure")
+            updated=check.read(path).decode("utf-8-sig")
+            if 'id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:none;' not in updated:raise SystemExit("Hidden dialog default display not none")
+            print("BACKUP_CREATED",backup)
+            print("PROFILE_OVERLAY_DEFAULT_HIDDEN_AND_EXPLICIT_OPEN_CLOSE","PASS")
+          tmp.replace(archive)
+          PY
+      - name: Commit overlay state fix
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Fix Super Admin profile overlay default hidden state"
+          git push origin onlinebazar/project-33a-audit
