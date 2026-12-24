@@ -1,0 +1,35 @@
+name: Inspect Additional Admin exact sections
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Print exact sections
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('Last-Updated-Project-33B.zip') as z:
+              s=z.read('staging/Additional-Admin-Dashboard.html').decode('utf-8')
+          for name,pat in [
+            ('NAV',r'<nav class="nav-group".*?</nav>'),
+            ('APP_CSS',r'\.app\s*\{[^}]*\}'),
+            ('CONTENT_CSS',r'\.content\s*\{[^}]*\}'),
+            ('HISTORY_HTML',r'<div class="section-head" id="history".*?</section>'),
+            ('HISTORY_JS',r'function renderHistory\(\).*?\}\s*async function loadTeam'),
+            ('PAGE_RENDER',r'function renderPages\(\).*?\}\s*function')
+          ]:
+              m=re.search(pat,s,re.S|re.I)
+              print('###',name,'FOUND',bool(m))
+              if m: print(m.group(0)[:12000])
+          print('### HISTORY_VISIBILITY_RULES')
+          for m in re.finditer(r'.{0,180}history-grid.{0,260}',s,re.I|re.S):
+              print(m.group(0)[:700].replace('\n',' '))
+          PY

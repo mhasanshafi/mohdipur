@@ -1,0 +1,31 @@
+name: Inspect Additional Admin history regression
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect history implementation in Project ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, re
+          z=zipfile.ZipFile("Last-Updated-Project-33B.zip")
+          targets=[n for n in z.namelist() if n.lower().endswith("additional-admin-dashboard.html")]
+          print("TARGETS:", targets)
+          for n in targets:
+              s=z.read(n).decode("utf-8","replace")
+              lines=s.splitlines()
+              terms=("history","renderHistory","session-ready","ob-session-ready","staff-history")
+              for i,line in enumerate(lines):
+                  if any(t in line.lower() for t in terms):
+                      lo=max(0,i-3); hi=min(len(lines),i+5)
+                      print(f"--- {n}:{lo+1}-{hi} ---")
+                      for j in range(lo,hi):
+                          print(f"{j+1}: {lines[j][:500]}")
+          print("=== HISTORY INSPECTION END ===")
+          PY
