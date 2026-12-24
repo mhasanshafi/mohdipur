@@ -28,13 +28,6 @@ jobs:
             if zin.testzip():raise SystemExit("ZIP integrity failure")
           if path not in entries or backup in entries:raise SystemExit("Parent file missing or backup exists")
           source=entries[path][1].decode("utf-8-sig")
-          cancel='document.getElementById("superAdminProfileCancel")?.addEventListener("click",()=>{const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";});'
-          if source.count(cancel)!=1:raise SystemExit("Profile cancel listener marker mismatch")
-          source=source.replace(cancel,"",1)
-          start=source.find('document.getElementById("superAdminProfileSave")?.addEventListener("click",async()=>{')
-          end=source.find('          });',start)
-          if start<0 or end<0:raise SystemExit("Profile save listener block markers missing")
-          source=source[:start]+source[end+len("          });"):]
           marker='document.getElementById("superAdminProfileButton")?.addEventListener("click",openSuperAdminProfileDialog);'
           if source.count(marker)!=1:raise SystemExit("Profile button listener marker mismatch")
           delegated="""document.addEventListener("click",async event=>{
