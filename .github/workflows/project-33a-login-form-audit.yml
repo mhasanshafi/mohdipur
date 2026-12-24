@@ -1,0 +1,32 @@
+name: Project-33A Login form readonly behavior audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-login-form-audit.yml"
+permissions:
+  contents: read
+jobs:
+  login-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect login input readonly attributes and unlock handlers
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          paths=[n for n in z.namelist() if n.endswith("/login.html") or n=="login.html"]
+          print("LOGIN_FILES",paths)
+          for path in paths:
+            s=z.read(path).decode("utf-8-sig")
+            print("FILE",path,"BYTES",len(s.encode()))
+            for term in ["id=\"identifier\"","id=\"fullName\"","readonly","removeAttribute('readonly')","removeAttribute(\"readonly\")","readOnly=false","readOnly = false","onfocus","addEventListener('focus'","addEventListener(\"focus\""]:
+              ps=[m.start() for m in re.finditer(re.escape(term),s,re.I)]
+              if ps:
+                print("TERM",term,"COUNT",len(ps))
+                for p in ps[:5]:print("CONTEXT",s[max(0,p-220):p+550].replace(chr(10)," "))
+          PY
