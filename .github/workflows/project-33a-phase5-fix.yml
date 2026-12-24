@@ -1,0 +1,160 @@
+name: Project-33A Phase 5 Access Request corrections
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase5-fix.yml"
+permissions:
+  contents: write
+jobs:
+  phase5:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Backup parent dashboard and Worker, then add request history and audit
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re,collections
+          archive=Path("Last-Updated-Project-33A.zip")
+          parent_path="staging/admin-dashboard.html"
+          worker_path="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          parent_backup="backups/admin-dashboard-before-phase5-access-request-history-20261224.html"
+          worker_backup="backups/OnlineBazar-Worker-Phase3.candidate-before-phase5-access-request-audit-20261224.js"
+          with ZipFile(archive,"r") as zin:
+              if zin.testzip():raise SystemExit("Source ZIP integrity failure")
+              entries={i.filename:(i,zin.read(i.filename)) for i in zin.infolist() if not i.is_dir()}
+          for p in [parent_path,worker_path]:
+              if p not in entries:raise SystemExit("Missing canonical source "+p)
+          for p in [parent_backup,worker_backup]:
+              if p in entries:raise SystemExit("Refusing to overwrite backup "+p)
+          parent=entries[parent_path][1].decode("utf-8-sig")
+          worker=entries[worker_path][1].decode("utf-8-sig")
+          # Add status summary to the dynamically-created Super Admin panel.
+          old='<h3>Additional Admin Access Requests</h3><div id="additionalAdminAccessRequestsList">লোড হচ্ছে...</div>'
+          new='<h3>Additional Admin Access Requests</h3><div id="additionalAdminAccessRequestsSummary" aria-live="polite"></div><div id="additionalAdminAccessRequestsList">লোড হচ্ছে...</div>'
+          if parent.count(old)!=1:raise SystemExit("Super Admin request panel markup marker mismatch")
+          parent=parent.replace(old,new,1)
+          # Render pending, approved and rejected records; action buttons only for pending rows.
+          start=parent.find("async function loadAdditionalAdminAccessRequests(){")
+          end=parent.find("async function reviewAdditionalAdminAccess",start)
+          if start<0 or end<0:raise SystemExit("Parent request loader function markers missing")
+          load_requests="""async function loadAdditionalAdminAccessRequests(){
+            const panel=document.getElementById("additionalAdminAccessPanel");
+            const list=document.getElementById("additionalAdminAccessRequestsList");
+            const summary=document.getElementById("additionalAdminAccessRequestsSummary");
+            if(!panel||!list||adminProfile?.admin_type!=="super_admin")return;
+            panel.style.display="block";list.textContent="লোড হচ্ছে...";
+            try{
+              const r=await fetch(API_URL+"/api/admin/access-requests?status=all",{headers:{Authorization:"Bearer "+adminToken}});
+              const data=await r.json();if(!r.ok||!data.success)throw Error(data.message||"Additional Admin Request লোড হয়নি");
+              const requests=Array.isArray(data.requests)?data.requests:[];
+              const counts={pending:0,approved:0,rejected:0};
+              for(const req of requests)if(Object.hasOwn(counts,req.status))counts[req.status]++;
+              if(summary)summary.textContent="অপেক্ষমাণ "+counts.pending+" · অনুমোদিত "+counts.approved+" · প্রত্যাখ্যাত "+counts.rejected;
+              list.replaceChildren();
+              if(!requests.length){list.textContent="কোনো Additional Admin Access Request পাওয়া যায়নি।";return;}
+              requests.forEach(req=>{
+                const card=document.createElement("article");card.className="order-card";
+                const h=document.createElement("h3");h.textContent=(req.name||"Additional Admin")+" · @"+(req.username||"");
+                const p=document.createElement("p");p.textContent=(req.email||"")+" · Request #"+req.id+" · "+(req.created_at||"");
+                let requested=[];try{requested=JSON.parse(req.requested_permissions_json||"[]")}catch{}
+                const detail=document.createElement("p");detail.textContent="Requested permissions: "+(requested.length?requested.join(", "):"—");
+                const state=document.createElement("p");
+                const labels={pending:"অপেক্ষমাণ",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত"};
+                state.textContent="অবস্থা: "+(labels[req.status]||req.status)+(req.reviewed_by_name?" · পর্যালোচক: "+req.reviewed_by_name:"")+(req.reviewed_at?" · "+req.reviewed_at:"");
+                card.append(h,p,detail,state);
+                if(req.status==="pending"){
+                  const choices=document.createElement("div");choices.className="permission-grid";
+                  requested.forEach(key=>{
+                    const label=document.createElement("label"),cb=document.createElement("input"),span=document.createElement("span");
+                    cb.type="checkbox";cb.checked=true;cb.value=key;span.textContent=key;label.append(cb,span);choices.append(label);
+                  });
+                  const approve=document.createElement("button");approve.type="button";approve.textContent="নির্বাচিত Access অনুমোদন";
+                  approve.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"approved",[...choices.querySelectorAll("input:checked")].map(x=>x.value)));
+                  const reject=document.createElement("button");reject.type="button";reject.textContent="Request প্রত্যাখ্যান";reject.style.background="#a83232";
+                  reject.addEventListener("click",()=>reviewAdditionalAdminAccess(req.id,"rejected",[]));
+                  card.append(choices,approve,reject);
+                }
+                list.append(card);
+              });
+            }catch(e){if(summary)summary.textContent="";list.textContent=e.message;}
+          }
+          """
+          parent=parent[:start]+load_requests+parent[end:]
+          # GET supports all states but remains backward-compatible with the pending default.
+          route='if(url.pathname==="/api/admin/access-requests"&&request.method==="GET"){'
+          pos=worker.find(route)
+          if pos<0:raise SystemExit("Access request GET route missing")
+          route_end=worker.find('const adminAccessRequestMatch=url.pathname.match',pos)
+          if route_end<0:raise SystemExit("Access request PATCH boundary missing")
+          new_route="""if(url.pathname==="/api/admin/access-requests"&&request.method==="GET"){
+            const actor=await readAuthToken();if(!actor||!(await isSuperAdmin()))return json({success:false,message:"শুধু Super Admin Access Request দেখতে পারবেন"},403);
+            const filter=String(url.searchParams.get("status")||"pending");
+            if(!["pending","approved","rejected","all"].includes(filter))return json({success:false,message:"Invalid request status filter"},400);
+            const select="SELECT r.id,r.requester_admin_id,r.parent_super_admin_id,r.requested_permissions_json,r.status,r.created_at,r.reviewed_by,r.reviewed_at,u.name,u.email,aa.username,reviewer.name AS reviewed_by_name FROM admin_access_requests r JOIN users u ON u.id=r.requester_admin_id LEFT JOIN admin_accounts aa ON aa.user_id=u.id LEFT JOIN users reviewer ON reviewer.id=r.reviewed_by WHERE r.parent_super_admin_id=?";
+            const rows=filter==="all"
+              ?await env.DB.prepare(select+" ORDER BY r.created_at DESC,r.id DESC LIMIT 100").bind(Number(actor.sub)).all()
+              :await env.DB.prepare(select+" AND r.status=? ORDER BY r.created_at DESC,r.id DESC LIMIT 100").bind(Number(actor.sub),filter).all();
+            return json({success:true,requests:rows.results||[]});
+          }
+          """
+          worker=worker[:pos]+new_route+worker[route_end:]
+          # Record request decision in the same D1 batch as status and permission updates.
+          old='const statements=[env.DB.prepare("UPDATE admin_access_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status=\\'pending\\'").bind(status,Number(actor.sub),id)];'
+          new='''const auditBefore={request_id:id,status:"pending",requested_permissions:requested};
+          const auditAfter={request_id:id,status,granted_permissions:chosen,reviewed_by:Number(actor.sub)};
+          const auditAction=status==="approved"?"additional_admin_access_request_approved":"additional_admin_access_request_rejected";
+          const statements=[
+            env.DB.prepare("UPDATE admin_access_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,Number(actor.sub),id),
+            env.DB.prepare("INSERT INTO admin_audit_log(performed_by,target_user_id,action,before_json,after_json) VALUES(?,?,?,?,?)").bind(Number(actor.sub),Number(req.requester_admin_id),auditAction,JSON.stringify(auditBefore),JSON.stringify(auditAfter))
+          ];'''
+          if worker.count(old)!=1:raise SystemExit("Access request audit insert marker mismatch")
+          worker=worker.replace(old,new,1)
+          entries[parent_backup]=(ZipInfo(parent_backup),entries[parent_path][1])
+          entries[worker_backup]=(ZipInfo(worker_backup),entries[worker_path][1])
+          entries[parent_path]=(entries[parent_path][0],parent.encode("utf-8"))
+          entries[worker_path]=(entries[worker_path][0],worker.encode("utf-8"))
+          tmp=archive.with_suffix(".phase5-access.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as zout:
+              for name,(info,data) in entries.items():zout.writestr(info,data)
+          with ZipFile(tmp,"r") as check:
+              if check.testzip():raise SystemExit("Patched ZIP integrity failure")
+              p=check.read(parent_path).decode("utf-8-sig");w=check.read(worker_path).decode("utf-8-sig")
+              if parent_backup not in check.namelist() or worker_backup not in check.namelist():raise SystemExit("Phase 5 backup missing")
+              if "status=all" not in p or "additionalAdminAccessRequestsSummary" not in p:raise SystemExit("Parent request history UI missing")
+              if "additional_admin_access_request_approved" not in w or "reviewed_by_name" not in w:raise SystemExit("Request audit history backend missing")
+              ids=re.findall(r'\\bid=["\\']([^"\\']+)["\\']',p)
+              dup=[k for k,v in collections.Counter(ids).items() if v>1]
+              if dup:raise SystemExit("Duplicate Parent IDs "+repr(dup))
+              scripts=re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',p,re.I)
+              Path("/tmp/project33a-phase5-parent.js").write_text("\\n;\\n".join(scripts),encoding="utf-8")
+              Path("/tmp/project33a-phase5-worker.js").write_text(w,encoding="utf-8")
+              print("BACKUP_CREATED",parent_backup,worker_backup)
+              print("PARENT_PENDING_APPROVED_REJECTED_UI","PASS")
+              print("REQUEST_DECISION_ADMIN_AUDIT_LOG","PASS")
+              print("DUPLICATE_PARENT_IDS","PASS")
+          tmp.replace(archive)
+          print("ZIP_INTEGRITY","PASS","FILE_COUNT",len(entries))
+          PY
+          node --check /tmp/project33a-phase5-parent.js
+          node --check /tmp/project33a-phase5-worker.js
+      - name: Commit Phase 5 corrections on audit branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Complete Additional Admin access request history and audit"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload corrected Project-33A ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase5-Access-Request-History
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
