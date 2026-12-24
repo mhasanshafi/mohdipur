@@ -1,0 +1,51 @@
+name: Project-33A Phase 6 full staging snapshot migration validation
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-full-db-verify.yml"
+      - "Last-Updated-Project-33A.zip"
+permissions:
+  contents: read
+jobs:
+  full-db-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply workforce migration to bundled staging snapshot
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sqlite3,zipfile
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip():raise SystemExit("ZIP integrity failure")
+          backup=z.read("backups/before-vendor-deploy/onlinebazar-staging-before-vendor.sql").decode("utf-8-sig","replace")
+          migration=z.read("migrations/staging/0029_workforce_audit_events.sql").decode("utf-8-sig","replace")
+          db=sqlite3.connect(":memory:")
+          db.execute("PRAGMA foreign_keys=ON")
+          try:
+            db.executescript(backup)
+          except Exception as e:
+            raise SystemExit("Staging snapshot did not load: "+str(e))
+          for table in ["staff_accounts","staff_team_assignments","staff_access_requests","staff_access_grants","admin_access","admin_audit_log","admin_audit_logs","auth_sessions","staff_auth_sessions","staff_account_audit_events"]:
+            row=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone()
+            if not row:raise SystemExit("Required existing staging table missing: "+table)
+            print("EXISTING_TABLE_PASS",table)
+          db.executescript(migration)
+          cols=[r[1] for r in db.execute("PRAGMA table_info(workforce_audit_events)")]
+          expected=["id","actor_type","actor_id","actor_label","subject_type","subject_id","subject_label","subject_role","action","before_json","after_json","metadata_json","occurred_at"]
+          if cols!=expected:raise SystemExit("Unexpected workforce audit columns: "+repr(cols))
+          idx=[r[1] for r in db.execute("PRAGMA index_list(workforce_audit_events)")]
+          if not any("subject_time" in x for x in idx) or not any("action_time" in x for x in idx):
+            raise SystemExit("Workforce audit indexes missing: "+repr(idx))
+          db.execute("INSERT INTO workforce_audit_events(actor_type,actor_label,subject_type,subject_label,action) VALUES('system','System','staff','QA Staff','schema_test')")
+          count=db.execute("SELECT COUNT(*) FROM workforce_audit_events WHERE action='schema_test'").fetchone()[0]
+          if count!=1:raise SystemExit("Audit event insert/read failed")
+          violations=db.execute("PRAGMA foreign_key_check").fetchall()
+          if violations:raise SystemExit("Foreign key violations in staging snapshot: "+repr(violations[:10]))
+          print("MIGRATION_0029_APPLIES_TO_FULL_STAGING_SNAPSHOT_PASS")
+          print("WORKFORCE_AUDIT_COLUMNS_AND_INDEXES_PASS")
+          print("WORKFORCE_AUDIT_INSERT_READ_PASS")
+          print("FOREIGN_KEY_CHECK_PASS")
+          PY
