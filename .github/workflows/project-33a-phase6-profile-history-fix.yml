@@ -1,4 +1,4 @@
-name: Project-33A Phase 6 Admin profile history correction
+name: Project-33A Phase 6 Admin profile history correction (serialized retry)
 on:
   push:
     branches:
