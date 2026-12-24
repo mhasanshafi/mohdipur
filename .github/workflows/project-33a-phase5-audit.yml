@@ -1,0 +1,37 @@
+name: Project-33A Phase 5 Access Request audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase5-audit.yml"
+permissions:
+  contents: read
+jobs:
+  access-request-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect Additional Admin and Super Admin request flow
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          child=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
+          parent=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          for source_name,source,terms in [
+            ("CHILD",child,["showAccessDialog","requestAccess","/api/admin/access-requests","requested_permissions","duplicate"]),
+            ("PARENT",parent,["access-requests","accessRequest","approveAccess","rejectAccess","/api/admin/access-requests","additional_admin"]),
+            ("WORKER",worker,["/api/admin/access-requests","admin_access_requests","additional_admin_access_request","admin_audit_log"])
+          ]:
+            for term in terms:
+              positions=[m.start() for m in re.finditer(re.escape(term),source,re.I)]
+              print("SOURCE_TERM",source_name,term,"COUNT",len(positions))
+              for pos in positions[-3:]:
+                print("SOURCE_CONTEXT",source_name,term,source[max(0,pos-350):pos+2800].replace(chr(10)," "))
+          for p in [n for n in z.namelist() if n.endswith(".sql") and ("0023" in n or "access" in n.lower())]:
+            raw=z.read(p).decode("utf-8-sig","replace")
+            print("ACCESS_SQL",p,raw[:8000].replace(chr(10)," "))
+          PY
