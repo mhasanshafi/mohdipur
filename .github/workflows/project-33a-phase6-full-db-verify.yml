@@ -1,4 +1,4 @@
-name: Project-33A Phase 6 full staging snapshot migration validation
+name: Project-33A Phase 6 full staging snapshot migration validation — Final validation
 on:
   push:
     branches:
