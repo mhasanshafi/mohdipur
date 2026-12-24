@@ -1,0 +1,46 @@
+name: Inspect Project-33B source for targeted fixes
+on:
+  push:
+    branches:
+      - fix/additional-admin-permissions-layout
+    paths:
+      - ".github/workflows/inspect-project33b.yml"
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capture exact patch contexts
+        shell: python
+        run: |
+          import zipfile, pathlib, re
+          archive=pathlib.Path("Last-Updated-Project-33B.zip")
+          ranges={
+            "staging/admin-dashboard.html":[(790,900),(2118,2145)],
+            "staging/Additional-Admin-Dashboard.html":[(1,120),(275,354)],
+            "backend/OnlineBazar-Worker-Phase3.candidate.js":[(85,220),(775,815)]
+          }
+          out=[]
+          with zipfile.ZipFile(archive) as z:
+            for name,spans in ranges.items():
+              lines=z.read(name).decode("utf-8").splitlines()
+              for start,end in spans:
+                out.append(f"===== {name}:{start}-{end} =====")
+                out.extend(f"{i+1}: {lines[i]}" for i in range(start-1,min(end,len(lines))))
+            worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8")
+            m=re.search(r"const ADMIN_PERMISSION_KEYS = \[(.*?)\];",worker,re.S)
+            if m:
+              keys=re.findall(r'"([^"]+)"',m.group(1))
+              out.append("===== PERMISSION KEY AUDIT =====")
+              out.append(f"worker_permission_count={len(keys)}")
+              out.append("\\n".join(keys))
+          pathlib.Path("PROJECT-33B-PATCH-CONTEXT.txt").write_text("\\n".join(out),encoding="utf-8")
+      - name: Commit patch contexts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PROJECT-33B-PATCH-CONTEXT.txt
+          git commit -m "chore: capture exact Project-33B patch contexts"
+          git push
