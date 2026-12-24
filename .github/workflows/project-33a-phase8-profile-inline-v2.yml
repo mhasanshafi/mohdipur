@@ -29,8 +29,8 @@ jobs:
             if zin.testzip():raise SystemExit("ZIP integrity failure")
           if path not in entries or backup in entries:raise SystemExit("Parent source missing or backup exists")
           source=entries[path][1].decode("utf-8-sig")
-          source=source.replace('onclick="closeSuperAdminProfileDialog()"','onclick="event.stopPropagation();closeSuperAdminProfileDialog()"')
-          source=source.replace('onclick="saveSuperAdminProfile()"','onclick="event.stopPropagation();saveSuperAdminProfile()"')
+          source=source.replace('id="superAdminProfileCancel" class="btn"','id="superAdminProfileCancel" class="btn" onclick="event.stopPropagation();closeSuperAdminProfileDialog()"')
+          source=source.replace('id="superAdminProfileSave" class="btn primary"','id="superAdminProfileSave" class="btn primary" onclick="event.stopPropagation();saveSuperAdminProfile()"')
           profile_script="""<script>
           window.closeSuperAdminProfileDialog=function(){
             const dialog=document.getElementById("superAdminProfileDialog");
@@ -58,7 +58,7 @@ jobs:
             pos=source.rfind("</body>")
             if pos<0:raise SystemExit("Parent body insertion marker missing")
             source=source[:pos]+profile_script+source[pos:]
-          if 'onclick="saveSuperAdminProfile()"' not in source:raise SystemExit("Save button inline action missing")
+          if 'onclick="event.stopPropagation();saveSuperAdminProfile()"' not in source:raise SystemExit("Save button inline action missing")
           if "window.saveSuperAdminProfile=async function()" not in source:raise SystemExit("Profile save function missing")
           entries[backup]=(ZipInfo(backup),entries[path][1])
           entries[path]=(entries[path][0],source.encode("utf-8"))
