@@ -21,6 +21,9 @@ jobs:
           child=z.read("staging/Additional-Admin-Dashboard.html").decode("utf-8-sig")
           parent=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
           worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          for term in ['id="additionalAdminAccessPanel"','id="additionalAdminAccessRequestsList"','loadAdditionalAdminAccessRequests()','additionalAdminAccessPanel']:
+            pos=parent.find(term)
+            print("PARENT_ACCESS_MARKUP",term,parent[max(0,pos-600):pos+3200].replace(chr(10)," ") if pos>=0 else "NOT FOUND")
           for source_name,source,terms in [
             ("CHILD",child,["showAccessDialog","requestAccess","/api/admin/access-requests","requested_permissions","duplicate"]),
             ("PARENT",parent,["access-requests","accessRequest","approveAccess","rejectAccess","/api/admin/access-requests","additional_admin"]),
