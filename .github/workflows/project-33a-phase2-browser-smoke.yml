@@ -423,8 +423,12 @@ jobs:
             assert.equal(parentProfileUpdates.length,0);
             await parentPage.locator("#superAdminProfileName").fill("QA Updated Super Admin");
             await parentPage.locator("#superAdminProfileEmail").fill("qa-updated-super@example.test");
+            assert.equal(await parentPage.evaluate(()=>typeof window.saveSuperAdminProfile),"function");
+            assert.match(await parentPage.locator("#superAdminProfileSave").getAttribute("onclick"),/saveSuperAdminProfile/);
             await parentPage.locator("#superAdminProfileSave").click();
-            await parentPage.waitForFunction(()=>document.querySelector("#superAdminProfileMessage")?.textContent.includes("Profile updated successfully"));
+            await parentPage.waitForFunction(()=>document.querySelector("#superAdminProfileMessage")?.textContent.trim().length>0,{timeout:6000});
+            console.log("PARENT_PROFILE_DEBUG",await parentPage.locator("#superAdminProfileMessage").textContent(),parentProfileUpdates);
+            assert.match(await parentPage.locator("#superAdminProfileMessage").innerText(),/Profile updated successfully/);
             assert.deepEqual(parentProfileUpdates,[{name:"QA Updated Super Admin",email:"qa-updated-super@example.test"}]);
             assert.equal(await parentPage.locator("#superAdminWelcomeName").innerText(),"QA Updated Super Admin");
             await parentPage.locator("#superAdminProfileCancel").click();
