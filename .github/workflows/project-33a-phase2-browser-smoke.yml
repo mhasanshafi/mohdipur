@@ -355,6 +355,54 @@ jobs:
             console.log("SUPER_ADMIN_ACCESS_REQUEST_APPROVE_REJECT_HISTORY PASS");
             await parentPage.close();
 
+            const historyPage=await browser.newPage();
+            await historyPage.addInitScript(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-SUPER-TOKEN"));
+            const historyRows=[
+              {id:1,source:"staff_account_audit_events",actor_type:"admin",actor_id:1,actor_label:"Super Admin",subject_type:"staff",subject_id:11,subject_label:"QA HR Manager",subject_role:"hr_manager",action:"created",before_json:null,after_json:'{"account_status":"active"}',occurred_at:"2026-12-24 08:00:00",status:"active"},
+              {id:2,source:"staff_account_audit_events",actor_type:"admin",actor_id:2,actor_label:"Additional Admin 1",subject_type:"staff",subject_id:12,subject_label:"QA Security Officer",subject_role:"assistant_security_officer",action:"profile_updated",before_json:'{"job_role":"staff"}',after_json:'{"job_role":"assistant_security_officer"}',occurred_at:"2026-12-24 08:10:00",status:"active"},
+              {id:3,source:"workforce",actor_type:"staff",actor_id:12,actor_label:"QA Security Officer",subject_type:"staff",subject_id:12,subject_label:"QA Security Officer",subject_role:"assistant_security_officer",action:"login",before_json:null,after_json:null,occurred_at:"2026-12-24 08:20:00",status:"active"},
+              {id:4,source:"workforce",actor_type:"staff",actor_id:12,actor_label:"QA Security Officer",subject_type:"staff",subject_id:12,subject_label:"QA Security Officer",subject_role:"assistant_security_officer",action:"logout",before_json:null,after_json:null,occurred_at:"2026-12-24 08:30:00",status:"logged_out"},
+              {id:5,source:"workforce",actor_type:"admin",actor_id:1,actor_label:"Super Admin",subject_type:"staff",subject_id:13,subject_label:"QA Disabled Staff",subject_role:"staff",action:"status_changed",before_json:'{"account_status":"active"}',after_json:'{"account_status":"disabled"}',occurred_at:"2026-12-24 08:40:00",status:"disabled"},
+              {id:6,source:"workforce",actor_type:"admin",actor_id:1,actor_label:"Super Admin",subject_type:"staff",subject_id:13,subject_label:"QA Disabled Staff",subject_role:"staff",action:"team_assignment_created",before_json:null,after_json:'{"manager_name":"QA Manager"}',occurred_at:"2026-12-24 08:50:00",status:"assigned"},
+              {id:7,source:"workforce",actor_type:"admin",actor_id:1,actor_label:"Super Admin",subject_type:"staff",subject_id:13,subject_label:"QA Disabled Staff",subject_role:"staff",action:"team_assignment_removed",before_json:'{"manager_name":"QA Manager"}',after_json:null,occurred_at:"2026-12-24 09:00:00",status:"unassigned"},
+              {id:8,source:"admin_registration",actor_type:"system",actor_id:null,actor_label:"System",subject_type:"admin",subject_id:1,subject_label:"Super Admin",subject_role:"super_admin",action:"registered",before_json:null,after_json:'{"admin_type":"super_admin"}',occurred_at:"2026-12-23 08:00:00",status:"active"},
+              {id:9,source:"workforce",actor_type:"admin",actor_id:2,actor_label:"Additional Admin 1",subject_type:"admin",subject_id:2,subject_label:"Additional Admin 1",subject_role:"additional_admin",action:"login",before_json:null,after_json:null,occurred_at:"2026-12-24 09:10:00",status:"active"},
+              {id:10,source:"admin_audit_log",actor_type:"admin",actor_id:1,actor_label:"Super Admin",subject_type:"admin",subject_id:3,subject_label:"Additional Admin 2",subject_role:"additional_admin",action:"permissions_updated",before_json:'{"permissions":[]}',after_json:'{"permissions":["pages.staff.view"]}',occurred_at:"2026-12-22 08:00:00",status:"active"}
+            ];
+            await historyPage.route("**/*",async route=>{
+              const req=route.request(),u=new URL(req.url());
+              if(u.hostname!=="royal-cloud-1518.mhasanshafi700.workers.dev"){await route.continue();return;}
+              const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS","content-type":"application/json"};
+              if(req.method()==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+              let data={success:true};
+              if(u.pathname==="/api/auth/me"){data={success:true,user:{id:1,name:"QA Super Admin",role:"admin",admin_type:"super_admin"}};}
+              else if(u.pathname==="/api/admin/staff-history"){data={success:true,history:historyRows,roles:["hr_manager","assistant_security_officer","staff"],admin_roles:["Super Admin","Additional Admin"]};}
+              await route.fulfill({status:200,headers,body:JSON.stringify(data)});
+            });
+            await historyPage.goto("http://127.0.0.1:8765/staff-history.html");
+            await historyPage.waitForFunction(()=>document.querySelectorAll("#historyRows tr").length===10);
+            assert.equal(await historyPage.locator("#historyRows tr").count(),10);
+            const roleOptions=await historyPage.locator("#roleFilter option").evaluateAll(os=>os.map(o=>o.value));
+            assert.ok(roleOptions.includes("assistant_security_officer"),"future designation must appear in Role filter");
+            assert.ok(roleOptions.includes("Super Admin")&&roleOptions.includes("Additional Admin"));
+            const allHistoryText=await historyPage.locator("#historyRows").innerText();
+            assert.ok(allHistoryText.includes("Additional Admin 1")&&allHistoryText.includes("Additional Admin 2"));
+            assert.ok(!/Vendor|Buyer|Rider/.test(allHistoryText),"Vendor/Buyer/Rider records must remain outside Staff History");
+            await historyPage.locator("#roleFilter").selectOption("assistant_security_officer");
+            assert.equal(await historyPage.locator("#historyRows tr").count(),2);
+            await historyPage.locator("#roleFilter").selectOption("");
+            await historyPage.locator("#statusFilter").selectOption("disabled");
+            assert.equal(await historyPage.locator("#historyRows tr").count(),1);
+            await historyPage.locator("#statusFilter").selectOption("");
+            await historyPage.locator("#fromDate").fill("2026-12-24");
+            await historyPage.locator("#toDate").fill("2026-12-24");
+            assert.equal(await historyPage.locator("#historyRows tr").count(),7);
+            assert.equal(new URL(await historyPage.locator("#backDashboard").getAttribute("href"),"http://127.0.0.1:8765").pathname.split("/").pop(),"admin-dashboard.html");
+            await historyPage.locator("#languageToggle").click();
+            assert.equal((await historyPage.locator("h1").textContent()).trim(),"Staff & Admin History");
+            console.log("STAFF_HISTORY_DYNAMIC_ROLES_DATE_STATUS_ADMIN_IDENTITIES_SCOPE PASS");
+            await historyPage.close();
+
             const framePage=await browser.newPage();
             await framePage.goto("http://127.0.0.1:8765/iframe-test-harness.html");
             await framePage.waitForFunction(()=>{const f=document.querySelector("iframe");return f&&f.style.height!=="1000px"});
