@@ -32,6 +32,11 @@ jobs:
             def handle_endtag(self,t):
               for i in range(len(self.active)-1,-1,-1):
                 if self.active[i]==t:self.active.pop(i);break
+          for term in ["ob-super-profile","superAdminLogoutButton","adminProfile","profileButton","function openAdminProfile","function showProfile","/api/admin/profile"]:
+            positions=[m.start() for m in re.finditer(re.escape(term),z.read("staging/admin-dashboard.html").decode("utf-8-sig"),re.I)]
+            print("PARENT_PROFILE_TERM",term,"COUNT",len(positions))
+            source=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
+            for pos in positions[:4]:print("PARENT_PROFILE_CONTEXT",term,source[max(0,pos-350):pos+900].replace(chr(10)," "))
           for path in files:
             src=z.read(path).decode("utf-8-sig")
             scan=Scan();scan.feed(src)
