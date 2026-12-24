@@ -5,6 +5,7 @@ on:
       - onlinebazar/project-33a-audit
     paths:
       - ".github/workflows/project-33a-phase8-audit.yml"
+      - "Last-Updated-Project-33A.zip"
 permissions:
   contents: read
 jobs:
@@ -32,7 +33,6 @@ jobs:
             def handle_endtag(self,t):
               for i in range(len(self.active)-1,-1,-1):
                 if self.active[i]==t:self.active.pop(i);break
-          for term in ["ob-super-profile","superAdminLogoutButton","adminProfile","profileButton","function openAdminProfile","function showProfile","/api/admin/profile"]:
           for term in ['class="ob-super-profile"','id="superAdminWelcomeName"','function performAdminLogout','const adminToken','async function adminApi','function api(']:
             source=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
             positions=[m.start() for m in re.finditer(re.escape(term),source)]
