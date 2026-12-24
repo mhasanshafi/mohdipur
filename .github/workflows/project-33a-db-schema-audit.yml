@@ -1,0 +1,46 @@
+name: Project-33A Phase 1 database schema evidence audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-db-schema-audit.yml"
+      - "Last-Updated-Project-33A.zip"
+permissions:
+  contents: read
+jobs:
+  db-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Search all SQL sources and Worker DDL for checklist tables
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip():raise SystemExit("ZIP integrity failure")
+          names=z.namelist()
+          sqls={n:z.read(n).decode("utf-8-sig","replace") for n in names if n.lower().endswith(".sql")}
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig","replace")
+          tables=["staff_accounts","staff_team_assignments","staff_access_requests","staff_access_grants","admin_access_requests","admin_access","auth_sessions","staff_auth_sessions","staff_account_audit_events","admin_audit_log","admin_audit_logs","workforce_audit_events"]
+          print("SQL_FILES",sorted(sqls))
+          for table in tables:
+            found=[]
+            pattern=re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"']?"+re.escape(table)+r"[\"']?\s*\(",re.I)
+            for name,source in sqls.items():
+              m=pattern.search(source)
+              if m:
+                end=source.find(");",m.start())
+                found.append((name,source[m.start():end+2 if end>=0 else m.start()+2500]))
+            wm=pattern.search(worker)
+            if wm:
+              end=worker.find(");",wm.start())
+              found.append(("backend/OnlineBazar-Worker-Phase3.candidate.js",worker[wm.start():end+2 if end>=0 else wm.start()+2500]))
+            print("\nTABLE",table,"DDL_COUNT",len(found))
+            for name,ddl in found:print("DDL_SOURCE",name,"\n",ddl[:4500])
+            if not found:print("SCHEMA_MISSING_FROM_BUNDLED_SQL_AND_WORKER",table)
+          print("\nMIGRATION_SEQUENCE")
+          for name in sorted(sqls):
+            if "migrations/" in name:print(name)
+          PY
