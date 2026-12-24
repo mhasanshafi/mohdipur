@@ -1,0 +1,43 @@
+name: Project-33A Phase 10 Homepage to Login flow inspection
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase10-entryflow-audit.yml"
+      - "Last-Updated-Project-33A.zip"
+permissions:
+  contents: read
+jobs:
+  inspect-entryflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect homepage links and login form/API redirect
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          if z.testzip():raise SystemExit("ZIP integrity failure")
+          names=set(z.namelist())
+          for p in ["staging/index.html","staging/login.html","staging/admin-dashboard.html","staging/Additional-Admin-Dashboard.html"]:
+            print("FILE_PRESENT",p,p in names)
+          for p in ["staging/index.html","staging/login.html"]:
+            if p not in names:continue
+            s=z.read(p).decode("utf-8-sig","replace")
+            class P(HTMLParser):
+              def __init__(self):super().__init__();self.items=[]
+              def handle_starttag(self,t,a):
+                d=dict(a)
+                if t in ["a","button","form","input","select","textarea"]:
+                  self.items.append((t,d.get("id"),d.get("name"),d.get("type"),d.get("href"),d.get("action"),d.get("placeholder"),d.get("required")))
+            parser=P();parser.feed(s)
+            print("\nENTRY_CONTROLS",p,parser.items)
+            for term in ["/api/auth/login","/api/auth/me","admin-dashboard.html","Additional-Admin-Dashboard.html","login.html","location.href","location.replace","window.location"]:
+              hits=[m.start() for m in re.finditer(re.escape(term),s,re.I)]
+              if hits:
+                print("ENTRY_TERM",p,term,"COUNT",len(hits))
+                for pos in hits[:4]:print(s[max(0,pos-220):pos+600].replace(chr(10)," ")[:850])
+          PY
