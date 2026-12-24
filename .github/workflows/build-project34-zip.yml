@@ -1,0 +1,58 @@
+name: Build Project-34 Updated ZIP
+on:
+  push:
+    branches:
+      - onlinebazar-project34-staff-history-fix-20261225
+    paths:
+      - .github/workflows/build-project34-zip.yml
+      - Project-34-Checklist-Patches/**
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout patch branch
+        uses: actions/checkout@v4
+        with:
+          ref: onlinebazar-project34-staff-history-fix-20261225
+      - name: Verify canonical baseline archive
+        shell: bash
+        run: |
+          test -f "Project-34-Updated-3-History-Fixed-Default.zip"
+          echo "Baseline archive present"
+      - name: Extract and apply the five complete replacement files
+        shell: bash
+        run: |
+          mkdir -p build/project
+          unzip -q "Project-34-Updated-3-History-Fixed-Default.zip" -d build/project
+          test -d build/project/staging
+          test -d build/project/backend
+          cp "Project-34-Checklist-Patches/staging/staff-history.html" "build/project/staging/staff-history.html"
+          cp "Project-34-Checklist-Patches/staging/super-admin-history-center.html" "build/project/staging/super-admin-history-center.html"
+          cp "Project-34-Checklist-Patches/staging/Additional-Admin-Dashboard.html" "build/project/staging/Additional-Admin-Dashboard.html"
+          cp "Project-34-Checklist-Patches/staging/admin-dashboard.html" "build/project/staging/admin-dashboard.html"
+          cp "Project-34-Checklist-Patches/backend/OnlineBazar-Worker-Phase3.candidate.js" "build/project/backend/OnlineBazar-Worker-Phase3.candidate.js"
+          test -s "build/project/staging/staff-history.html"
+          test -s "build/project/staging/super-admin-history-center.html"
+          test -s "build/project/staging/Additional-Admin-Dashboard.html"
+          test -s "build/project/staging/admin-dashboard.html"
+          test -s "build/project/backend/OnlineBazar-Worker-Phase3.candidate.js"
+      - name: Package complete project ZIP
+        shell: bash
+        run: |
+          cd build/project
+          zip -qr ../../Project-34-Checklist-Updated.zip .
+          cd ../..
+          unzip -t Project-34-Checklist-Updated.zip
+          echo "Archive entries: $(unzip -Z1 Project-34-Checklist-Updated.zip | wc -l)"
+          sha256sum Project-34-Checklist-Updated.zip
+      - name: Upload complete project ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-34-Checklist-Updated
+          path: Project-34-Checklist-Updated.zip
+          if-no-files-found: error
+          retention-days: 30
