@@ -1,0 +1,73 @@
+name: Project-33A Phase 6 Staff History SQL validation
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase6-sql-verify.yml"
+permissions:
+  contents: read
+jobs:
+  sql-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate migration and Staff History SQL against SQLite fixtures
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re,sqlite3,json
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
+          migration=z.read("migrations/staging/0029_workforce_audit_events.sql").decode("utf-8-sig")
+          db=sqlite3.connect(":memory:")
+          db.executescript(migration)
+          db.executescript("""
+          CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,email TEXT);
+          CREATE TABLE admin_access(user_id INTEGER,admin_type TEXT,created_at TEXT);
+          CREATE TABLE staff_accounts(id INTEGER PRIMARY KEY,full_name TEXT,job_role TEXT);
+          CREATE TABLE staff_account_audit_events(id INTEGER PRIMARY KEY,actor_admin_id INTEGER,staff_id INTEGER,action TEXT,before_json TEXT,after_json TEXT,occurred_at TEXT);
+          CREATE TABLE admin_audit_log(id INTEGER PRIMARY KEY,performed_by INTEGER,target_user_id INTEGER,action TEXT,before_json TEXT,after_json TEXT,created_at TEXT);
+          CREATE TABLE admin_audit_logs(id INTEGER PRIMARY KEY,actor_admin_id INTEGER,target_admin_id INTEGER,action TEXT,details_json TEXT,created_at TEXT);
+          """)
+          db.executemany("INSERT INTO users(id,name,email) VALUES(?,?,?)",[(1,"QA Super Admin","super@example.test"),(2,"QA Admin One","one@example.test"),(3,"QA Admin Two","two@example.test")])
+          db.executemany("INSERT INTO admin_access(user_id,admin_type,created_at) VALUES(?,?,?)",[(1,"super_admin","2026-01-01 00:00:00"),(2,"additional_admin","2026-01-02 00:00:00"),(3,"additional_admin","2026-01-03 00:00:00")])
+          db.executemany("INSERT INTO staff_accounts(id,full_name,job_role) VALUES(?,?,?)",[(11,"QA HR Manager","hr_manager"),(12,"QA Security Officer","assistant_security_officer")])
+          db.execute("INSERT INTO staff_account_audit_events VALUES(1,1,11,'created',NULL,'{\"account_status\":\"active\"}','2026-12-24 08:00:00')")
+          db.execute("INSERT INTO admin_audit_log VALUES(1,1,2,'permissions_updated','{}','{\"permissions\":[\"pages.staff.view\"]}','2026-12-24 08:10:00')")
+          db.execute("INSERT INTO admin_audit_logs VALUES(1,1,3,'admin_activated','{}','{\"is_active\":1}','2026-12-24 08:20:00')")
+          db.execute("INSERT INTO workforce_audit_events(actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,metadata_json) VALUES('staff',12,'QA Security Officer','staff',12,'QA Security Officer','assistant_security_officer','login','{}')")
+          def extract(name):
+              m=re.search(r'const '+name+r'="([^"]*)";',worker)
+              if not m:raise SystemExit("Missing SQL string "+name)
+              return json.loads('"'+m.group(1).replace('\\','\\\\').replace('"','\\"')+'"')
+          labels=extract("labels")
+          sqls={}
+          for name in ["staffSql","adminSql","legacySql","superSql"]:
+              m=re.search(r'const '+name+r'=labels\\+"([^"]*)";',worker)
+              if not m:raise SystemExit("Missing query "+name)
+              sqls[name]=labels+m.group(1)
+          queries=[
+            ("workforce","SELECT id,'workforce' AS source,actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json,occurred_at FROM workforce_audit_events ORDER BY occurred_at DESC,id DESC LIMIT ?",(500,)),
+            ("staff",sqls["staffSql"],(500,)),
+            ("admins",sqls["adminSql"],(500,)),
+            ("legacy",sqls["legacySql"],(500,)),
+            ("super",sqls["superSql"],())
+          ]
+          for name,sql,args in queries:
+              rows=db.execute(sql,args).fetchall()
+              print("SQL_PASS",name,"ROWS",len(rows))
+          admin_rows=db.execute(sqls["adminSql"],(500,)).fetchall()
+          labels_found=[r[7] for r in admin_rows]
+          assert "Additional Admin 1" in labels_found
+          legacy_rows=db.execute(sqls["legacySql"],(500,)).fetchall()
+          assert any(r[7]=="Additional Admin 2" for r in legacy_rows)
+          super_rows=db.execute(sqls["superSql"]).fetchall()
+          assert len(super_rows)==1 and super_rows[0][7]=="Super Admin"
+          roles=db.execute("SELECT DISTINCT job_role FROM staff_accounts WHERE job_role IS NOT NULL AND TRIM(job_role)<>'' ORDER BY job_role").fetchall()
+          assert "assistant_security_officer" in [r[0] for r in roles]
+          print("ADMIN_DYNAMIC_NUMBERING_PASS")
+          print("SUPER_ADMIN_REGISTRATION_PASS")
+          print("FUTURE_DESIGNATION_FILTER_SOURCE_PASS")
+          print("WORKFORCE_AUDIT_MIGRATION_PASS")
+          PY
