@@ -42,6 +42,19 @@ jobs:
           db.execute("INSERT INTO workforce_audit_events(actor_type,actor_label,subject_type,subject_label,action) VALUES('system','System','staff','QA Staff','schema_test')")
           count=db.execute("SELECT COUNT(*) FROM workforce_audit_events WHERE action='schema_test'").fetchone()[0]
           if count!=1:raise SystemExit("Audit event insert/read failed")
+          admin=db.execute("SELECT user_id FROM admin_access LIMIT 1").fetchone()
+          if admin:
+            admin_id=int(admin[0])
+            try:
+              db.execute("INSERT INTO admin_audit_log(performed_by,target_user_id,action) VALUES(?,?,'profile_updated')",(admin_id,admin_id))
+            except sqlite3.IntegrityError:
+              print("LEGACY_ADMIN_AUDIT_PROFILE_ACTION_CHECK_CONSTRAINT_CONFIRMED")
+            else:
+              raise SystemExit("Expected legacy admin_audit_log to reject profile_updated")
+            db.execute("INSERT INTO workforce_audit_events(actor_type,actor_id,actor_label,subject_type,subject_id,subject_label,subject_role,action,before_json,after_json,metadata_json) VALUES('admin',?,'Super Admin','admin',?,'Additional Admin 1','additional_admin','profile_updated','{}','{}','{}')",(admin_id,admin_id))
+            n=db.execute("SELECT COUNT(*) FROM workforce_audit_events WHERE action='profile_updated'").fetchone()[0]
+            if n!=1:raise SystemExit("Admin profile history insert/read failed")
+            print("ADMIN_PROFILE_HISTORY_USES_WORKFORCE_TABLE_PASS")
           violations=db.execute("PRAGMA foreign_key_check").fetchall()
           if violations:raise SystemExit("Foreign key violations in staging snapshot: "+repr(violations[:10]))
           print("MIGRATION_0029_APPLIES_TO_FULL_STAGING_SNAPSHOT_PASS")
