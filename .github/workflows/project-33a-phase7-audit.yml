@@ -22,6 +22,9 @@ jobs:
           center=z.read("staging/super-admin-history-center.html").decode("utf-8-sig")
           worker=z.read("backend/OnlineBazar-Worker-Phase3.candidate.js").decode("utf-8-sig")
           print("HISTORY_CENTER_EXISTS", "staging/super-admin-history-center.html" in z.namelist())
+          for source_name,source,term in [("CHILD",child,"function renderHistory"),("CENTER",center,"const allowed=")]:
+            pos=source.find(term)
+            print("DEEP_CONTEXT",source_name,term,source[max(0,pos-200):pos+5000].replace(chr(10)," ") if pos>=0 else "NOT FOUND")
           for term in ["Vendor History","Buyer History","Rider History","super-admin-history-center.html?kind=vendor","super-admin-history-center.html?kind=buyer","super-admin-history-center.html?kind=delivery"]:
             print("CHILD_LINK_TERM",term,child.count(term))
           for term in ["URLSearchParams","kind","vendor","buyer","delivery","rider","profile-history"]:
