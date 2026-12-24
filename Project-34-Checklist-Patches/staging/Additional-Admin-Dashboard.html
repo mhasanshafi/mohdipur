@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnlineBazar | Additional Admin Workspace</title>
+<style>
+:root{--navy:#10233f;--navy2:#18385e;--blue:#2878c7;--cyan:#eaf5ff;--ink:#18283c;--muted:#718096;--line:#e5ebf2;--bg:#f3f6fa;--white:#fff;--orange:#f49a38;--green:#1d9b72;--shadow:0 12px 32px rgba(16,35,63,.07)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif}.app{width:100%;max-width:none;min-height:100vh;display:grid;grid-template-columns:270px minmax(0,1fr)}aside{background:linear-gradient(180deg,#10233f,#17365a);color:#dce9f7;padding:22px 16px;display:flex;flex-direction:column;gap:24px}.brand{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-height:60px;display:flex;align-items:center;justify-content:center}.brand img{width:100%;max-width:210px;height:55px;object-fit:contain}.workspace-label{font-size:10px;letter-spacing:1.8px;color:#8eaccd;font-weight:800;padding:0 12px}.workspace-label strong{display:block;margin-top:7px;color:#fff;font-size:14px;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere}.nav-group{display:grid;gap:7px}.nav-title{font-size:11px;color:#91a9c5;font-weight:800;letter-spacing:1.1px;padding:5px 12px}.nav-link{border:0;background:transparent;color:#dce9f7;text-decoration:none;display:flex;align-items:center;gap:12px;padding:12px;border-radius:11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left;width:100%;transition:.18s}.nav-link:hover,.nav-link.active{background:#284b72;color:#fff}.nav-link.active{box-shadow:inset 3px 0 var(--orange)}.nav-link.permission-disabled{opacity:.58;cursor:not-allowed}.nav-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#ffffff12;font-size:15px}.side-foot{margin-top:auto;border-top:1px solid #ffffff20;padding:15px 10px;color:#9db3cb;font-size:11px;line-height:1.7}.main{min-width:0}.topbar{height:82px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;gap:18px}.top-left{display:flex;align-items:center;gap:14px}.menu-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px}.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:1.5px}.top-title{font-size:18px;font-weight:800;margin-top:3px}.top-actions{display:flex;align-items:center;gap:9px}.btn{border:1px solid var(--line);background:#fff;color:#31445d;padding:10px 13px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer}.btn:hover{border-color:#9abce0;background:#f7fbff}.btn.primary{background:var(--navy2);color:#fff;border-color:var(--navy2)}.user-chip{display:flex;align-items:center;gap:9px;padding-left:8px}.avatar{width:36px;height:36px;border-radius:50%;background:#e6f1ff;color:#1f67a8;display:grid;place-items:center;font-weight:900}.user-meta{font-size:11px;line-height:1.5}.user-meta b{display:block;font-size:12px}.content{width:100%;max-width:none;margin:0;padding:28px clamp(16px,2.5vw,36px) 40px}.welcome{position:relative;overflow:hidden;background:linear-gradient(112deg,#16365d,#276da8);border-radius:20px;color:#fff;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:var(--shadow)}.welcome:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff22;border-radius:50%;right:8%;top:-150px;box-shadow:0 0 0 28px #ffffff09,0 0 0 58px #ffffff08}.welcome-copy{position:relative;z-index:1}.welcome-kicker{font-size:10px;letter-spacing:1.8px;color:#b9dcff;font-weight:800}.welcome h1{font-size:clamp(22px,3vw,30px);margin:9px 0 7px}.welcome p{margin:0;color:#d8eaff;font-size:13px}.welcome .btn{position:relative;z-index:1;background:#fff;color:#1b4e7e;border:0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:28px 0 14px}.section-head h2{font-size:18px;margin:0}.section-head p{font-size:12px;color:var(--muted);margin:5px 0 0}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 4px 16px #10233f06}.stat-top{display:flex;justify-content:space-between;align-items:center}.stat-icon{width:36px;height:36px;border-radius:11px;background:var(--cyan);color:#2878c7;display:grid;place-items:center}.stat small{font-size:11px;color:var(--muted);font-weight:700}.stat strong{display:block;font-size:23px;margin:12px 0 3px}.stat em{font-size:10px;color:var(--green);font-style:normal}.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.module{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;min-height:112px;box-shadow:0 4px 16px #10233f05;transition:.2s}.module:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#b8d1eb}.module-icon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#edf5ff;color:#286ba8;display:grid;place-items:center;font-size:18px}.module h3{font-size:13px;margin:2px 0 6px}.module p{font-size:11px;color:var(--muted);line-height:1.55;margin:0}.module .arrow{margin-left:auto;color:#8ba2ba;font-size:18px}.history-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.history{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:inherit;display:flex;align-items:center;gap:11px}.history:hover{border-color:#a8c8e8;background:#fbfdff}.history .module-icon{width:36px;height:36px;flex-basis:36px;font-size:15px}.history b{font-size:12px;display:block}.history small{font-size:10px;color:var(--muted)}.notice{border:1px solid #f2dfbf;background:#fffaf1;color:#765321;border-radius:12px;padding:13px 15px;font-size:11px;line-height:1.6;margin-top:22px}.footer{padding:25px 0 0;color:#8a98a8;font-size:10px;text-align:center}.hidden{display:none!important}.ob-ui-icon{display:block;width:1.2em;height:1.2em;flex:0 0 auto;stroke:currentColor}.top-actions .btn,.welcome .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+@media(max-width:1100px){.app{grid-template-columns:235px 1fr}.stats{grid-template-columns:repeat(2,1fr)}.module-grid{grid-template-columns:repeat(2,1fr)}.history-grid{grid-template-columns:repeat(2,1fr)}.content{padding:24px}}
+@media(max-width:760px){.app{display:block}aside{position:fixed;z-index:20;inset:0 auto 0 0;width:270px;transform:translateX(-102%);transition:transform .22s;box-shadow:20px 0 50px #10233f33}body.nav-open aside{transform:translateX(0)}.menu-toggle{display:block}.topbar{height:70px;padding:0 15px}.top-title{font-size:15px}.topbar .eyebrow{display:none}.user-meta{display:none}.top-actions{gap:6px}.btn{padding:9px 10px;font-size:11px}.content{padding:17px 14px 28px}.welcome{padding:22px 20px;align-items:flex-start;flex-direction:column}.welcome .btn{align-self:flex-start}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:20px}.module-grid{grid-template-columns:1fr;gap:10px}.module{min-height:90px;padding:14px}.history-grid{grid-template-columns:1fr 1fr;gap:9px}.history{padding:12px;gap:8px}.history b{font-size:11px}.history small{font-size:9px}.section-head{margin-top:23px}.section-head h2{font-size:16px}}
+@media(max-width:390px){.history-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+.module-grid>button.module{font:inherit;text-align:left;cursor:pointer;width:100%}#teamTools select{padding:10px 12px;border:1px solid #d7e0ea;border-radius:9px;background:#fff;min-width:190px}#staffRequests{margin-top:10px}.history-grid .history{min-width:0}
+/* OnlineBazar Additional Admin: full-width single-page scrolling */
+html,body{width:100%;max-width:none;margin:0;overflow-x:hidden}
+.app{width:100%;max-width:none}
+.main{width:100%;min-width:0}
+.content{width:100%;max-width:none;margin:0}
+
+/* OnlineBazar Additional Admin - layout corrections */
+html,body,.app{width:100%!important;max-width:none!important;margin:0!important}
+body{overflow-x:hidden!important}
+.app{grid-template-columns:270px minmax(0,1fr)!important}
+.main{width:100%!important;min-width:0!important;max-width:none!important}
+.topbar,.content{width:100%!important;max-width:none!important}
+.content{margin:0!important}
+.brand{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.brand img{display:block;max-width:210px;width:100%;height:55px;object-fit:contain}
+
+/* Consistent card alignment */
+.stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:stretch!important;gap:14px}
+.module-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;gap:15px}
+.history-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;gap:14px}
+.stat,.module,.history{min-width:0;height:100%;align-self:stretch}
+@media(max-width:1100px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .module-grid,.history-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ .app{display:block!important}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .module-grid,.history-grid{grid-template-columns:1fr!important}
+}
+ .top-user-name{display:inline-block;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px;font-weight:700} #systemNotice{margin:0 0 12px;padding:8px 12px;border-radius:9px;background:#eaf5ff;color:#24527a;font-size:12px;line-height:1.5;min-height:18px} @media(max-width:390px){.top-user-name{display:none}} /* Phase 2 mobile topbar profile visibility */@media(max-width:390px){.topbar{padding:0 8px;gap:4px}.top-left{min-width:0;flex:1;gap:6px}.top-title{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.top-actions{gap:3px;flex:0 0 auto}.top-actions .btn{padding:7px 6px;font-size:10px;white-space:nowrap}.menu-toggle{padding:7px 8px}}/* Phase 3 Summary Card data states */.team-directory-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}.team-member-card,.staff-request-card{background:#fff;border:1px solid #e5ebf2;border-radius:10px;padding:12px;margin:8px 0;min-width:0}.team-member-card p,.staff-request-card p{font-size:12px;line-height:1.5;overflow-wrap:anywhere;margin:7px 0;color:#526176}.team-status-pill{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;background:#e8f7ee;color:#087d46}.team-status-pill[data-status="inactive"],.team-status-pill[data-status="disabled"]{background:#fff0ed;color:#a33321}#requestStatusSummary{font-size:12px;font-weight:800;margin:10px 0;color:#294663}.staff-request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}#refreshSession{display:block;width:auto;margin:8px 0 0;padding:6px 9px;font-size:10px}</style><style id="ob-additional-admin-viewport-fix">
+html{width:100%!important;max-width:none!important;min-height:100%!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important}
+body{width:100%!important;max-width:none!important;min-height:100%!important;margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:visible!important}
+.app{width:100%!important;max-width:none!important;min-height:100vh!important;margin:0!important;box-sizing:border-box}
+
+body.ob-session-ready .history-grid{display:grid!important}
+</style>
+<style id="additional-admin-body-width-fix">
+html, body {
+    width: 100% !important;
+    max-width: none !important;
+}
+body {
+    box-sizing: border-box;
+}
+</style>
+<style id="additional-admin-full-viewport-layout">
+html,body{width:100vw!important;max-width:100vw!important;margin:0!important;padding:0!important;overflow-x:hidden!important}
+.app{display:grid!important;width:100vw!important;max-width:100vw!important;min-width:0!important;grid-template-columns:270px minmax(0,1fr)!important;margin:0!important}
+.main,.topbar,.content{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+@media(min-width:761px) and (max-width:1100px){.app{grid-template-columns:235px minmax(0,1fr)!important}}
+@media(max-width:760px){.app{display:block!important;width:100vw!important;grid-template-columns:minmax(0,1fr)!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="sidebar">
+ <div class="brand"><img src="assets/onlinebazar-logo.webp" alt="OnlineBazar.com"></div>
+ <div class="workspace-label">অতিরিক্ত অ্যাডমিন<strong id="sidebarAdminName">অ্যাডমিন</strong></div>
+ <nav class="nav-group" aria-label="Main navigation">
+  <div class="nav-title" data-bn="অ্যাডমিন ওয়ার্কস্পেস" data-en="ADMIN WORKSPACE">অ্যাডমিন ওয়ার্কস্পেস</div>
+  <a class="nav-link" data-ob-permission="pages.product_approval.view" href="product-approval.html"><span class="nav-icon" data-icon="package"></span><span data-bn="পণ্য অনুমোদন" data-en="Product Approval">পণ্য অনুমোদন</span></a>
+  <a class="nav-link" data-ob-permission="pages.rider_approval.view" href="rider-approval.html"><span class="nav-icon" data-icon="bike"></span><span data-bn="রাইডার অনুমোদন" data-en="Rider Approval">রাইডার অনুমোদন</span></a>
+  <a class="nav-link" data-ob-permission="pages.rider_earnings.view" href="riders-earnings.html"><span class="nav-icon" data-icon="coins"></span><span data-bn="রাইডারদের উপার্জন" data-en="Rider Earnings">রাইডারদের উপার্জন</span></a>
+  <a class="nav-link" data-ob-permission="pages.rider_assign.view" href="rider-assign.html"><span class="nav-icon" data-icon="swap"></span><span data-bn="রাইডার অ্যাসাইন" data-en="Rider Assignment">রাইডার অ্যাসাইন</span></a>
+  <a class="nav-link" data-ob-permission="pages.staff_assign.view" href="staff-assign.html"><span class="nav-icon" data-icon="users"></span><span data-bn="স্টাফ নিয়োগ" data-en="Staff Assignment">স্টাফ নিয়োগ</span></a>
+  <a class="nav-link" data-ob-permission="pages.delivery_report.view" href="daily-delivery-report.html"><span class="nav-icon" data-icon="clipboard"></span><span data-bn="দৈনিক ডেলিভারি রিপোর্ট" data-en="Daily Delivery Report">দৈনিক ডেলিভারি রিপোর্ট</span></a>
+  <a class="nav-link" data-ob-permission="pages.payment_history.view" href="payment-history.html"><span class="nav-icon" data-icon="credit"></span><span data-bn="অর্থপ্রদানের ইতিহাস" data-en="Payment History">অর্থপ্রদানের ইতিহাস</span></a>
+</nav>
+<nav class="nav-group" aria-label="History and profiles navigation">
+  <div class="nav-title" data-bn="হিস্ট্রি ও প্রোফাইল" data-en="HISTORY &amp; PROFILES">হিস্ট্রি ও প্রোফাইল</div>
+  <a class="nav-link" href="staff-history.html"><span class="nav-icon" data-icon="user"></span><span data-bn="স্টাফ হিস্ট্রি" data-en="Staff History">স্টাফ হিস্ট্রি</span></a>
+  <a class="nav-link" href="super-admin-history-center.html?kind=vendors"><span class="nav-icon" data-icon="store"></span><span data-bn="ভেন্ডর হিস্ট্রি" data-en="Vendor History">ভেন্ডর হিস্ট্রি</span></a>
+  <a class="nav-link" href="super-admin-history-center.html?kind=delivery"><span class="nav-icon" data-icon="bike"></span><span data-bn="রাইডার হিস্ট্রি" data-en="Rider History">রাইডার হিস্ট্রি</span></a>
+  <a class="nav-link" href="super-admin-history-center.html?kind=buyers"><span class="nav-icon" data-icon="user"></span><span data-bn="বায়ার হিস্ট্রি" data-en="Buyer History">বায়ার হিস্ট্রি</span></a>
+</nav>
+ <div class="side-foot">OnlineBazar.com<br><span data-bn="নিরাপদ প্রশাসনিক ওয়ার্কস্পেস" data-en="Secure administration workspace">নিরাপদ প্রশাসনিক ওয়ার্কস্পেস</span></div>
+</aside>
+<main class="main" id="overview">
+ <header class="topbar"><div class="top-left"><button class="menu-toggle" id="menuToggle" aria-label="Open navigation"><span data-icon="menu"></span></button><div><div class="eyebrow">ONLINEBAZAR • CONTROL CENTER</div><div class="top-title" data-bn="অতিরিক্ত অ্যাডমিন ড্যাশবোর্ড" data-en="Additional Admin Dashboard">অতিরিক্ত অ্যাডমিন ড্যাশবোর্ড</div></div></div>
+ <div class="top-actions"><button class="btn profile-btn" id="profileButton"><span data-icon="user"></span> <span data-bn="প্রোফাইল" data-en="Profile">প্রোফাইল</span></button><button class="btn primary" id="logoutButton"><span data-icon="logout"></span><span data-bn="লগআউট" data-en="Logout">লগআউট</span></button></div></header>
+ <div class="content"><p id="systemNotice" class="system-notice" role="status" aria-live="polite"></p>
+  <section class="welcome"><div class="welcome-copy"><div class="welcome-kicker">WELCOME TO YOUR WORKSPACE</div><h1><span data-bn="স্বাগতম," data-en="Welcome,">স্বাগতম,</span> <span id="welcomeName">অ্যাডমিন</span></h1><p data-bn="আপনার অনুমোদিত প্রশাসনিক কাজ ও টিম কার্যক্রম এক জায়গায় পরিচালনা করুন।" data-en="Manage your approved administration tasks and team operations in one place.">আপনার অনুমোদিত প্রশাসনিক কাজ ও টিম কার্যক্রম এক জায়গায় পরিচালনা করুন।</p></div><button class="btn" id="requestAccess"><span data-icon="plus"></span> <span data-bn="অ্যাক্সেস রিকোয়েস্ট" data-en="Request Access">অ্যাক্সেস রিকোয়েস্ট</span></button></section>
+  <section class="stats" aria-label="Workspace summary">
+   <article class="stat"><div class="stat-top"><small data-bn="অনুমোদিত পেজ" data-en="Approved Pages">অনুমোদিত পেজ</small><span class="stat-icon" data-icon="grid"></span></div><strong id="approvedCount">—</strong><em data-bn="অনুমতি অনুযায়ী" data-en="Based on permissions">অনুমতি অনুযায়ী</em></article>
+   <article class="stat"><div class="stat-top"><small data-bn="স্টাফ রিকোয়েস্ট" data-en="Staff Requests">স্টাফ রিকোয়েস্ট</small><span class="stat-icon" data-icon="users"></span></div><strong id="requestCount">—</strong><em data-bn="সার্ভার থেকে লোড হবে" data-en="Loaded from server">সার্ভার থেকে লোড হবে</em></article>
+   <article class="stat"><div class="stat-top"><small data-bn="টিম সদস্য" data-en="Team Members">টিম সদস্য</small><span class="stat-icon" data-icon="user"></span></div><strong id="teamCount">—</strong><em data-bn="বরাদ্দকৃত কর্মী" data-en="Assigned personnel">বরাদ্দকৃত কর্মী</em></article>
+   <article class="stat"><div class="stat-top"><small data-bn="অ্যাকাউন্ট অবস্থা" data-en="Account Status">অ্যাকাউন্ট অবস্থা</small><span class="stat-icon" data-icon="check"></span></div><strong id="accountStatus">—</strong><button id="refreshSession" class="btn" type="button" data-bn="সেশন রিফ্রেশ" data-en="Refresh Session">সেশন রিফ্রেশ</button><em data-bn="সেশন যাচাই প্রয়োজন" data-en="Session verification required">সেশন যাচাই প্রয়োজন</em></article>
+  </section>
+  <div class="section-head" id="page-directory"><div><h2 data-bn="ম্যানেজমেন্ট · পেজের নাম" data-en="Management · Page Directory">ম্যানেজমেন্ট · পেজের নাম</h2><p data-bn="সুপার অ্যাডমিনের অনুমোদিত বিভাগগুলো এখানে দেখানো হবে।" data-en="Sections granted by Super Admin will appear here.">সুপার অ্যাডমিনের অনুমোদিত বিভাগগুলো এখানে দেখানো হবে।</p></div></div>
+  <section class="module-grid" id="permissionPages"><article class="module"><span class="module-icon" data-icon="clock"></span><div><h3 data-bn="অনুমোদিত পেজ লোড হচ্ছে" data-en="Loading permitted pages">অনুমোদিত পেজ লোড হচ্ছে</h3><p data-bn="সেশন যাচাইয়ের পর অনুমতি অনুযায়ী লিংক দেখানো হবে।" data-en="Links will be displayed after session permission verification.">সেশন যাচাইয়ের পর অনুমতি অনুযায়ী লিংক দেখানো হবে।</p></div></article></section>
+  <div class="section-head" id="team"><div><h2 data-bn="স্টাফ অ্যাক্সেস ও টিম ব্যবস্থাপনা" data-en="Staff Access & Team Management">স্টাফ অ্যাক্সেস ও টিম ব্যবস্থাপনা</h2><p data-bn="রিকোয়েস্ট পর্যালোচনা এবং ম্যানেজার-কর্মী বরাদ্দ।" data-en="Review requests and assign managers and personnel.">রিকোয়েস্ট পর্যালোচনা এবং ম্যানেজার-কর্মী বরাদ্দ।</p></div></div>
+  <section class="module-grid"><button class="module" id="staffAccessOpen" type="button"><span class="module-icon" data-icon="clipboard"></span><div><h3 data-bn="স্টাফ অ্যাক্সেস রিকোয়েস্ট" data-en="Staff Access Requests">স্টাফ অ্যাক্সেস রিকোয়েস্ট</h3><p data-bn="অনুমোদিত হলে সার্ভার থেকে রিকোয়েস্ট দেখা যাবে।" data-en="Requests load from the server when permitted.">অনুমোদিত হলে সার্ভার থেকে রিকোয়েস্ট দেখা যাবে।</p></div><span class="arrow">›</span></button><button class="module" id="staffAssignOpen" type="button"><span class="module-icon" data-icon="users"></span><div><h3 data-bn="ম্যানেজার ও কর্মী বরাদ্দ" data-en="Manager & Personnel Assignment">ম্যানেজার ও কর্মী বরাদ্দ</h3><p data-bn="ম্যানেজার ও কর্মী নির্বাচন করে বরাদ্দ দিন।" data-en="Assign personnel to approved managers.">ম্যানেজার ও কর্মী নির্বাচন করে বরাদ্দ দিন।</p></div><span class="arrow">›</span></button></section>
+  <section id="teamTools" class="notice hidden"><div id="teamStatus">লোড হচ্ছে…</div><div id="requestStatusSummary" aria-live="polite"></div><div id="staffRequests"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select id="managerSelect" aria-label="Manager"><option value="">Manager নির্বাচন</option></select><select id="memberSelect" aria-label="Staff"><option value="">Staff নির্বাচন</option></select><button class="btn primary" id="assignStaff" type="button">Assign Staff</button></div><div id="assignmentList" style="margin-top:12px"></div><div id="teamDirectoryList" class="team-directory-list" aria-live="polite"></div></section>
+<div class="footer">© OnlineBazar.com · Additional Admin Workspace</div>
+ </div>
+</main></div>
+<script>
+(()=>{'use strict';
+const API='https://royal-cloud-1518.mhasanshafi700.workers.dev';
+const token=sessionStorage.getItem('onlinebazar_staging_token')||'';
+const $=id=>document.getElementById(id);let lang='bn',profile=null;
+const ICON_PATHS={
+  package:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+  bike:'<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="m9 17 3-8h4l2 8M10 12h7M8 7h3"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 9h18M16 14h2"/>',
+  swap:'<path d="M7 7h14l-3-3M17 17H3l3 3"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/>',
+  credit:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  logout:'<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  store:'<path d="M3 10h18l-2-6H5l-2 6Z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/>',
+  truck:'<path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',
+  chart:'<path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/>',
+  bank:'<path d="m3 9 9-6 9 6M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18"/>',
+  shield:'<path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
+  box:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/>',
+  coins:'<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v5c0 1.7 2.7 3 6 3s6-1.3 6-3V6M3 11v5c0 1.7 2.7 3 6 3 1.2 0 2.3-.2 3.2-.5"/><path d="M15 13c3.3 0 6 1.3 6 3s-2.7 3-6 3-6-1.3-6-3 2.7-3 6-3Z"/>'
+};
+function iconSvg(name){
+  const path=ICON_PATHS[name]||ICON_PATHS.grid;
+  return '<svg class="ob-ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+}
+function paintStaticIcons(){
+  document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=iconSvg(el.dataset.icon);});
+}
+paintStaticIcons();
+
+const permissionPages=[
+['pages.earnings.view','all-earnings.html','সকল আয়','All Earnings','coins'],['pages.orders.view','all-orders-management.html','সকল অর্ডার','All Orders','clipboard'],['pages.products.view','all-product-management.html','সকল পণ্য','Products','package'],['pages.bank.view','bank-transactions.html','ব্যাংক লেনদেন','Bank Transactions','bank'],['pages.buyers.view','buyer-management.html','বায়ার ব্যবস্থাপনা','Buyer Management','users'],['pages.cod.view','cod-history.html','COD হিস্ট্রি','COD History','swap'],['pages.delivery_report.view','daily-delivery-report.html','দৈনিক ডেলিভারি রিপোর্ট','Daily Delivery Report','truck'],['pages.hr.view','department-hr-admin.html','HR ও Admin','HR & Admin','briefcase'],['pages.marketing.view','department-marketing.html','Marketing','Marketing','chart'],['pages.sales.view','department-sales.html','Sales','Sales','chart'],['pages.staff.view','department-staff.html','Staff','Staff','users'],['pages.transport.view','department-transport.html','Transport','Transport','truck'],['pages.payment_history.view','payment-history.html','Payment History','Payment History','credit'],['pages.product_approval.view','product-approval.html','Product Approval','Product Approval','check'],['pages.rider_approval.view','rider-approval.html','Rider Approval','Rider Approval','shield'],['pages.rider_assign.view','rider-assign.html','Rider Assign','Rider Assign','bike'],['pages.riders.view','rider-management.html','Rider Management','Rider Management','bike'],['pages.rider_earnings.view','riders-earnings.html','Rider Earnings','Rider Earnings','coins'],['pages.staff_assign.view','staff-assign.html','Staff Assign','Staff Assign','user'],['pages.company_profit.view','company-profit.html','লাভ-ক্ষতি ব্যবস্থাপনা','Company Profit & Loss','chart'],['pages.payroll.view','payroll-management.html','বেতন ব্যবস্থাপনা','Payroll Management','credit'],['pages.vendors.view','vendor-management.html','Vendor Management','Vendor Management','store']
+];
+const requestLabels={'pages.company_profit.view':'লাভ-ক্ষতি ব্যবস্থাপনা','pages.payroll.view':'বেতন ব্যবস্থাপনা','pages.earnings.view':'সকল আয়','pages.orders.view':'সকল অর্ডার ব্যবস্থাপনা','pages.products.view':'সকল পণ্য ব্যবস্থাপনা','pages.bank.view':'ব্যাংক লেনদেন','pages.buyers.view':'বায়ার ব্যবস্থাপনা','pages.cod.view':'COD হিস্ট্রি','pages.delivery_report.view':'দৈনিক ডেলিভারি রিপোর্ট','pages.hr.view':'HR ও Admin','pages.marketing.view':'Marketing','pages.sales.view':'Sales','pages.staff.view':'Staff','pages.transport.view':'Transport','pages.payment_history.view':'Payment History','pages.product_approval.view':'Product Approval','pages.rider_approval.view':'Rider Approval','pages.rider_assign.view':'Rider Assign','pages.riders.view':'Rider Management','pages.rider_earnings.view':'Rider Earnings','pages.staff_assign.view':'Staff Assign','pages.vendors.view':'Vendor Management'};
+async function api(path,options={}){if(!token)throw Error('Admin session পাওয়া যায়নি। Login page থেকে আবার প্রবেশ করুন।');const r=await fetch(API+path,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),Authorization:'Bearer '+token,...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok||d.success===false){const error=Error(d.message||('Server error '+r.status));error.status=r.status;throw error;}return d;}
+function can(key){return profile?.admin_type==='additional_admin'&&Array.isArray(profile?.permissions)&&profile.permissions.includes(key);}
+$('menuToggle').addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+document.querySelectorAll('.nav-link').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav-link').forEach(x=>x.classList.remove('active'));a.classList.add('active');document.body.classList.remove('nav-open')}));
+function showAccessDialog(){const choices=Object.entries(requestLabels).map(([k,v])=>`<label style="display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #e5ebf2"><input type="checkbox" value="${k}"> ${v}</label>`).join('');const wrap=document.createElement('div');wrap.style.cssText='position:fixed;inset:0;background:#0b1d32a8;z-index:50;display:grid;place-items:center;padding:16px';wrap.innerHTML=`<div style="background:white;border-radius:16px;padding:22px;max-width:620px;width:100%;max-height:85vh;overflow:auto"><h2>Access Request</h2><p>প্রয়োজনীয় অনুমতিগুলো নির্বাচন করুন।</p><div>${choices}</div><p id="accessMsg" role="status"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="cancelAccess">বাতিল</button><button class="btn primary" id="sendAccess">অনুরোধ পাঠান</button></div></div>`;document.body.append(wrap);$('cancelAccess').onclick=()=>wrap.remove();$('sendAccess').onclick=async()=>{const permissions=[...wrap.querySelectorAll('input:checked')].map(x=>x.value);if(!permissions.length){$('accessMsg').textContent='অন্তত একটি অনুমতি নির্বাচন করুন।';return;}const b=$('sendAccess');b.disabled=true;try{await api('/api/admin/access-requests',{method:'POST',body:JSON.stringify({permissions})});$('accessMsg').textContent='অনুরোধ পাঠানো হয়েছে।';setTimeout(()=>wrap.remove(),900)}catch(e){$('accessMsg').textContent=e.message;b.disabled=false;}};}
+$('requestAccess').onclick=showAccessDialog;
+function renderSidebar(){
+  const navs=document.querySelectorAll('aside nav.nav-group');
+  if(!navs.length)throw Error("Additional Admin sidebar navigation missing");
+  navs.forEach(nav=>nav.querySelectorAll('[data-ob-permission]').forEach(link=>{
+    const key=link.getAttribute('data-ob-permission');
+    const permitted=can(key);
+
+    // History & Profile links are fixed/default navigation items. They carry
+    // no permission key and are never hidden or blocked by sidebar access checks.
+    link.classList.toggle('hidden',!permitted);
+    link.classList.toggle('permission-disabled',!permitted);
+    link.setAttribute('aria-disabled',String(!permitted));
+    link.removeAttribute('title');
+
+    link.onclick=ev=>{
+      if(!can(key)){ev.preventDefault();return;}
+      if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+      ev.preventDefault();
+      const href=link.getAttribute('href');
+      const child=window.open('about:blank','_blank');
+      if(!child){location.href=href;return;}
+      try{
+        child.sessionStorage.setItem('onlinebazar_staging_token',token);
+        child.opener=null;
+        child.location.href=href;
+      }catch(_){
+        try{child.close()}catch{}
+        location.href=href;
+      }
+    };
+  }));
+}
+function renderPages(){const root=$('permissionPages');root.replaceChildren();const granted=permissionPages.filter(([key])=>can(key));$('approvedCount').textContent=String(granted.length);if(!granted.length){root.innerHTML='<article class="module"><span class="module-icon">'+iconSvg('lock')+'</span><div><h3>কোনো অনুমোদিত পেজ নেই</h3><p>Super Admin-এর কাছে Access Request পাঠান।</p></div></article>';return;}for(const [key,href,bn,en,ico] of granted){const a=document.createElement('a');a.className='module';a.href=href;a.innerHTML=`<span class="module-icon">${iconSvg(ico)}</span><div><h3>${lang==='bn'?bn:en}</h3><p>${lang==='bn'?'অনুমোদিত প্রশাসনিক পেজ খুলুন।':'Open the approved administration page.'}</p></div><span class="arrow">›</span>`;a.addEventListener('click',ev=>{if(ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();const child=window.open('about:blank','_blank');if(!child){location.href=href;return;}try{child.sessionStorage.setItem('onlinebazar_staging_token',token);child.opener=null;child.location.href=href}catch(_){try{child.close()}catch{}location.href=href}});root.append(a);}}
+async function loadTeam(mode){
+  const canTeam=can("staff.team.assign");
+  const canReview=can("staff.access.review");
+  if(mode==="assign"&&!canTeam)throw Error("Permission denied: staff.team.assign");
+  if(mode==="access"&&!canReview)throw Error("Permission denied: staff.access.review");
+
+  const panel=$("teamTools");
+  panel.classList.remove("hidden");
+  const accessMode=mode==="access";
+
+  $("requestStatusSummary").classList.toggle("hidden",!accessMode);
+  $("staffRequests").classList.toggle("hidden",!accessMode);
+  $("managerSelect").classList.toggle("hidden",accessMode);
+  $("memberSelect").classList.toggle("hidden",accessMode);
+  $("assignStaff").classList.toggle("hidden",accessMode);
+  $("assignmentList").classList.toggle("hidden",accessMode);
+  $("teamDirectoryList").classList.toggle("hidden",accessMode);
+
+  $("teamStatus").textContent=lang==="bn"?"তথ্য লোড হচ্ছে…":"Loading data…";
+
+  try{
+    if(mode==="assign"&&canTeam){
+      const d=await api("/api/admin/staff-assignments");
+      const staff=Array.isArray(d.staff)?d.staff:[];
+      const managers=$("managerSelect"),members=$("memberSelect");
+      managers.innerHTML='<option value="">Manager নির্বাচন</option>';
+      members.innerHTML='<option value="">Staff নির্বাচন</option>';
+      const roles=["manager","assistant_manager","marketing_manager","assistant_marketing_manager","hr_manager","operations_manager","accounts_manager","staff_supervisor","transport_manager","sales_manager","sales_supervisor"];
+
+      for(const x of staff){
+        if(x.account_status!=="active")continue;
+        const o=document.createElement("option");
+        o.value=x.id;
+        o.textContent=x.full_name+" · "+x.job_role+" (#"+x.id+")";
+        (roles.includes(x.job_role)?managers:members).append(o);
+      }
+
+      const assignments=Array.isArray(d.assignments)?d.assignments:[];
+      const assignedMembers=new Map();
+      for(const x of assignments){
+        if(!assignedMembers.has(Number(x.member_staff_id)))assignedMembers.set(Number(x.member_staff_id),x);
+      }
+      $("teamCount").textContent=String(assignedMembers.size);
+      $("teamStatus").textContent=staff.length+" active staff · "+assignedMembers.size+" assigned members · "+assignments.length+" assignments";
+
+      const list=$("assignmentList");
+      list.replaceChildren();
+      if(!assignments.length)list.textContent="No team assignments.";
+      assignments.forEach(x=>{
+        const p=document.createElement("p");
+        const state=x.account_status==="active"?"Active":"Disabled";
+        p.textContent=x.manager_name+" → "+x.member_name+" ("+x.job_role+") · "+state;
+        list.append(p);
+      });
+
+      const directory=$("teamDirectoryList");
+      directory.replaceChildren();
+      for(const x of assignedMembers.values()){
+        const card=document.createElement("article");card.className="team-member-card";
+        const title=document.createElement("b");title.textContent=x.member_name+" · "+(x.job_role||"Staff");
+        const meta=document.createElement("p");meta.textContent="@"+(x.member_username||"—")+" · "+(x.member_email||"—");
+        const status=document.createElement("span");status.className="team-status-pill";
+        status.textContent=x.account_status==="active"?"Active":"Disabled";
+        status.dataset.status=x.account_status||"unknown";
+        card.append(title,meta,status);directory.append(card);
+      }
+    }
+
+    if(mode==="access"&&canReview){
+      const rd=await api("/api/admin/staff-access-requests?status=all");
+      const requests=Array.isArray(rd.requests)?rd.requests:[];
+      const counts={pending:0,approved:0,rejected:0};
+      for(const x of requests)if(Object.hasOwn(counts,x.status))counts[x.status]++;
+      $("requestCount").textContent=String(counts.pending);
+      $("requestStatusSummary").textContent="Pending "+counts.pending+" · Approved "+counts.approved+" · Rejected "+counts.rejected;
+
+      const req=$("staffRequests");
+      req.replaceChildren();
+      if(!requests.length)req.textContent="No Staff Access Requests found.";
+
+      requests.forEach(x=>{
+        const card=document.createElement("article");card.className="staff-request-card";
+        const title=document.createElement("b");title.textContent=x.full_name+" · "+(x.job_role||"Staff")+" · @"+x.username;
+        const meta=document.createElement("p");meta.textContent=(x.email||"—")+" · Request #"+x.id+" · "+(x.created_at||"");
+        let requested=[];
+        try{requested=JSON.parse(x.requested_permissions_json||"[]")}catch{}
+        const details=document.createElement("p");
+        details.textContent="Requested permissions: "+(requested.length?requested.join(", "):"—");
+        const status=document.createElement("p");
+        status.textContent="Status: "+(x.status||"unknown")+(x.reviewed_by_name?" · Reviewed by "+x.reviewed_by_name:"")+(x.reviewed_at?" · "+x.reviewed_at:"");
+        card.append(title,meta,details,status);
+
+        if(x.status==="pending"&&can("staff.access.review")){
+          const actions=document.createElement("div");actions.className="staff-request-actions";
+          const approve=document.createElement("button");approve.className="btn primary";approve.textContent="Approve";
+          approve.onclick=()=>reviewStaff(x.id,"approved",requested);
+          const reject=document.createElement("button");reject.className="btn";reject.textContent="Reject";
+          reject.onclick=()=>reviewStaff(x.id,"rejected",[]);
+          actions.append(approve,reject);card.append(actions);
+        }
+        req.append(card);
+      });
+    }
+  }catch(e){
+    $("teamStatus").textContent="Team API: "+e.message;
+    if(mode==="access"){$("requestCount").textContent="—";$("requestStatusSummary").textContent="";}
+    if(mode==="assign")$("teamCount").textContent="—";
+  }
+}
+
+async function reviewStaff(id,status,permissions){
+  if(!can("staff.access.review")){alert("Permission denied.");return;}
+  try{
+    await api("/api/admin/staff-access-requests/"+encodeURIComponent(id),{
+      method:"PATCH",
+      body:JSON.stringify({status,grant_permissions:permissions})
+    });
+    await loadTeam("access");
+  }catch(e){alert(e.message)}
+}
+
+$("assignStaff").onclick=async()=>{
+  if(!can("staff.team.assign")){$("teamStatus").textContent="Permission denied.";return;}
+  const manager=Number($("managerSelect").value),member=Number($("memberSelect").value);
+  if(!manager||!member){$("teamStatus").textContent="Please select a Manager and Staff member.";return;}
+  try{
+    await api("/api/admin/staff-assignments",{
+      method:"POST",
+      body:JSON.stringify({manager_staff_id:manager,member_staff_id:member})
+    });
+    await loadTeam("assign");
+  }catch(e){$("teamStatus").textContent=e.message}
+};
+
+$("staffAccessOpen").onclick=()=>{
+  if(!can("staff.access.review"))return;
+  loadTeam("access");
+  $("teamTools").scrollIntoView({behavior:"smooth"});
+};
+$("staffAssignOpen").onclick=()=>{
+  if(!can("staff.team.assign"))return;
+  loadTeam("assign");
+  $("teamTools").scrollIntoView({behavior:"smooth"});
+};
+function openProfileDialog(){
+  if($("profileDialog"))return;
+  const wrap=document.createElement("div");wrap.id="profileDialog";wrap.style.cssText="position:fixed;inset:0;z-index:9999;background:#0b1e35aa;display:grid;place-items:center;padding:16px";
+  wrap.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="profileDialogTitle" style="width:min(440px,100%);background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 60px #0004;color:#18334f"><h2 id="profileDialogTitle">প্রোফাইল</h2><label style="display:block;margin:12px 0">নাম<input id="profileName" type="text" maxlength="100" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label><label style="display:block;margin:12px 0">ইমেইল<input id="profileEmail" type="email" maxlength="160" style="display:block;width:100%;padding:10px;border:1px solid #ccd6e2;border-radius:8px"></label><p id="profileMessage" role="status" aria-live="polite"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelProfile" class="btn">বাতিল</button><button type="button" id="saveProfile" class="btn primary">সংরক্ষণ</button></div></section>';
+  document.body.append(wrap);
+  $("profileName").value=profile?.name||profile?.full_name||"";
+  $("profileEmail").value=profile?.email||"";
+  $("cancelProfile").onclick=()=>wrap.remove();
+  $("saveProfile").onclick=async()=>{
+    const name=$("profileName").value.trim(),email=$("profileEmail").value.trim().toLowerCase(),msg=$("profileMessage"),button=$("saveProfile");
+    if(name.length<2||name.length>100||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent="সঠিক নাম ও ইমেইল দিন।";return;}
+    button.disabled=true;msg.textContent="সংরক্ষণ হচ্ছে...";
+    try{
+      const result=await api("/api/admin/profile",{method:"PATCH",body:JSON.stringify({name,email})});
+      profile={...profile,...(result.profile||{name,email})};
+      sessionStorage.setItem("onlinebazar_staging_user",JSON.stringify(profile));
+      $("sidebarAdminName").textContent=name;$("welcomeName").textContent=name;
+      msg.textContent="প্রোফাইল সফলভাবে আপডেট হয়েছে।";
+    }catch(error){msg.textContent=error.message||"প্রোফাইল আপডেট হয়নি।";}
+    finally{button.disabled=false;}
+  };
+}
+$('profileButton').onclick=openProfileDialog;
+$('logoutButton').onclick=async()=>{if(!confirm('আপনি কি লগআউট করতে চান?'))return;try{await api('/api/auth/logout',{method:'POST'})}catch{}sessionStorage.removeItem('onlinebazar_staging_token');sessionStorage.removeItem('onlinebazar_staging_user');location.replace('login.html')};
+let lastSessionRefresh=0;
+async function verifySession(){
+  try{
+    const d=await api('/api/auth/me');
+    if(!d.user||d.user.role!=='admin')throw Error('Admin account যাচাই হয়নি।');
+    if(d.user.admin_type!=='additional_admin')throw Error('এই Dashboard শুধুমাত্র Additional Admin-এর জন্য।');
+    profile=d.user;sessionStorage.setItem('onlinebazar_staging_user',JSON.stringify(profile));
+    $('sidebarAdminName').textContent=profile.name||profile.full_name||'অ্যাডমিন';
+    $('welcomeName').textContent=profile.name||profile.full_name||'অ্যাডমিন';
+    $('accountStatus').textContent='Active';
+    $('systemNotice').textContent=lang==='bn'?'সার্ভার সেশন যাচাই সফল। অনুমতি অনুযায়ী পেজ দেখানো হচ্ছে।':'Server session verified. Pages are shown according to permissions.';
+    renderSidebar();renderPages();
+$("staffAccessOpen").classList.toggle("hidden",!can("staff.access.review"));
+$("staffAssignOpen").classList.toggle("hidden",!can("staff.team.assign"));
+$("team").classList.toggle("hidden",!can("staff.access.review")&&!can("staff.team.assign"));
+$("requestCount").textContent=can("staff.access.review")?"—":"—";
+$("teamCount").textContent=can("staff.team.assign")?"—":"—";
+return true;
+  }catch(e){
+    profile=null;
+    $('accountStatus').textContent=e.status===401?'Expired':e.status===403?'Disabled':'Unavailable';
+    $('systemNotice').textContent=(lang==='bn'?'নিরাপত্তাজনিত কারণে Dashboard খোলা যায়নি: ':'Dashboard verification failed: ')+e.message;
+    renderPages();$('requestCount').textContent='—';$('teamCount').textContent='—';
+    $('requestStatusSummary').textContent='';$('staffRequests').textContent='';
+    $('assignmentList').textContent='';$('teamDirectoryList').replaceChildren();
+    return false;
+  }
+}
+async function refreshSession(silent=false){
+  if(silent&&Date.now()-lastSessionRefresh<2500)return;
+  lastSessionRefresh=Date.now();
+  const button=$('refreshSession');if(button)button.disabled=true;
+  try{await verifySession()}finally{if(button)button.disabled=false;}
+}
+async function init(){
+  if(!token){
+    $('systemNotice').textContent='Admin session পাওয়া যায়নি। আগে login.html থেকে লগইন করুন।';
+    $('accountStatus').textContent='Logged out';$('refreshSession').disabled=true;
+    $('permissionPages').innerHTML='<article class="module"><div><h3>Login required</h3><p>Open this dashboard through the normal admin login flow.</p><a href="login.html">Login</a></div></article>';
+    return;
+  }
+  await verifySession();
+}
+$('refreshSession').addEventListener('click',()=>refreshSession(false));
+window.addEventListener('focus',()=>{if(profile)refreshSession(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&profile)refreshSession(true)});
+init();
+})();
+</script>
+<script id="ob-additional-auto-height">
+(function(){
+  function reportHeight(){
+    var h=Math.max(
+      document.documentElement.scrollHeight,
+      document.body ? document.body.scrollHeight : 0
+    );
+    parent.postMessage({type:"ONLINEBAZAR_ADDITIONAL_HEIGHT",height:h},location.origin);
+  }
+  window.addEventListener("load",reportHeight);
+  window.addEventListener("resize",reportHeight);
+  if("ResizeObserver" in window){
+    new ResizeObserver(reportHeight).observe(document.documentElement);
+    if(document.body)new ResizeObserver(reportHeight).observe(document.body);
+  }
+  setTimeout(reportHeight,300);
+  setTimeout(reportHeight,1000);
+})();
+</script>
+</body></html>
+
