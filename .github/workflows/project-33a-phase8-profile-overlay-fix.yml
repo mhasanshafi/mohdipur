@@ -32,12 +32,10 @@ jobs:
           new='id="superAdminProfileDialog" hidden style="position:fixed;inset:0;z-index:10000;background:#0b1e35aa;display:none;'
           if source.count(old)!=1:raise SystemExit("Profile dialog inline display marker mismatch")
           source=source.replace(old,new,1)
-          old='document.getElementById("superAdminProfileMessage").textContent="";\n            dialog.hidden=false;'
-          new='document.getElementById("superAdminProfileMessage").textContent="";\n            dialog.hidden=false;dialog.style.display="grid";'
-          if source.count(old)!=1:raise SystemExit("Profile open handler marker mismatch")
-          source=source.replace(old,new,1)
-          old='addEventListener("click",()=>{document.getElementById("superAdminProfileDialog").hidden=true;});'
-          new='addEventListener("click",()=>{const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";});'
+          if source.count("dialog.hidden=false;")!=1:raise SystemExit("Profile open handler marker mismatch")
+          source=source.replace("dialog.hidden=false;","dialog.hidden=false;dialog.style.display='grid';",1)
+          old='document.getElementById("superAdminProfileDialog").hidden=true;'
+          new='const dialog=document.getElementById("superAdminProfileDialog");dialog.hidden=true;dialog.style.display="none";'
           if source.count(old)!=1:raise SystemExit("Profile cancel handler marker mismatch")
           source=source.replace(old,new,1)
           entries[backup]=(ZipInfo(backup),entries[path][1])
