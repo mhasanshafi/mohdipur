@@ -1,5 +1,5 @@
 name: Project-33A local Chromium browser smoke tests
-# Re-run against the latest Phase 8 profile controls and History kind normalization.
+# Re-run against the latest Phase 8 profile controls, visibility fix and History kind normalization.
 on:
   push:
     branches:
