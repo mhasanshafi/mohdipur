@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OnlineBazar Staff History</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172b43;font-family:Arial,"Noto Sans Bengali",sans-serif}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:16px 22px;background:#102b49;color:#fff;flex-wrap:wrap}.top h1{font-size:20px;margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #d7e0ea;background:#fff;color:#18334f;padding:9px 12px;border-radius:8px;font-weight:700;text-decoration:none;cursor:pointer}.wrap{max-width:1440px;margin:0 auto;padding:16px}.panel{background:#fff;border:1px solid #e1e8f0;border-radius:12px;padding:16px;margin-bottom:14px}.filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px}.filters label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#53657a}.filters input,.filters select{width:100%;padding:9px;border:1px solid #cbd6e2;border-radius:8px;background:#fff;color:#172b43}.summary{font-weight:800;margin-bottom:12px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}th,td{padding:10px;border-bottom:1px solid #e8edf3;text-align:left;vertical-align:top;font-size:13px}th{background:#f5f8fb;position:sticky;top:0}td small{display:block;color:#63748a;margin-top:4px}.status{display:inline-block;padding:4px 8px;border-radius:99px;background:#edf3fa;font-size:11px;font-weight:800}.error{color:#a52d2d;font-weight:700}.empty{text-align:center;padding:24px;color:#64748b}.changes{max-width:280px;white-space:normal;overflow-wrap:anywhere}.changes pre{white-space:pre-wrap;max-width:270px;font-size:11px}.change-summary{font-size:12px;line-height:1.55;margin:8px 0 10px;padding:9px;background:#f7f9fc;border-left:3px solid #2878c7;border-radius:6px;overflow-wrap:anywhere}.change-summary ul{margin:6px 0 0;padding-left:18px}.change-summary li{margin:4px 0}.change-summary p{margin:6px 0 0}.foot{color:#6b7b8d;font-size:12px;padding:12px 2px}@media(max-width:760px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:0 10px}.top{padding:12px}.top h1{font-size:17px}}@media(max-width:420px){.filters{grid-template-columns:1fr}.actions{width:100%}.actions .btn{flex:1;text-align:center}}
+</style></head><body>
+<header class="top"><h1 data-bn="স্টাফ ও অ্যাডমিন হিস্ট্রি" data-en="Staff & Admin History">স্টাফ ও অ্যাডমিন হিস্ট্রি</h1><div class="actions"><button class="btn" id="languageToggle">English</button><button class="btn" id="refreshHistory" data-bn="রিফ্রেশ" data-en="Refresh">রিফ্রেশ</button><a class="btn" id="backDashboard" href="Additional-Admin-Dashboard.html" data-bn="ড্যাশবোর্ডে ফিরুন" data-en="Back to Dashboard">ড্যাশবোর্ডে ফিরুন</a></div></header>
+<main class="wrap"><section class="panel"><div class="filters">
+<label><span data-bn="শুরুর তারিখ" data-en="From date">শুরুর তারিখ</span><input type="date" id="fromDate"></label>
+<label><span data-bn="শেষ তারিখ" data-en="To date">শেষ তারিখ</span><input type="date" id="toDate"></label>
+<label><span data-bn="Designation / Role" data-en="Designation / Role">Designation / Role</span><select id="roleFilter"><option value="">সব</option></select></label>
+<label><span data-bn="অবস্থা" data-en="Status">অবস্থা</span><select id="statusFilter"><option value="">সব</option></select></label>
+</div></section><section class="panel"><div class="summary" id="historySummary">লোড হচ্ছে…</div><div class="error" id="historyError" role="status"></div><div class="table-wrap"><table><thead><tr>
+<th data-bn="তারিখ ও সময়" data-en="Date & Time">তারিখ ও সময়</th><th data-bn="অ্যাকাউন্ট" data-en="Account">অ্যাকাউন্ট</th><th data-bn="Designation / Role" data-en="Designation / Role">Designation / Role</th><th data-bn="কার্যক্রম" data-en="Activity">কার্যক্রম</th><th data-bn="কে করেছেন" data-en="Actor">কে করেছেন</th><th data-bn="অবস্থা" data-en="Status">অবস্থা</th><th data-bn="পরিবর্তনের বিবরণ" data-en="Changes">পরিবর্তনের বিবরণ</th>
+</tr></thead><tbody id="historyRows"><tr><td colspan="7" class="empty">লোড হচ্ছে…</td></tr></tbody></table></div></section><div class="foot" data-bn="এই তালিকায় Staff, Super Admin এবং সব Additional Admin অন্তর্ভুক্ত। Vendor, Buyer ও Rider History আলাদা History Center-এ থাকে।" data-en="This list includes Staff, Super Admin and every Additional Admin. Vendor, Buyer and Rider history remains in the existing History Center.">এই তালিকায় Staff, Super Admin এবং সব Additional Admin অন্তর্ভুক্ত। Vendor, Buyer ও Rider History আলাদা History Center-এ থাকে।</div></main>
+<script>
+(()=>{'use strict';
+const API='https://royal-cloud-1518.mhasanshafi700.workers.dev',token=sessionStorage.getItem('onlinebazar_staging_token')||'';
+const $=id=>document.getElementById(id);let lang='bn',rows=[],profile=null;
+const roleLabels={manager:'Manager',assistant_manager:'Assistant Manager',hr_manager:'HR Manager',staff:'Staff',staff_supervisor:'Staff Supervisor',super_admin:'Super Admin',additional_admin:'Additional Admin'};
+const formatRole=value=>roleLabels[value]||String(value||'').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+const actionLabels={created:'Account Created',profile_updated:'Profile Updated',status_changed:'Status Changed',login:'Login',logout:'Logout',logout_all:'Logout All',team_assignment_created:'Team Assignment Added',team_assignment_removed:'Team Assignment Removed',additional_admin_created:'Additional Admin Created',admin_activated:'Admin Activated',admin_deactivated:'Admin Disabled',permissions_updated:'Permissions Updated',additional_admin_access_request_approved:'Access Request Approved',additional_admin_access_request_rejected:'Access Request Rejected',registered:'Account Registered'};
+function setLanguage(next){lang=next;document.documentElement.lang=lang;document.querySelectorAll('[data-bn][data-en]').forEach(el=>el.textContent=el.dataset[lang]);$('languageToggle').textContent=lang==='bn'?'English':'বাংলা';render();}
+$('languageToggle').addEventListener('click',()=>setLanguage(lang==='bn'?'en':'bn'));
+function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+function fillFilters(data){
+  const roles=new Set([...(data.roles||[]),...(data.admin_roles||[]),...rows.map(x=>x.subject_role).filter(Boolean)]);
+  $('roleFilter').replaceChildren();option($('roleFilter'),'','সব');
+  [...roles].sort().forEach(r=>option($('roleFilter'),r,formatRole(r)));
+  const statuses=new Set(rows.map(x=>x.status).filter(Boolean));
+  $('statusFilter').replaceChildren();option($('statusFilter'),'','সব');
+  [...statuses].sort().forEach(s=>option($('statusFilter'),s,s));
+}
+function filtered(){
+  const from=$('fromDate').value,to=$('toDate').value,role=$('roleFilter').value,status=$('statusFilter').value;
+  return rows.filter(x=>{const day=String(x.occurred_at||'').slice(0,10);return (!from||day>=from)&&(!to||day<=to)&&(!role||x.subject_role===role)&&(!status||x.status===status);});
+}
+function cell(tr,value){const td=document.createElement('td');td.textContent=value||'—';tr.append(td);return td;}
+const actionLabelsBn={created:'অ্যাকাউন্ট তৈরি',profile_updated:'প্রোফাইল আপডেট',status_changed:'অবস্থা পরিবর্তন',login:'লগইন',logout:'লগআউট',logout_all:'সব ডিভাইস থেকে লগআউট',team_assignment_created:'টিমে সদস্য যোগ',team_assignment_removed:'টিম থেকে সদস্য সরানো',additional_admin_created:'Additional Admin তৈরি',admin_activated:'অ্যাডমিন সক্রিয়',admin_deactivated:'অ্যাডমিন নিষ্ক্রিয়',permissions_updated:'অনুমতি পরিবর্তন',additional_admin_access_request_approved:'অ্যাক্সেস অনুরোধ অনুমোদন',additional_admin_access_request_rejected:'অ্যাক্সেস অনুরোধ প্রত্যাখ্যান',registered:'অ্যাকাউন্ট নিবন্ধন'};
+const auditFieldLabels={full_name:{bn:'পূর্ণ নাম',en:'Full name'},name:{bn:'নাম',en:'Name'},username:{bn:'ইউজারনেম',en:'Username'},email:{bn:'ইমেইল',en:'Email'},phone:{bn:'ফোন',en:'Phone'},job_role:{bn:'পদবি',en:'Designation'},designation:{bn:'পদবি',en:'Designation'},department:{bn:'বিভাগ',en:'Department'},account_status:{bn:'অ্যাকাউন্টের অবস্থা',en:'Account status'},status:{bn:'অবস্থা',en:'Status'},is_active:{bn:'সক্রিয় অবস্থা',en:'Active status'},salary:{bn:'বেতন',en:'Salary'},joining_date:{bn:'যোগদানের তারিখ',en:'Joining date'},permissions:{bn:'অনুমতি',en:'Permissions'},manager_staff_id:{bn:'ম্যানেজার',en:'Manager'},member_staff_id:{bn:'টিম সদস্য',en:'Team member'},address:{bn:'ঠিকানা',en:'Address'},notes:{bn:'নোট',en:'Notes'},reason:{bn:'কারণ',en:'Reason'},description:{bn:'বিবরণ',en:'Description'},action:{bn:'কার্যক্রম',en:'Action'}};
+const auditSensitive=/(password|passwd|pass_hash|token|secret|otp|pin|credential|private_key|api[_-]?key|account[_-]?number|card[_-]?number)/i;
+function parseAudit(value){if(value&&typeof value==='object')return value;if(!value)return{};try{const parsed=JSON.parse(value);return parsed&&typeof parsed==='object'?parsed:{value:parsed};}catch(_){return{value:String(value)};}}
+function redactAudit(value){if(Array.isArray(value))return value.map(redactAudit);if(value&&typeof value==='object'){const safe={};for(const [key,val] of Object.entries(value))if(!auditSensitive.test(key))safe[key]=redactAudit(val);return safe;}return value;}
+function auditValue(value){if(value===null||value===undefined||value==='')return lang==='bn'?'খালি':'Empty';if(typeof value==='boolean')return value?(lang==='bn'?'হ্যাঁ':'Yes'):(lang==='bn'?'না':'No');if(Array.isArray(value))return value.map(auditValue).join(', ');if(value&&typeof value==='object')return JSON.stringify(redactAudit(value));return String(value);}
+function auditLabel(key){return auditFieldLabels[key]?.[lang]||formatRole(key);}
+function render(){
+  const list=filtered(),body=$('historyRows');body.replaceChildren();
+  $('historySummary').textContent=lang==='bn'?'মোট রেকর্ড '+list.length+' / '+rows.length:'Showing '+list.length+' / '+rows.length+' records';
+  if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.className='empty';td.textContent=lang==='bn'?'কোনো রেকর্ড পাওয়া যায়নি।':'No records found.';tr.append(tr,td);return;}
+  for(const x of list){
+    const tr=document.createElement('tr');cell(tr,x.occurred_at);
+    const account=cell(tr,x.subject_label);const small=document.createElement('small');small.textContent=x.subject_type==='admin'?'Admin':'Staff';account.append(small);
+    cell(tr,formatRole(x.subject_role));
+    const action=lang==='bn'?(actionLabelsBn[x.action]||x.action):(actionLabels[x.action]||x.action);cell(tr,action);
+    cell(tr,x.actor_label);
+    const status=cell(tr,'');const badge=document.createElement('span');badge.className='status';badge.textContent=x.status||'—';status.append(badge);
+    const details=cell(tr,'');details.className='changes';
+    const box=document.createElement('details'),summary=document.createElement('summary');summary.textContent=lang==='bn'?'বিস্তারিত':'Details';
+    const before=redactAudit(parseAudit(x.before_json)),after=redactAudit(parseAudit(x.after_json)),metadata=redactAudit(parseAudit(x.metadata_json));
+    const keys=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>!auditSensitive.test(k)&&!['id','created_at','updated_at','occurred_at'].includes(k));
+    const changes=keys.filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k]));
+    const metaEntries=Object.entries(metadata).filter(([k])=>!auditSensitive.test(k)&&!['id','created_at','updated_at','occurred_at'].includes(k));
+    const summaryBox=document.createElement('div');summaryBox.className='change-summary';
+    const heading=document.createElement('b');heading.textContent=lang==='bn'?'পরিবর্তনের সারাংশ':'Change summary';summaryBox.append(heading);
+    const listBox=document.createElement('ul');
+    for(const key of changes){const li=document.createElement('li'),hasBefore=Object.prototype.hasOwnProperty.call(before,key),hasAfter=Object.prototype.hasOwnProperty.call(after,key);const from=hasBefore?auditValue(before[key]):(lang==='bn'?'আগে ছিল না':'Not set');const to=hasAfter?auditValue(after[key]):(lang==='bn'?'সরানো হয়েছে':'Removed');li.textContent=auditLabel(key)+': '+from+' → '+to;listBox.append(li);}
+    for(const [key,value] of metaEntries){if(changes.includes(key))continue;const li=document.createElement('li');li.textContent=auditLabel(key)+': '+auditValue(value);listBox.append(li);}
+    if(listBox.childNodes.length)summaryBox.append(listBox);
+    else{const note=document.createElement('p'),actionName=lang==='bn'?(actionLabelsBn[x.action]||x.action):(actionLabels[x.action]||x.action);note.textContent=lang==='bn'?'এই ইভেন্টে আলাদা ফিল্ড পরিবর্তন সংরক্ষিত নেই। কার্যক্রম: '+actionName:'No field-level changes were stored for this event. Activity: '+actionName;summaryBox.append(note);}
+    const pre=document.createElement('pre');pre.textContent='Before: '+(Object.keys(before).length?JSON.stringify(before,null,2):'—')+'\nAfter: '+(Object.keys(after).length?JSON.stringify(after,null,2):'—');
+    box.append(summary,summaryBox,pre);details.append(box);body.append(tr);
+  }
+}
+async function load(){
+  $('historyError').textContent='';$('historySummary').textContent=lang==='bn'?'লোড হচ্ছে…':'Loading…';
+  if(!token){$('historyError').textContent=lang==='bn'?'লগইন প্রয়োজন।':'Login required.';$('historyRows').replaceChildren();return;}
+  try{
+    const me=await fetch(API+'/api/auth/me',{headers:{Authorization:'Bearer '+token}}),md=await me.json();
+    if(!me.ok||!md.success)throw Object.assign(new Error(md.message||'Session verification failed'),{status:me.status});
+    profile=md.user;$('backDashboard').href=profile.admin_type==='super_admin'?'admin-dashboard.html':'Additional-Admin-Dashboard.html';
+    const r=await fetch(API+'/api/admin/staff-history?limit=500',{headers:{Authorization:'Bearer '+token}}),d=await r.json();
+    if(!r.ok||!d.success)throw Object.assign(new Error(d.message||'Staff History load failed'),{status:r.status});
+    rows=Array.isArray(d.history)?d.history:[];fillFilters(d);render();
+  }catch(e){$('historyError').textContent=(e.status===403?'Access denied: ':'')+e.message;$('historyRows').replaceChildren();$('historySummary').textContent='';}
+}
+['fromDate','toDate','roleFilter','statusFilter'].forEach(id=>$(id).addEventListener('change',render));
+$('refreshHistory').addEventListener('click',load);load();
+})();
+</script>
+<script id="ob-staff-history-iframe-height">
+(()=>{'use strict';if(window.parent===window)return;let lastHeight=0,pending=false;
+const report=()=>{pending=false;const height=Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0);if(!Number.isFinite(height)||height<=0||height===lastHeight)return;lastHeight=height;window.parent.postMessage({type:"ONLINEBAZAR_ADDITIONAL_HEIGHT",height},location.origin);};
+const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(report);};
+window.addEventListener("load",schedule);window.addEventListener("resize",schedule);
+if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(document.documentElement);ro.observe(document.body);}
+if(window.MutationObserver){const mo=new MutationObserver(schedule);mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});}
+schedule();})();
+</script>
+</body></html>
