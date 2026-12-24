@@ -1,0 +1,39 @@
+name: Project-33A Phase 8 Profile modal DOM placement audit
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-profile-dom-audit.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect actual parsed DOM placement of Super Admin profile modal
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          from html.parser import HTMLParser
+          z=zipfile.ZipFile("Last-Updated-Project-33A.zip")
+          s=z.read("staging/admin-dashboard.html").decode("utf-8-sig")
+          class P(HTMLParser):
+            def __init__(self):super().__init__();self.in_script=False;self.events=[]
+            def handle_starttag(self,t,a):
+              d=dict(a)
+              if t=="body":self.events.append(("body-start",self.getpos(),self.get_starttag_text()))
+              if t=="script":self.in_script=True
+              if d.get("id")=="superAdminProfileDialog":self.events.append(("profile-dialog",self.getpos(),self.in_script,self.get_starttag_text()))
+            def handle_endtag(self,t):
+              if t=="body":self.events.append(("body-end",self.getpos(),self.in_script))
+              if t=="script":self.in_script=False
+          p=P();p.feed(s)
+          print("PARSED_EVENTS",p.events)
+          for m in re.finditer(r"</body>",s,re.I):
+            print("RAW_BODY_END",m.start(),repr(s[max(0,m.start()-180):m.start()+180]))
+          for m in re.finditer(r'id="superAdminProfileDialog"',s):
+            print("RAW_MODAL_POS",m.start(),repr(s[max(0,m.start()-180):m.start()+450]))
+          PY
