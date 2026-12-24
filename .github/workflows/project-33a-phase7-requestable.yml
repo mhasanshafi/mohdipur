@@ -1,0 +1,97 @@
+name: Project-33A Phase 7 requestable History permissions
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-phase7-requestable.yml"
+permissions:
+  contents: write
+jobs:
+  requestable-history:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up and add least-privilege History permission requests
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          cp="staging/Additional-Admin-Dashboard.html"
+          wp="backend/OnlineBazar-Worker-Phase3.candidate.js"
+          child=files[cp].decode("utf-8-sig")
+          worker=files[wp].decode("utf-8-sig")
+          backups=[
+            ("backups/Additional-Admin-Dashboard-before-phase7-requestable-history-20261224.html",cp),
+            ("backups/OnlineBazar-Worker-before-phase7-requestable-history-20261224.js",wp)
+          ]
+          for dest,src in backups:
+            if dest in files:raise SystemExit("Backup already exists: "+dest)
+            files[dest]=files[src]
+          a=child.find("const requestLabels={")
+          b=child.find("};",a)
+          if a<0 or b<0:raise SystemExit("Child requestLabels map missing")
+          block=child[a:b]
+          entries={
+            "staff.history.view":"স্টাফ হিস্ট্রি",
+            "history.delivery.view":"রাইডার হিস্ট্রি",
+            "history.buyer.view":"বায়ার হিস্ট্রি",
+            "history.vendor.view":"ভেন্ডর হিস্ট্রি"
+          }
+          for key,label in entries.items():
+            if "'"+key+"'" not in block and '"'+key+'"' not in block:
+              block+=",'"+key+"':'"+label+"'"
+          child=child[:a]+block+child[b:]
+          marker="const ADMIN_PAGE_ACCESS_REQUEST_KEYS = ["
+          a=worker.find(marker)
+          b=worker.find("];",a)
+          if a<0 or b<0:raise SystemExit("Server request permission list missing")
+          block=worker[a:b]
+          for key in entries:
+            if '"'+key+'"' not in block:
+              block+='\n  "'+key+'",'
+          worker=worker[:a]+block+worker[b:]
+          files[cp]=child.encode("utf-8")
+          files[wp]=worker.encode("utf-8")
+          Path("/tmp/phase7-requestable-child.js").write_text("\n;\n".join(re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",child,re.I)),encoding="utf-8")
+          Path("/tmp/phase7-requestable-worker.js").write_text(worker,encoding="utf-8")
+          tmp=archive.with_suffix(".phase7-requestable.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("Updated ZIP integrity failure")
+            c=z.read(cp).decode("utf-8-sig")
+            w=z.read(wp).decode("utf-8-sig")
+            for key in entries:
+              assert key in c and key in w, "Request permission missing: "+key
+            for dest,_ in backups:assert dest in z.namelist()
+            print("STAFF_HISTORY_REQUESTABLE_LEAST_PRIVILEGE_PASS")
+            print("VENDOR_BUYER_RIDER_HISTORY_REQUESTABLE_PASS")
+            print("SERVER_ALLOWLIST_AND_CLIENT_LABELS_MATCH_PASS")
+            print("BACKUPS_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase7-requestable-worker.js
+          node --check /tmp/phase7-requestable-child.js
+      - name: Commit requestable History permissions
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Allow Additional Admins to request History permissions"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload Phase 7 requestable permissions ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase7-Requestable-History-Permissions
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
