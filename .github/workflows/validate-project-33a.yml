@@ -33,7 +33,7 @@ jobs:
           out.mkdir(exist_ok=True)
           for page in ["staging/admin-dashboard.html","staging/company-profit.html","staging/payroll-management.html"]:
               html=pathlib.Path(page).read_text(encoding="utf-8")
-              blocks=re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>",html,re.I|re.S)
+              blocks=re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>",html,re.I|re.S)
               for i,code in enumerate(blocks):
                   if code.strip():
                       (out/f"{pathlib.Path(page).stem}-{i}.js").write_text(code,encoding="utf-8")
