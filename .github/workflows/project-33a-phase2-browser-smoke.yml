@@ -526,7 +526,7 @@ jobs:
             const entryHome=await entryContext.newPage();
             await entryHome.goto("http://127.0.0.1:8765/index.html");
             assert.ok(await entryHome.locator("#loginLink").isVisible(),"Homepage Login link missing");
-            const [loginTab]=await Promise.all([entryHome.waitForEvent("popup"),entryHome.locator("#loginLink").click()]);
+            const [loginTab]=await Promise.all([entryContext.waitForEvent("page"),entryHome.locator("#loginLink").click()]);
             await loginTab.waitForURL(/login\.html$/);
             await loginTab.locator("#fullName").fill("QA Additional Admin");
             await loginTab.locator("#identifier").fill("qa-entry@example.test");
