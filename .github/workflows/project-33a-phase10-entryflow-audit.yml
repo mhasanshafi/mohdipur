@@ -40,4 +40,10 @@ jobs:
               if hits:
                 print("ENTRY_TERM",p,term,"COUNT",len(hits))
                 for pos in hits[:4]:print(s[max(0,pos-220):pos+600].replace(chr(10)," ")[:850])
+          parent=z.read("staging/admin-dashboard.html").decode("utf-8-sig","replace")
+          for term in ["additionalAdminDashboard","setAdminView","adminProfile.admin_type","adminProfile","/api/auth/me","adminToken","additional_admin"]:
+            hits=[m.start() for m in re.finditer(re.escape(term),parent,re.I)]
+            if hits:
+              print("\nPARENT_TERM",term,"COUNT",len(hits))
+              for pos in hits[:5]:print(parent[max(0,pos-300):pos+900].replace(chr(10)," ")[:1200])
           PY
