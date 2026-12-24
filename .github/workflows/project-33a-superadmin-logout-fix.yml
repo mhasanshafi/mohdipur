@@ -1,0 +1,74 @@
+name: Project-33A Phase 8 Super Admin logout event delegation fix
+on:
+  push:
+    branches:
+      - onlinebazar/project-33a-audit
+    paths:
+      - ".github/workflows/project-33a-superadmin-logout-fix.yml"
+permissions:
+  contents: write
+jobs:
+  logout-fix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: onlinebazar/project-33a-audit
+      - name: Back up Parent Dashboard and guarantee Super Admin logout binding
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+          import re
+          archive=Path("Last-Updated-Project-33A.zip")
+          path="staging/admin-dashboard.html"
+          backup="backups/admin-dashboard-before-phase8-superadmin-logout-delegation-20261224.html"
+          with ZipFile(archive) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            files={i.filename:z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+          if path not in files or backup in files:raise SystemExit("Parent source missing or backup already exists")
+          source=files[path].decode("utf-8-sig")
+          marker="async function performAdminLogout(){"
+          if source.count(marker)!=1:raise SystemExit("performAdminLogout definition marker mismatch")
+          if "let adminLogoutInProgress=false;" not in source:
+            source=source.replace(marker,"let adminLogoutInProgress=false;\n"+marker,1)
+          old=marker+"\n  const tokenToRevoke=adminToken;"
+          new=marker+"\n  if(adminLogoutInProgress)return;\n  adminLogoutInProgress=true;\n  const tokenToRevoke=adminToken;"
+          if source.count(old)!=1:raise SystemExit("Logout guard insertion marker mismatch")
+          source=source.replace(old,new,1)
+          listener='document.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:null;if(target?.closest("#superAdminLogoutButton"))performAdminLogout();});'
+          anchor='document.getElementById("superAdminLogoutButton")?.addEventListener("click",performAdminLogout);'
+          if source.count(anchor)!=1:raise SystemExit("Super Admin logout listener anchor missing")
+          if listener not in source:source=source.replace(anchor,anchor+listener,1)
+          if "adminLogoutInProgress=true" not in source or listener not in source:
+            raise SystemExit("Delegated Super Admin logout handler incomplete")
+          files[backup]=files[path]
+          files[path]=source.encode("utf-8")
+          Path("/tmp/phase8-superadmin-logout.js").write_text("\n;\n".join(re.findall(r"<script\b[^>]*>([\s\S]*?)</script>",source,re.I)),encoding="utf-8")
+          tmp=archive.with_suffix(".superadmin-logout.tmp.zip")
+          with ZipFile(tmp,"w",ZIP_DEFLATED) as z:
+            for name,data in files.items():z.writestr(name,data)
+          with ZipFile(tmp) as z:
+            if z.testzip():raise SystemExit("ZIP integrity failure")
+            assert backup in z.namelist()
+            print("SUPER_ADMIN_LOGOUT_DELEGATED_BINDING_PASS")
+            print("DOUBLE_LOGOUT_GUARD_PASS")
+            print("PARENT_LOGOUT_BACKUP_AND_ZIP_INTEGRITY_PASS","FILES",len(files))
+          tmp.replace(archive)
+          PY
+          node --check /tmp/phase8-superadmin-logout.js
+      - name: Commit Super Admin logout fix
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Last-Updated-Project-33A.zip
+          git commit -m "Ensure Super Admin logout works with dynamically rendered button"
+          git push origin onlinebazar/project-33a-audit
+      - name: Upload Super Admin logout ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-33A-Phase8-Super-Admin-Logout-Fix
+          path: Last-Updated-Project-33A.zip
+          if-no-files-found: error
