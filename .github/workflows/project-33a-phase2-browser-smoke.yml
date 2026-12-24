@@ -377,7 +377,6 @@ jobs:
             console.log("CHILD_BROWSER_PAGE_ERRORS 0");
 
             const parentPage=await browser.newPage();
-            await parentPage.addInitScript(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-SUPER-TOKEN"));
             const parentRequests=[
               {id:91,requester_admin_id:901,parent_super_admin_id:1,name:"QA Additional Admin",username:"qa-additional",email:"qa-additional@example.test",status:"pending",created_at:"2026-12-24 00:00:00",requested_permissions_json:'["pages.earnings.view","pages.staff.view"]'},
               {id:92,requester_admin_id:902,parent_super_admin_id:1,name:"QA Additional Admin 2",username:"qa-additional-2",email:"qa-additional-2@example.test",status:"pending",created_at:"2026-12-24 00:01:00",requested_permissions_json:'["pages.payroll.view"]'},
@@ -411,6 +410,8 @@ jobs:
               }
               await route.fulfill({status:200,headers,body:JSON.stringify(data)});
             });
+            await parentPage.goto("http://127.0.0.1:8765/login.html");
+            await parentPage.evaluate(()=>sessionStorage.setItem("onlinebazar_staging_token","QA-SUPER-TOKEN"));
             await parentPage.goto("http://127.0.0.1:8765/admin-dashboard.html");
             await parentPage.waitForFunction(()=>typeof loadStaffAccessAdminPanel==="function"&&typeof adminProfile!=="undefined"&&adminProfile?.admin_type==="super_admin",{timeout:12000});
             assert.equal(await parentPage.locator("#superAdminProfileDialog").isVisible(),false,"hidden Super Admin profile dialog must not cover dashboard controls");
