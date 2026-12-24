@@ -1250,7 +1250,7 @@ document.getElementById("staffAccountCreateForm")?.addEventListener("submit",asy
 
 /* Employee list loads automatically when its panel is opened; no manual refresh control. */
 
-/* This injected panel belongs only to Super Admin. Additional Admin uses its own dashboard section; Manager uses employee-manager.html. */
+/* Role scope: this injected panel is Super Admin only; Additional Admin and Manager render their own dashboard sections. */
 async function loadStaffAccessAdminPanel(){
  if(!adminToken||adminProfile?.admin_type!=="super_admin"){
   document.getElementById("staffAccessAdminPanel")?.remove();
