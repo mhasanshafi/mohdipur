@@ -413,6 +413,7 @@ jobs:
             });
             await parentPage.goto("http://127.0.0.1:8765/admin-dashboard.html");
             await parentPage.waitForFunction(()=>typeof loadStaffAccessAdminPanel==="function"&&typeof adminProfile!=="undefined"&&adminProfile?.admin_type==="super_admin",{timeout:12000});
+            assert.equal(await parentPage.locator("#superAdminProfileDialog").isVisible(),false,"hidden Super Admin profile dialog must not cover dashboard controls");
             await parentPage.locator("#superAdminProfileButton").click();
             await parentPage.waitForFunction(()=>document.getElementById("superAdminProfileDialog")&&!document.getElementById("superAdminProfileDialog").hidden);
             await parentPage.locator("#superAdminProfileName").fill("X");
