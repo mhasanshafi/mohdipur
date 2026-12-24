@@ -144,7 +144,7 @@ for page in (pp, payp):
     if not html.lstrip().lower().startswith("<!doctype html>") or not html.rstrip().endswith("</html>"):
         raise SystemExit("HTML_STRUCTURE_FAIL:" + page.name)
     for i, js in enumerate(re.findall(r"<script>([\s\S]*?)</script>", html, re.I)):
-        jsfile = root / (page.stem + f"-inline-{i}.js")
+        jsfile = pathlib.Path(tempfile.gettempdir()) / ("ob-check-" + page.stem + f"-inline-{i}.js")
         jsfile.write_text(js)
         r = subprocess.run(["node", "--check", str(jsfile)], capture_output=True, text=True)
         if r.returncode:
