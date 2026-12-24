@@ -501,6 +501,52 @@ jobs:
             console.log("STAFF_HISTORY_DYNAMIC_ROLES_DATE_STATUS_ADMIN_IDENTITIES_SCOPE PASS");
             await historyPage.close();
 
+            const entryContext=await browser.newContext();
+            let entryLoginPayload=null;
+            const entryUser={id:202,name:"QA Additional Admin",email:"qa-entry@example.test",role:"admin",admin_type:"additional_admin",permissions:["pages.staff.view"]};
+            await entryContext.route("**/*",async route=>{
+              const req=route.request(),u=new URL(req.url());
+              if(u.hostname!=="royal-cloud-1518.mhasanshafi700.workers.dev"){await route.continue();return;}
+              const method=req.method(),p=u.pathname;
+              const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS","content-type":"application/json"};
+              if(method==="OPTIONS"){await route.fulfill({status:204,headers});return;}
+              let data={success:true};
+              if(p==="/api/auth/login"&&method==="POST"){entryLoginPayload=req.postDataJSON();data={success:true,token:"QA-ENTRY-TOKEN"};}
+              else if(p==="/api/auth/me"&&method==="GET"){data={success:true,user:entryUser};}
+              else if(p==="/api/admin/staff-assignments"&&method==="GET"){data={success:true,staff:[],assignments:[]};}
+              else if(p==="/api/admin/staff-access-requests"&&method==="GET"){data={success:true,requests:[],permissions:{}};}
+              else if(p==="/api/admin/access-requests"&&method==="GET"){data={success:true,requests:[]};}
+              else if(p==="/api/admin/staff-history"&&method==="GET"){data={success:true,history:[],roles:[],admin_roles:["Super Admin","Additional Admin"]};}
+              else if(p==="/api/admin/profile"&&method==="PATCH"){data={success:true,profile:req.postDataJSON()};}
+              else if(p==="/api/auth/logout"&&method==="POST"){data={success:true};}
+              else{data={success:true,requests:[],staff:[],assignments:[],history:[],orders:[],products:[],vendors:[],riders:[],stats:{}};}
+              await route.fulfill({status:200,headers,body:JSON.stringify(data)});
+            });
+            const entryHome=await entryContext.newPage();
+            await entryHome.goto("http://127.0.0.1:8765/index.html");
+            assert.ok(await entryHome.locator("#loginLink").isVisible(),"Homepage Login link missing");
+            const [loginTab]=await Promise.all([entryHome.waitForEvent("popup"),entryHome.locator("#loginLink").click()]);
+            await loginTab.waitForURL(/login\.html$/);
+            await loginTab.locator("#fullName").fill("QA Additional Admin");
+            await loginTab.locator("#identifier").fill("qa-entry@example.test");
+            await loginTab.locator("#password").fill("QA-Only-Password");
+            await Promise.all([loginTab.waitForURL(/admin-dashboard\.html$/),loginTab.locator("#loginButton").click()]);
+            assert.equal(entryLoginPayload?.identifier,"qa-entry@example.test");
+            assert.equal(await loginTab.evaluate(()=>sessionStorage.getItem("onlinebazar_staging_token")),"QA-ENTRY-TOKEN");
+            await loginTab.waitForFunction(()=>[...document.querySelectorAll("iframe")].some(f=>f.getAttribute("src")==="Additional-Admin-Dashboard.html"));
+            const additionalFrame=loginTab.frames().find(f=>f.url().includes("Additional-Admin-Dashboard.html"));
+            assert.ok(additionalFrame,"Additional Admin iframe not loaded after normal login");
+            await additionalFrame.waitForFunction(()=>document.querySelector("#systemNotice")?.textContent.includes("সার্ভার সেশন যাচাই সফল"));
+            const staffHistoryLink=additionalFrame.locator('#history + .history-grid a[href="staff-history.html"]');
+            await staffHistoryLink.waitFor({state:"visible"});
+            await Promise.all([additionalFrame.waitForNavigation(),staffHistoryLink.click()]);
+            await additionalFrame.waitForSelector("#historyRows");
+            assert.ok(additionalFrame.url().endsWith("/staff-history.html"));
+            assert.match(await additionalFrame.locator("h1").innerText(),/স্টাফ ও অ্যাডমিন হিস্ট্রি|Staff & Admin History/);
+            assert.equal((await additionalFrame.locator("#historySummary").innerText()).trim(),"মোট রেকর্ড 0 / 0");
+            console.log("HOMEPAGE_LOGIN_ADDITIONAL_ADMIN_DASHBOARD_STAFF_HISTORY_E2E PASS");
+            await entryContext.close();
+
             const framePage=await browser.newPage();
             await framePage.goto("http://127.0.0.1:8765/iframe-test-harness.html");
             await framePage.waitForFunction(()=>{const f=document.querySelector("iframe");return f&&f.style.height!=="1000px"});
