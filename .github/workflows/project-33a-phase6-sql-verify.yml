@@ -44,7 +44,7 @@ jobs:
           labels=extract("labels")
           sqls={}
           for name in ["staffSql","adminSql","legacySql","superSql"]:
-              m=re.search(r'const '+name+r'=labels\\+"([^"]*)";',worker)
+              m=re.search(r'const '+name+r'=labels\+"([^"]*)";',worker)
               if not m:raise SystemExit("Missing query "+name)
               sqls[name]=labels+m.group(1)
           queries=[
