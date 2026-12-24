@@ -137,31 +137,30 @@ jobs:
 
           """
           worker=worker[:logout_all_start]+logout_all_block+worker[logout_all_end:]
-          old="""await env.DB.batch([
-            env.DB.prepare("INSERT OR IGNORE INTO staff_team_assignments(manager_staff_id,member_staff_id,assigned_by) VALUES(?,?,?)").bind(manager,member,adminId),
-            env.DB.prepare("INSERT OR IGNORE INTO staff_access_grants(staff_id,permission_key,granted_by) VALUES(?,'team.members.view',?)").bind(manager,adminId)
-          ]);
-          return json({success:true,message:"কর্মী Manager-এর টিমে যুক্ত হয়েছে; Team Access স্বয়ংক্রিয়ভাবে সক্রিয় হয়েছে"});"""
-          new="""await env.DB.batch([
-            env.DB.prepare("INSERT OR IGNORE INTO staff_team_assignments(manager_staff_id,member_staff_id,assigned_by) VALUES(?,?,?)").bind(manager,member,adminId),
-            env.DB.prepare("INSERT OR IGNORE INTO staff_access_grants(staff_id,permission_key,granted_by) VALUES(?,'team.members.view',?)").bind(manager,adminId)
-          ]);
+          post_start=worker.find('if(url.pathname==="/api/admin/staff-assignments"&&request.method==="POST"){')
+          batch_start=worker.find("await env.DB.batch([",post_start)
+          batch_end=worker.find("]);",batch_start)+3
+          if post_start<0 or batch_start<0 or batch_end<3:raise SystemExit("Assignment POST batch markers missing")
+          assignment_event="""
           const people=await env.DB.prepare("SELECT id,full_name,job_role FROM staff_accounts WHERE id IN (?,?)").bind(manager,member).all();
           const managerRow=(people.results||[]).find(x=>Number(x.id)===manager),memberRow=(people.results||[]).find(x=>Number(x.id)===member),identity=await getWorkforceActor(actor);
           if(memberRow)await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:"staff",subject_id:member,subject_label:memberRow.full_name,subject_role:memberRow.job_role,action:"team_assignment_created",after_json:JSON.stringify({manager_staff_id:manager,manager_name:managerRow?.full_name||"",member_staff_id:member,member_name:memberRow.full_name}),metadata_json:JSON.stringify({source:"staff-assignments"})});
-          return json({success:true,message:"কর্মী Manager-এর টিমে যুক্ত হয়েছে; Team Access স্বয়ংক্রিয়ভাবে সক্রিয় হয়েছে"});"""
-          if old not in worker:raise SystemExit("Assignment create audit marker mismatch")
-          worker=worker.replace(old,new,1)
-          old="""const body=await readJson(request);
-          await env.DB.prepare("DELETE FROM staff_team_assignments WHERE manager_staff_id=? AND member_staff_id=?").bind(Number(body.manager_staff_id),Number(body.member_staff_id)).run();
-          return json({success:true,message:"টিম অ্যাসাইনমেন্ট সরানো হয়েছে"});"""
-          new="""const body=await readJson(request),manager=Number(body.manager_staff_id),member=Number(body.member_staff_id);
-          const current=await env.DB.prepare("SELECT a.manager_staff_id,a.member_staff_id,m.full_name AS manager_name,s.full_name AS member_name,s.job_role FROM staff_team_assignments a JOIN staff_accounts m ON m.id=a.manager_staff_id JOIN staff_accounts s ON s.id=a.member_staff_id WHERE a.manager_staff_id=? AND a.member_staff_id=?").bind(manager,member).first();
-          if(current){const actor=await readAuthToken(),identity=await getWorkforceActor(actor);await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:"staff",subject_id:member,subject_label:current.member_name,subject_role:current.job_role,action:"team_assignment_removed",before_json:JSON.stringify(current),metadata_json:JSON.stringify({source:"staff-assignments"})});}
-          await env.DB.prepare("DELETE FROM staff_team_assignments WHERE manager_staff_id=? AND member_staff_id=?").bind(manager,member).run();
-          return json({success:true,message:"টিম অ্যাসাইনমেন্ট সরানো হয়েছে"});"""
-          if old not in worker:raise SystemExit("Assignment removal audit marker mismatch")
-          worker=worker.replace(old,new,1)
+          """
+          worker=worker[:batch_end]+assignment_event+worker[batch_end:]
+          delete_start=worker.find('if(url.pathname==="/api/admin/staff-assignments"&&request.method==="DELETE"){')
+          delete_end=worker.find("// STAFF ACCOUNTS:",delete_start)
+          if delete_start<0 or delete_end<0:raise SystemExit("Assignment DELETE route markers missing")
+          delete_block="""if(url.pathname==="/api/admin/staff-assignments"&&request.method==="DELETE"){
+            if(!(await isAdmin("staff.team.assign")))return json({success:false,message:"Account management permission required"},403);
+            const body=await readJson(request),manager=Number(body.manager_staff_id),member=Number(body.member_staff_id);
+            const current=await env.DB.prepare("SELECT a.manager_staff_id,a.member_staff_id,m.full_name AS manager_name,s.full_name AS member_name,s.job_role FROM staff_team_assignments a JOIN staff_accounts m ON m.id=a.manager_staff_id JOIN staff_accounts s ON s.id=a.member_staff_id WHERE a.manager_staff_id=? AND a.member_staff_id=?").bind(manager,member).first();
+            if(current){const actor=await readAuthToken(),identity=await getWorkforceActor(actor);await recordWorkforceEvent({actor_type:identity.actor_type,actor_id:identity.actor_id,actor_label:identity.actor_label,subject_type:"staff",subject_id:member,subject_label:current.member_name,subject_role:current.job_role,action:"team_assignment_removed",before_json:JSON.stringify(current),metadata_json:JSON.stringify({source:"staff-assignments"})});}
+            await env.DB.prepare("DELETE FROM staff_team_assignments WHERE manager_staff_id=? AND member_staff_id=?").bind(manager,member).run();
+            return json({success:true,message:"Team assignment removed"});
+          }
+
+          """
+          worker=worker[:delete_start]+delete_block+worker[delete_end:]
           start=worker.find('if(staffAccountMatch&&request.method==="DELETE"){')
           end=worker.find("// ADMIN: BUYER / VENDOR / RIDER ACCOUNT LIFECYCLE",start)
           if start<0 or end<0:raise SystemExit("Staff delete block markers missing")
