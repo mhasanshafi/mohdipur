@@ -546,6 +546,7 @@ jobs:
             await Promise.all([additionalFrame.waitForNavigation(),staffHistoryLink.click()]);
             await additionalFrame.waitForSelector("#historyRows");
             assert.ok(additionalFrame.url().endsWith("/staff-history.html"));
+            assert.equal(await additionalFrame.locator("#backDashboard").getAttribute("href"),"Additional-Admin-Dashboard.html");
             assert.match(await additionalFrame.locator("h1").innerText(),/স্টাফ ও অ্যাডমিন হিস্ট্রি|Staff & Admin History/);
             assert.equal((await additionalFrame.locator("#historySummary").innerText()).trim(),"মোট রেকর্ড 0 / 0");
             console.log("HOMEPAGE_LOGIN_ADDITIONAL_ADMIN_DASHBOARD_STAFF_HISTORY_E2E PASS");
