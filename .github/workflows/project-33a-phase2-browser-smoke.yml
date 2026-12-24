@@ -1,4 +1,4 @@
-name: Project-33A local Chromium browser smoke tests
+name: Project-33A local Chromium browser smoke tests — Final validation
 # Re-run against the latest Phase 8 profile controls, explicit profile overlay state fix and History kind normalization.
 on:
   push:
