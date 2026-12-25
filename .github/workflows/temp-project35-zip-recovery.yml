@@ -1,0 +1,25 @@
+name: Temporary Project-35 ZIP Recovery
+on:
+  push:
+    branches:
+      - temp/project35-zip-recovery
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild and verify authoritative ZIP
+        run: |
+          cat recovery-transfer/part-*.b64 | base64 --decode > Project-35-Checklist-All-Fixes.zip
+          unzip -t Project-35-Checklist-All-Fixes.zip
+          sha256sum Project-35-Checklist-All-Fixes.zip
+      - name: Upload recovered ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovered-project-35-authoritative-zip
+          path: Project-35-Checklist-All-Fixes.zip
+          if-no-files-found: error
+          retention-days: 1
